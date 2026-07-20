@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://meandmedesign-oss.github.io/suikebeidanci/sitemap.xml
