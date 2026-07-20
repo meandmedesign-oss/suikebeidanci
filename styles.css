@@ -71,7 +71,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 0.88fr) minmax(520px, 1.12fr);
-  min-height: min(820px, calc(100vh - 76px));
+  min-height: min(680px, calc(100vh - 110px));
   max-width: 1440px;
   margin: 0 auto;
   overflow: hidden;
@@ -101,8 +101,9 @@ h1, h2, h3 { line-height: 1.22; }
 
 .hero h1 {
   margin-bottom: 24px;
-  font-size: clamp(46px, 5.5vw, 76px);
+  font-size: 64px;
   font-weight: 850;
+  word-break: keep-all;
 }
 
 .hero-lead { max-width: 610px; color: #50627c; font-size: 20px; line-height: 1.75; }
@@ -166,7 +167,7 @@ h1, h2, h3 { line-height: 1.22; }
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 680px;
+  min-height: min(680px, calc(100vh - 110px));
   padding: 54px 5vw 0 18px;
   overflow: hidden;
   background: #d9e8ff;
@@ -361,6 +362,7 @@ h1, h2, h3 { line-height: 1.22; }
   .main-nav { overflow-x: auto; max-width: 58vw; }
   .main-nav a { white-space: nowrap; }
   .hero { grid-template-columns: 1fr; min-height: auto; }
+  .hero h1 { font-size: 58px; }
   .hero-copy { padding-top: 70px; padding-bottom: 52px; }
   .hero-product { min-height: 580px; padding: 35px 8vw 0; }
   .hero-product img { width: min(670px, 88%); transform: translateY(18%) rotate(0.8deg); }
