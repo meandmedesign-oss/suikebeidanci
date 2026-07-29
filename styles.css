@@ -67,6 +67,14 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 }
 .main-nav a:hover { color: var(--blue); background: var(--blue-soft); }
 .main-nav a.is-active { color: var(--blue); background: var(--blue-soft); }
+.main-nav .language-link {
+  min-width: 42px;
+  margin-left: 6px;
+  color: var(--ink);
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.main-nav .language-link:hover { color: #fff; background: var(--ink); border-color: var(--ink); }
 
 .hero {
   display: grid;
