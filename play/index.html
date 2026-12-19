@@ -198,6 +198,16 @@ body.storm #modes{top:calc(50% - 5.22 * var(--unit));left:50%}
  body.storm #shop{flex-direction:column}
  body.storm #task{max-width:14vw}
 }
+body.reef #meter{background:rgba(238,255,250,.91);padding:.42em .68em;border-radius:1.12em;box-shadow:0 3px 0 #07557235;color:#104665}
+body.reef #bar i:not(.on){background:#a6d7db}
+body.reef #bar i.on{background:#0c818e}
+body.reef #meter.danger #bar i.on{background:#ca4636}
+body.reef :is(#task,#wallet){background:#fff9e8ed;border-radius:2em;padding:.39em .65em;color:#173f4a}
+body.reef #guide{color:#fff;text-shadow:0 1px 3px #064463,0 1px 8px #063b56,0 1px 12px #003e4c}
+body.reef #modes button[aria-pressed=true]{background:#075577}
+#choose #otherWorld{width:100%;padding:.72em .5em;border-radius:1em;margin-top:10px;color:#fffbe4;background:#166483;font-size:14px;font-weight:bold}
+#choose #otherWorld:disabled{background:#e8ecdf;color:#5c7376;cursor:default}
+@media (max-width:480px){body.reef #meter{left:2%;font-size:11px}}
 body.wideFlight #meter{left:2%;top:4%;margin:0}
 body.wideFlight #modes{left:50%;top:3%;font-size:clamp(11px,1.2vw,18px)}
 body.wideFlight #pause{left:32%;top:3%;margin:0}
@@ -281,7 +291,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --><canvas id="sky"></canvas><canvas id="stage" aria-label="云端旅行。上下滑动转动气球。点选或拖动传送带上的鸟到空格。双击格内的鸟取回。取回的鸟排在最右，满带时最左一只离开。"></canvas>
 <div id="patchRail"></div><div id="modes"><button id="which" aria-pressed="true" title="选择关卡"></button><button type="button" id="music" aria-pressed="true" aria-label="关闭背景音乐" title="关闭背景音乐"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5l13-3v15a4 3.2 0 1 1-2-2.8V7L10 9v10a4 3.2 0 1 1-2-2.8z"/><path class="slash" d="M3 3L21 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
-<div id="choose" hidden><section><button id="return">返回</button><h2>云端旅行</h2><div id="list"></div><p>拼够目标词数即可过关。前三关看中文拼词。第四关起保留首字母，双击补丁花 1 金币看中文。通关后解锁下一关。最后一关共 7 盘，拼词驱散乌云。普通关积压越多，打气越慢。满带无可用字母时可在商店免费补缺。过关和换关保留金币与扩槽，重玩本关或刷新后重置。</p><p class="credits">配乐《<a href="https://peritune.com/blog/2024/07/15/lollipop_lane/" target="_blank" rel="noopener noreferrer">Lollipop Lane</a>》 · PeriTune<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> · 使用原作循环版，朗读时降低音量。</p></section></div>
+<div id="choose" hidden><section><button id="return">返回</button><h2>云端旅行</h2><div id="list"></div><button id="otherWorld"></button><p>拼够目标词数即可过关。前三关看中文拼词。第四关起保留首字母，双击补丁花 1 金币看中文。通关后解锁下一关。最后一关共 7 盘，拼词驱散乌云。普通关积压越多，打气越慢。满带无可用字母时可在商店免费补缺。过关和换关保留金币与扩槽，重玩本关或刷新后重置。</p><p class="credits">配乐《<a href="https://peritune.com/blog/2024/07/15/lollipop_lane/" target="_blank" rel="noopener noreferrer">Lollipop Lane</a>》 · PeriTune<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> · 使用原作循环版，朗读时降低音量。</p></section></div>
 <div id="dock">
  <button type="button" id="meaning" hidden title="再听一遍" aria-live="polite">
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
@@ -317,11 +327,25 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div id="oops" hidden>请用支持 WebGL 的浏览器打开这份 3D 预览。</div>
 <script src="./three.min.js"></script>
 <script>
-if(/^#stage-[456]$/.test(location.hash))document.write('<script src="./words.js"><\/script>')
+if(/^#(?:stage|reef)-[456]$/.test(location.hash))document.write('<script src="./words.js"><\/script>')
 </script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), stage=$('stage'),guide=$('guide')
+// Progress belongs to a world. Keep existing cloud saves and hashes intact.
+function readMedals(key){
+ try{return Number(localStorage.getItem(key))&127}catch{return 0}
+}
+const skyKey='sky-spelling.cleared.v1',seaKey='reef-spelling.cleared.v1'
+const canDive=()=>!!((readMedals(skyKey)|(history.state?.skyMedals||0))&64)
+const ocean=location.hash.startsWith('#reef-')&&canDive()
+if(ocean){
+ document.title='深海奇遇 · Coco拼写大冒险'
+ document.body.classList.add('reef')
+ stage.setAttribute('aria-label','深海奇遇。上下滑动河豚肚子换行，点选或拖动海洋字母入格，双击取回。')
+ $('choose').querySelector('h2').textContent='深海奇遇'
+ $('choose').querySelector('p').textContent='上下拨动河豚换行。章鱼用海草挠痒，河豚吸气就会增加一行，拼对就消行。前三关看中文，第四关起双击补丁花 1 金币看中文。最后一关共 7 盘，横竖拼词驱散墨汁。满带缺字时可在商店免费补缺。'
+}
 const T=THREE,PI=Math.PI,tau=2*PI, sin=Math.sin,cos=Math.cos, clamp=(v,a,b)=>Math.max(a,Math.min(v,b)), mix=(a,b,v)=>a+(b-a)*v;
 const soft=t=>t*t*(3-2*t);
 function rng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
@@ -329,12 +353,325 @@ const renderer=(()=>{try{return new T.WebGLRenderer({canvas:stage,alpha:true,ant
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene,cam=new T.OrthographicCamera(-6,6,6,-6,.1,100);cam.position.z=20;
 const ambient=new T.HemisphereLight(0xfff8ec,0xffe2d1,2.01);scene.add(ambient);
+if(ocean){
+ renderer.shadowMap.type=T.PCFShadowMap
+ ambient.color.setHex(0xfff1d7);ambient.groundColor.setHex(0xcebbc8);ambient.intensity=1.74
+ const bounce=new T.DirectionalLight(0xb5e8ef,.28);bounce.position.set(4,-1,3);scene.add(bounce)
+}
 const sun=new T.DirectionalLight(0xffedca,2.04);sun.position.set(-5,9,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:29});sun.shadow.normalBias=.013;sun.shadow.bias=-.00012;sun.shadow.radius=3;scene.add(sun);
+// Broad sunlight through the surface falls across the characters as a group.
+// Muted velvet edges and diffuse bounce leave the silhouettes readable in shade.
+const waterPhase={value:0}
+function reefLight(shader){
+ shader.uniforms.waterPhase=waterPhase
+ shader.fragmentShader='uniform float waterPhase;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  vec3 pt=-vViewPosition;
+  vec3 dye=diffuseColor.rgb;
+  float lightness=dot(dye,vec3(.28,.58,.14));
+  float softEdge=pow(max(0.,1.-abs(normal.z)),2.);
+  vec2 p=vec2(pt.x-.53*pt.y,pt.y+.23*pt.x)+vec2(.14,.09)*pt.z;
+  float bend=.14*sin(2.1*p.y+.57*p.x+waterPhase)+.056*sin(3.46*p.x-.72*p.y+.82*waterPhase);
+  float sunlight=smoothstep(-.42,.15,cos(p.x*1.40+.38*sin(p.y*.9)+bend+.43*waterPhase));
+  sunlight*=.55+.45*smoothstep(-.44,.44,sin(1.94*p.y+.14*p.x+.29*waterPhase+bend));
+  float fiber=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  float speck=fract(42.71*fract(dot(floor(gl_FragCoord.xy*.56),vec2(.06711056,.00583715))))-.5;
+  vec3 matte=mix(outgoingLight,dye,.095);
+  matte=mix(matte,vec3(dot(matte,vec3(.28,.58,.14))),.084);
+  matte*=mix(vec3(.82,.867,.94),vec3(1.21,1.124,.991),sunlight);
+  matte+=lightness*vec3(.079,.054,.042)*softEdge*max(.12,.68+normal.y);
+  matte+=vec3(.010,.007,.009)+(.065*fiber+.037*speck)*(matte*.68+vec3(.098));
+  outgoingLight=max(matte,vec3(0.));
+  #include <opaque_fragment>`)
+}
+function dressReef(){
+ const seen=new Set()
+ function shade(m){
+  if(!m?.isMeshStandardMaterial||m.transparent||seen.has(m))return
+  seen.add(m)
+  m.roughness=.986
+  const first=m.onBeforeCompile,key=m.customProgramCacheKey()
+  m.onBeforeCompile=(sh,renderer)=>{first.call(m,sh,renderer);reefLight(sh)}
+  m.customProgramCacheKey=()=>key+'-reefDiffuse'
+ }
+ scene.traverse(o=>shade(o.material))
+ tileMat.forEach(shade)
+}
+
 const rim=new T.DirectionalLight(0xd5edff,1.2);rim.position.set(5,5,-4);scene.add(rim);
+if(ocean){
+ sun.shadow.radius=3.4;sun.position.set(-4.25,7.5,8.9);sun.intensity=1.76
+ rim.color.setHex(0xffefcb);rim.intensity=.86
+}
 function group(parent,x=0,y=0,z=0){const a=new T.Group;parent.add(a);a.position.set(x,y,z);return a}
 const material=(color,opt={})=>new T.MeshStandardMaterial({color,roughness:.89,...opt})
 function mesh(p,g,m,x=0,y=0,z=0){let q=new T.Mesh(g,typeof m=='object'?m:material(m));p.add(q);q.position.set(x,y,z);return q}
+// Underwater backdrop. One deterministic paint on layout, with an open central swimming lane.
+function lagoonPaint(w,h){
+ const c=$('sky'),t=c.getContext('2d'),r=rng(6812)
+ const scale=Math.min(devicePixelRatio||1,2,Math.sqrt(2800000/(w*h)))
+ c.width=Math.ceil(w*scale); c.height=Math.ceil(h*scale)
+ t.scale(c.width/w,c.height/h)
+ const S=Math.min(h,w*1.45),side=Math.min(w*.29,S*.49),horizon=.79*h
+ const paint=(style)=>{t.fillStyle=style;t.fill()}
+ const grad=(g,...stops)=>{stops.forEach(([p,c])=>g.addColorStop(p,c));return g}
+ const span=(y,z,...stops)=>grad(t.createLinearGradient(0,y,0,z),...stops)
+ function oval(x,y,a,b,style,dir=0){
+  t.beginPath();t.ellipse(x,y,a,b,dir,0,tau);paint(style)
+ }
+ function glow(x,y,size,clr,ratio=1){
+  t.save();t.translate(x,y);t.scale(1,ratio)
+  const g=grad(t.createRadialGradient(0,0,0,0,0,size),[0,clr],[1,clr.slice(0,7)+'00'])
+  t.fillStyle=g;t.fillRect(-size,-size,size*2,size*2);t.restore()
+ }
+ t.fillStyle=span(0,h,[0,'#017d9d'],[.06,'#16b7c4'],[.24,'#0d9cb6'],[.5,'#047899'],[.68,'#076581'],[.76,'#1184a0'],[.8,'#56b4b6'],[.86,'#c7d8bd'],[.96,'#f8dfab'],[1,'#ebc894'])
+ t.fillRect(0,0,w,h)
+ glow(w*.4,h*.25,S*.69,'#66fff451')
+ // A refracted cellular light pattern is sampled at low resolution then projected
+ // at a grazing angle onto the surface and a little more steeply onto the sand.
+ const tile=document.createElement('canvas');tile.width=tile.height=280
+ const tt=tile.getContext('2d'),im=tt.createImageData(280,280),nodes=[]
+ for(let i=0;i<16;i++) nodes.push([.1+.8*r(),.1+.8*r()])
+ for(let j=0;j<280;j++)for(let i=0;i<280;i++){
+  const a=tau*i/280,b=tau*j/280,x=i/70+.16*sin(2*a+b)+.08*sin(4*b-a)+.03*sin(7*b+3*a),
+        y=j/70+.16*cos(a+2*b)+.06*cos(4*a+b)+.03*sin(7*a-5*b)
+  let d=10,e=10
+  for(let v=Math.floor(y)-1;v<=Math.floor(y)+1;v++)for(let u=Math.floor(x)-1;u<=Math.floor(x)+1;u++){
+   const [px,py]=nodes[(v&3)*4+(u&3)],dist=(x-u-px)**2+(y-v-py)**2
+   if(dist<d){e=d;d=dist}else if(dist<e)e=dist
+  }
+  const sharp=1/(1+410*(e-d)**2),v=(i+j*280)*4
+  im.data[v]=255;im.data[v+1]=255;im.data[v+2]=238;im.data[v+3]=Math.min(255,175*sharp+116*d)
+ }
+ tt.putImageData(im,0,0)
+ for(const floor of [false,true]){
+  const size=S*(floor?.56:.41)
+  t.save()
+  if(floor) t.translate(-.13*S,horizon)
+  const g=floor?.21:.122
+  // Perspective bands with progressively softer distant caustics.
+  for(let i=0;i<4;i++){
+   const y0=g*h*(i/4)**1.8,y1=g*h*((i+1)/4)**1.8
+   const from=floor?y0:g*h-y1
+   t.globalAlpha=floor?.14+.062*i:.036+.094*i
+   const width=size*(.41+.26*i)
+   for(let x=-width;x<w+S*.2;x+=width)t.drawImage(tile,x,from,width,y1-y0+.4)
+  }
+  t.restore()
+ }
+ // Shafts spill through a gap in the rippling surface.
+ const source=.25*w
+ for(let i=0;i<54;i++){
+  const x=source+(r()-.5)*S*.55,end=x+(x-source)*1.5+S*.27
+  const width=(.002+.043*r()**2)*S,spread=width*(2+r()*3)
+  t.beginPath();t.moveTo(x,-1);t.lineTo(x+width,-1);t.lineTo(end+spread,.83*h);t.lineTo(end,.83*h);t.closePath()
+  t.globalAlpha=.026+.094*r()
+  paint(span(0,h*.83,[0,'#fffed5'],[.38,'#bcfbf569'],[1,'#6ddfe000']))
+ }
+ t.globalAlpha=1
+ glow(source,.016*h,S*.44,'#fffabeff',.57)
+ glow(source,.024*h,S*.25,'#fffdeaff',.15)
+ for(let i=0;i<205;i++){
+  const y=.1*h*r()**2,x=r()*w,k=.001+.012*r()
+  oval(x,y,S*k*2,S*k*.16,'#fffde74f',.24*r()-.12)
+ }
+ // Sloping reef shelves at successively closer depths.
+ for(const edge of [-1,1]){
+  t.save()
+  if(edge===1){t.translate(w,0);t.scale(-1,1)}
+  for(let i=0;i<3;i++){
+   const tone=['#07648655','#0658789a','#124968c9'][i],reach=side*(1.23-i*.23)
+   for(let j=0;j<28;j++){
+    const u=r(),x=u*reach,base=horizon+(.017*i+.024*r())*S,height=S*((.28-.067*i)*(1-u)**1.6+.01+.039*r())
+    oval(x,base-height*.44,S*(.015+.066*r()),height*.56,tone)
+    for(let k=0;k<7;k++){
+     const dx=x+(r()-.5)*S*.047
+     oval(dx,base-height-.006*S,.0045*S,(.006+.028*r())*S,tone,(r()-.5)*.8)
+    }
+   }
+  }
+  t.restore()
+ }
+ // Blur distant scenery once as a composite, never individually blur the fish or leaves.
+ function haze(px){
+  t.save();t.resetTransform();t.filter='blur('+px+'px)'
+  t.drawImage(c,0,0);t.restore()
+ }
+ haze(Math.min(5,S*.004*scale))
+ // Distant fish schools.
+ function fish(x,y,k,dir,coat){
+  t.save();t.translate(x,y);t.scale(dir*k,k);t.rotate(.23*r()-.14)
+  t.beginPath();t.moveTo(-.49,.02);t.bezierCurveTo(-.81,-.25,-1,-.34,-.94,-.16);t.quadraticCurveTo(-.82,0,-.95,.19);t.quadraticCurveTo(-1,.35,-.49,.02)
+  paint(coat)
+  oval(-.07,-.19,.22,.09,coat,.32)
+  if(coat[0]==='#'&&coat.length===7){
+   const g=grad(t.createRadialGradient(.11,-.23,0,.05,-.16,.62),[0,'#ffed91'],[.45,coat],[1,'#ce4935'])
+   oval(0,0,.61,.363,g)
+   t.save();t.clip()
+   for(const px of [-.31,.14])oval(px,-.02,.086,.39,'#fff4cc',-.11)
+   t.fillStyle=span(-.36,.365,[0,'#ffffddbd'],[.39,'#ffffee00'],[.87,'#70163269'],[1,'#ffe2d05c'])
+   t.fillRect(-1,-.4,2,.8);t.restore()
+   oval(-.07,.113,.188,.109,'#7c19394a',-.27)
+   oval(-.08,.058,.175,.096,span(-.04,.16,[0,'#ffe37a'],[.68,coat],[1,'#ed5642']),-.27)
+   oval(.37,-.021,.108,.115,'#ffedce')
+   oval(.4,-.017,.077,.09,'#2a1f39')
+   oval(.387,-.062,.033,.033,'#ffffff')
+   oval(.03,-.24,.079,.028,'#fffee6a3')
+  }else oval(0,0,.6,.26,coat)
+  t.restore()
+ }
+ for(let cluster=0;cluster<3;cluster++){
+  const dir=cluster===1?1:-1,pts=cluster===0?13:8
+  for(let j=0;j<pts;j++){
+   const x=(.09+.87*r())*side,y=([.27,.48,.64][cluster] + r()*.069)*h+x*.11
+   fish(dir===1?x:w-x,y,S*(.008+.009*r()),dir,'#03577f61')
+  }
+ }
+ haze(Math.min(1.45,S*.0015*scale))
+ for(const [x,y,k,m] of [[.4,.38,.042,1],[.21,.347,.031,1],[.26,.415,.027,1],[.67,.478,.037,-1],[.45,.502,.025,-1]]){
+  t.globalAlpha=.8;fish(m===1?x*side:w-x*side,y*h,k*S*1.13,m,m===1?'#ff8640':'#ffaf26')
+ }
+ t.globalAlpha=1
+ // Sand flecks and suspended plankton.
+ for(let i=0;i<1400;i++){
+  const x=r()*w,y=horizon+r()*h*.21,d=S*(.00035+.0016*r()**3)
+  oval(x,y,d*2,d*.55,r()>.6?'#fffbe093':'#845b351d')
+ }
+ for(let i=0;i<310;i++){
+  const x=r()*w,y=r()*horizon,d=S*(.00037+.0018*r()**3)
+  oval(x,y,d,d,'#defffa57')
+  if(i<38)glow(x,y,d*9,'#b0fffc57')
+ }
+ function reefRock(x,y,a,b,base,light){
+  if(a>.03){
+   glow(x,y+b*.75,a*1.34,'#1a25488c',.32)
+   glow(x,y+b*.81,a,'#152448d6',.14)
+  }
+  t.save();t.translate(x,y);t.rotate(-.13);t.scale(a,b)
+  const g=grad(t.createRadialGradient(.19,-.74,0,.06,-.2,1.19),[0,light],[.56,base],[.93,'#152d51'],[1,'#22425e'])
+  oval(0,0,1,1,g);t.clip()
+  t.fillStyle=span(-1,.96,[0,'#bbfff99c'],[.15,'#fcffde20'],[.53,'#1312392e'],[.83,'#0a12275c'],[1,'#e9b79940'])
+  t.fillRect(-1,-1,2,2)
+  for(let j=0;j<8;j++){
+   const h=r()*.75-.23
+   oval(h,-(.39+.37*r()),.021+.044*r(),.041,'#d7ffdf20')
+  }
+  t.restore()
+ }
+ // Rasterize each clump once from rounded branches in 3D. Calculate front
+ // surface normals from the depth buffer, including soft occlusion at forks.
+ function relief(k,hue,build){
+  const n=Math.min(310,Math.max(68,Math.ceil(k*S*scale*1.35)))
+  const map=document.createElement('canvas'),m=map.getContext('2d')
+  const W=map.width=Math.ceil(1.5*n),H=map.height=Math.ceil(1.41*n)
+  const z=new Float32Array(W*H),image=m.createImageData(W,H),data=image.data
+  function dab(a,b,d,size){
+   const cx=(a+.75)*n,cy=(b+1.22)*n,rad=size*n
+   for(let j=Math.max(0,Math.floor(cy-rad));j<=Math.min(H-1,cy+rad);j++){
+    const chord=Math.sqrt(rad*rad-(j-cy)**2)
+    for(let i=Math.max(0,Math.ceil(cx-chord));i<=Math.min(W-1,cx+chord);i++){
+     const idx=j*W+i,h=(.31+d)*n+Math.sqrt(Math.max(0,chord*chord-(i-cx)**2))
+     if(h>z[idx])z[idx]=h
+    }
+   }
+  }
+  build(dab)
+  const L=t.getTransform().a<0?.42:-.42
+  for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){
+   const v=j*W+i,h=z[v]
+   if(h===0)continue
+   let nx=(z[v-1]-z[v+1])*.5,ny=(z[v-W]-z[v+W])*.5
+   const nz=1/Math.sqrt(1+nx*nx+ny*ny)
+   nx*=nz;ny*=nz
+   const diffuse=Math.max(-.15,L*nx-.67*ny+.614*nz)
+   const gloss=Math.max(0,.53*L*nx-.43*ny+.875*nz)**23
+   const rim=(1-nz)**3
+   let shade=0
+   for(const u of [2,5,9]){
+    const d=z[v-u*W+Math.round(L*u)]-h
+    shade+=Math.max(0,Math.min(1,d/u-.84))*.143
+   }
+   const light=(.68+diffuse*.56-shade)*Math.min(1,1.62-j/H*.96)
+   const sheen=gloss*69+rim*29
+   data[v*4]=hue[0]*light+sheen
+   data[v*4+1]=hue[1]*light+sheen+5
+   data[v*4+2]=hue[2]*light+sheen+28*(1-diffuse)
+   data[v*4+3]=255
+  }
+  m.putImageData(image,0,0)
+  t.drawImage(map,-.75,-1.22,W/n,H/n)
+ }
+ function kelp(x,y,k,tint){
+  t.save();t.translate(x,y);t.scale(k,k)
+  relief(k,tint?[89,183,67]:[22,176,157],dab=>{
+   for(let i=0;i<7;i++){
+    const lean=(i-3)*.145+r()*.093,len=.53+.45*r(),phase=r()*tau
+    for(let j=0;j<=190;j++){
+     const u=j/190
+     dab(u*lean*len+.058*sin(u*6.7+phase),-u*len,.09*sin(phase+u*2),.016+.045*sin(Math.PI*u)**.67)
+    }
+   }
+  })
+  t.restore()
+ }
+ function coral(x,y,k,orange){
+  t.save();t.translate(x,y);t.scale(k,k);t.lineCap='round'
+  const branches=[]
+  function branch(x,y,len,angle,rad,level){
+   const dx=sin(angle)*len,dy=-cos(angle)*len
+   branches.push([x,y,x+.21*dx+.06*len,y+.75*dy,x+dx,y+dy,rad])
+   if(level>0){
+    branch(x+dx,y+dy,len*.76,angle*.54+r()*.46-.23,rad*.77,level-1)
+    const s=level%2?1:-1
+    branch(x+.57*dx,y+.68*dy,len*.71,angle*.67+s*(.57+.66*r()),rad*.7,level-1)
+   }
+  }
+  branch(0,0,.36,.08,.18,3)
+  branch(0,-.18,.31,-1.1,.13,2);branch(0,-.31,.27,1.12,.12,2)
+  relief(k,orange?[247,121,60]:[242,80,108],dab=>{
+   branches.forEach(([a,b,c,d,e,g,u],i)=>{
+    for(let j=0;j<=36;j++){
+     const v=j/36,s=1-v
+     dab(s*s*a+2*s*v*c+v*v*e,s*s*b+2*s*v*d+v*v*g,.044*sin(i*7)*v,u*(.64-.18*v+.086*v**8))
+    }
+   })
+  })
+  t.restore()
+ }
+ for(const dir of [-1,1]){
+  t.save()
+  if(dir===1){t.translate(w,0);t.scale(-1,1)}
+  const alt=dir===1
+  t.scale(side/.48,S)
+  const y=.895*h/S
+  glow(.13,y,.39,'#105168cf',.18)
+  kelp(.057,y-.039,alt?.355:.28,true)
+  kelp(.19,y-.078,.162,false)
+  reefRock(.066,y-.049,.14,.116,'#2b586b','#49ada0')
+  coral(.153,y-.042,alt?.144:.193,alt)
+  coral(.258,y-.013,alt?.116:.085,!alt)
+  kelp(.014,y,.178,false)
+  reefRock(.148,y-.002,.111,.075,'#204460','#338e90')
+  reefRock(.256,y+.001,.067,.043,'#315077','#98bdb3')
+  kelp(.316,y+.023,.085,true)
+  reefRock(.317,y+.027,.037,.024,'#325e6c','#74b5aa')
+  coral(.054,y+.028,.109,!alt)
+  reefRock(.066,y+.017,.083,.055,'#193b57','#498ca0')
+  for(let j=0;j<23;j++){
+   const x=.115+r()*.39,yy=y+(x<.224?.078:x<.34?.048:.021)+.020*r(),radius=.003+.013*r()
+   glow(x,yy+radius*.56,radius*1.83,'#67494b96',.39)
+   reefRock(x,yy,radius,radius*(.31+r()*.54),'#aa8367','#ffe5b1')
+  }
+  t.restore()
+ }
+
+ // Keep the foreground characters a little warmer and sharper than the reef.
+ t.setTransform(1,0,0,1,0,0)
+ t.fillStyle='rgba(244,219,175,.095)';t.fillRect(0,0,c.width,c.height)
+ const wash=t.createLinearGradient(0,0,c.width*.8,c.height*.78)
+ for(const [p,color] of [[0,'#fff4c640'],[.3,'#ffe7bd2b'],[.55,'#e6edce00'],[1,'#394a7b23']])wash.addColorStop(p,color)
+ t.fillStyle=wash;t.fillRect(0,0,c.width,c.height)
+}
 function skyPaint(w,h){
  const c=$('sky'),t=c.getContext('2d'),s=Math.min(1.6,1800/w); c.width=w*s;c.height=h*s;t.scale(s,s)
  const g=t.createLinearGradient(0,0,0,h);g.addColorStop(0,'#78b8e1');g.addColorStop(.53,'#b0dfef');g.addColorStop(.88,'#ffeed9');g.addColorStop(1,'#f7d3be');t.fillStyle=g;t.fillRect(0,0,w,h);
@@ -357,13 +694,13 @@ function size(){
  let w=innerWidth,h=innerHeight;scale=Math.min(w/12.84,h/14.84);
  W=w/scale;H=h/scale;Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2600000/(w*h))));renderer.setSize(w,h,false);beltOffset=document.body.classList.contains("storm")?innerWidth/innerHeight>=1.5?.85:clamp((H-14.84)*.43,0,5.2):w/h>=1.5?.86:clamp((H-13.84)*.67,0,1.45);guide.style.bottom=Math.max(1.8,(.5-(6.12+beltOffset)/H)*100-22/h*100)+'%';
  document.body.style.setProperty('--beltTop',(3.035+beltOffset)*scale+'px');document.body.style.setProperty('--unit',scale+'px');document.body.style.setProperty('--extra',(.31*beltOffset*scale)+'px')
- skyPaint(w,h)
+ if(ocean)lagoonPaint(w,h);else skyPaint(w,h)
 }
 size();addEventListener('resize',size);
 const ready=rng(17);
 // Build rounded articulated glyphs, in local coordinates, with one shared geometry per species.
 const ink='#322938', milk='#fff0cf',orange='#ff9d35',cream='#fff4d8',coral='#ee8054',blue='#697db2',jade='#19716d',plum='#674467',mango='#f4b139',night='#394667'
-const geomCache={}, globe=new T.SphereGeometry(1,14,10),bMat=material(0xffffff,{vertexColors:true});
+const geomCache={}, globe=new T.SphereGeometry(1,14,10),bMat=material(0xffffff,{vertexColors:true,roughness:ocean?.986:.89});
 // Combine same-material shapes once, retaining a transform per moving part.
 function bake(root,items=root.children){
  const pos=[],norm=[],color=[],idx=[]
@@ -418,7 +755,230 @@ const flock={
  Y:['#ff9664','#d0593d','sunny',-.14,1.01,1,1.28],
  Z:['#ea9c31','#993442','doze',.02,.56,0,.59]
 }
+// The reef shares the roller's nine-point grip rig. Side fins and tails pivot
+// independently from each letter's spine, including during a release.
+function seaSpecies(ch){
+ const key='reef:'+ch
+ if(geomCache[key])return geomCache[key]
+ const palette=[
+  ['#ee4938','#ff9648'],['#9550ca','#ed91c5'],['#ff7431','#e34228'],
+  ['#3576a4','#74cadb'],['#038fb1','#52d7d2'],['#3bb3cb','#065b90'],
+  ['#81b82b','#0c9d78'],['#fc6650','#e5295a'],['#f39824','#dd492c'],
+  ['#9d62cf','#f484bf'],['#ec4740','#ffad49'],['#4b70c0','#31c6b0'],
+  ['#b468cd','#fba2c5'],['#159985','#f9a829'],['#f5ad1f','#eb5222'],
+  ['#f6536c','#ac2161'],['#248daf','#68d6aa'],['#eb8933','#bf2959'],
+  ['#009eaa','#ffc63a'],['#658fa8','#b2def0'],['#47af51','#d4db32'],
+  ['#ff724a','#922c5a'],['#b75ab1','#ff947b'],['#f25545','#ff9a42'],
+  ['#14ab9c','#f6c737'],['#5066c1','#72d3f6']
+ ]
+ const [coat,trim]=palette[ch.charCodeAt(0)-65],pearl='#fff0ac'
+ const body=new T.Group(),parts=[],headData=[]
+ const bead=seaSpecies.bead||(seaSpecies.bead=new T.SphereGeometry(1,9,6))
+ function oval(parent,color,x,y,z,w,h,d,a=0){
+  const m=new T.Mesh(w>.065||h>.072?globe:bead,bMat)
+  m.rgb=color;m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=a;parent.add(m)
+ }
+ function tube(parent,col,r,pts,closed=false){
+  const curve=new T.CatmullRomCurve3(pts.map(p=>v3(...p)),closed)
+  const g=new T.TubeGeometry(curve,Math.max(5,pts.length*4),r,r<.04?7:12,closed)
+  const m=new T.Mesh(g,bMat);m.rgb=col;parent.add(m)
+  if(!closed)for(const p of [pts[0],pts[pts.length-1]])oval(parent,col,p[0],p[1],p[2]||0,r,r,r)
+  return curve
+ }
+ // Decoration follows the local tangent, so stripes wrap the bent body.
+ function spine(pts,r=.103,pattern='spot',closed=false){
+  r*=1.047
+  const curve=tube(body,coat,r,pts,closed)
+  const count=Math.round(curve.getLength()/(pattern==='stripe'?.26:.218))
+  for(let i=1;i<count;i++){
+   const t=i/count,p=curve.getPointAt(t),v=curve.getTangentAt(t)
+   const a=Math.atan2(v.y,v.x),off=(i%2?1:-1)*r*.31
+   if(pattern==='stripe'){
+    oval(body,i%2?pearl:trim,p.x,p.y,0,.039,r*1.055,r*1.055,a)
+   }else if(pattern==='spot'){
+    const s=r*(i%2?.24:.165)
+    oval(body,i%3?pearl:trim,p.x-v.y*off,p.y+v.x*off,r*.921,s,s,.012,a)
+   }else if(pattern==='ridge'){
+    oval(body,trim,p.x-v.y*r*.84,p.y+v.x*r*.84,-.02,.035,.065,.026,a-.24)
+    oval(body,pearl,p.x,p.y,r*.97,.019,.012,.012,a)
+   }
+  }
+ }
+ function pivot(g,p,type,side){
+  parts.push({geometry:bake(g).translate(-p.x,-p.y,-p.z),pivot:p,type,side})
+ }
+ // A fan of three lobes shares a soft root. Angle zero points right.
+ function fan(x,y,a,length=.165,tail=false,col=trim){
+  const f=new T.Group(),z=tail?.018:.083
+  for(const i of [-1,1,0]){
+   const angle=a+i*(tail?.49:.32),l=length*(i?1:.89)
+   const u=x+l*.40*cos(angle),v=y+l*.40*sin(angle)
+   oval(f,i===0?new T.Color(col).lerp(new T.Color(pearl),.25):col,u,v,z+(i===0?.012:0),l*.57,l*.276,.035,angle)
+   oval(f,pearl,u,v,z+(i===0?.048:.034),l*.36,.006,.005,angle)
+  }
+  pivot(f,v3(x,y,z),tail?'foot':'wing',cos(a)<0?-1:1)
+ }
+ function face(x,y,w=.144,dir=1,z=.062){
+  const cap=new T.Group(),look=new T.Group(),upper=new T.Group(),lower=new T.Group(),crest=new T.Group()
+  const point=v3(x,y,z+.11),hinge=v3(x,y-.063,z+.121)
+  oval(cap,coat,x,y-.006,z,w,.124,.108)
+  for(const s of [-1,1]){
+   const px=x+s*w*.417,py=y+.021,depth=z+.089
+   oval(look,'#fffbef',px,py,depth,.057,.069,.043,s*.095)
+   oval(look,'#392542',px-.007*s,py-.004,depth+.033,.038,.049,.024)
+   oval(look,'#14172e',px-.007*s,py-.004,depth+.043,.029,.038,.02)
+   oval(look,'#fff1cd',px-.013-.007*s,py+.015,depth+.061,.008,.009,.005)
+   
+   oval(cap,'#ff9681',x+s*w*.69,y-.04,z+.081,.032,.016,.011,.16*s)
+   oval(cap,'#663046',px,py+.079,depth-.009,.031,.009,.01,s*flock[ch][3]*1.3)
+  }
+  // Rounded fish lips move apart when lifted.
+  oval(upper,'#863042',x,y-.067,z+.099,.034,.031,.016)
+  oval(upper,'#ff9768',x,y-.056,z+.12,.041,.015,.018)
+  oval(lower,'#ff8460',x,y-.081,z+.119,.033,.015,.016)
+  if(ch==='C'){
+   for(let i=0;i<2;i++){
+    tube(crest,'#ed5924',.009,[[x+.044,y+.068,z],[x+.112,y+.135,z],[x+.183,y+.138-i*.064,z],[x+.221,y+.105-i*.116,z]])
+    oval(crest,pearl,x+.221,y+.105-i*.116,z,.016,.016,.016)
+   }
+  }else if('IPR'.includes(ch)){
+   for(let i=-1;i<=1;i++)oval(crest,trim,x+i*.056,y+.109-.015*Math.abs(i),z,.033,.062,.035,-i*.45)
+   oval(cap,coat,x+.13*dir,y-.036,z+.026,.086,.036,.038,-dir*.15)
+   oval(cap,trim,x+.198*dir,y-.05,z+.027,.017,.044,.042,-dir*.15)
+  }else if('GSUZ'.includes(ch)){
+   for(let i=-1;i<=1;i++)oval(crest,trim,x+i*.05,y+.1-.012*i*i,z-.043,.035,.061,.03,-i*.29-.25)
+  }
+  const local=(g,p)=>bake(g).translate(-p.x,-p.y,-p.z)
+  headData.push({point,hinge,dir,front:true,cap:local(cap,point),look:local(look,point),
+   upper:local(upper,hinge),lower:local(lower,hinge),crest:crest.children.length?local(crest,point):null})
+ }
+ const sides=[-1,1]
+ switch(ch){
+ case 'A': // Starfish
+  for(const s of sides){
+   spine([[0,.315],[s*.116,.149],[s*.312,-.315]],.092)
+   spine([[s*.169,.004],[s*.354,.056]],.067)
+  }
+  spine([[-.224,-.092],[.224,-.092]],.068);face(0,.304);break
+ case 'B':
+  spine([[-.235,.312],[-.235,-.312]],.096)
+  for(const s of sides)spine([[-.23,.308*s],[.096,.308*s],[.245,.222*s],[.213,.068*s],[.083,.01*s],[-.196,0]],.089)
+  face(.134,.293);fan(-.274,.017,-2.51);break
+ case 'C': // Shrimp
+  spine([[.176,.246],[-.001,.306],[-.211,.221],[-.29,.014],[-.189,-.22],[.006,-.306],[.194,-.251]],.113,'stripe')
+  face(.159,.25);fan(.179,-.252,.33,.217,true);fan(-.202,-.189,-.51,.15)
+  break
+ case 'D':
+  spine([[-.25,.299],[-.25,-.299]])
+  spine([[-.25,.299],[.046,.296],[.248,.148],[.246,-.14],[.056,-.294],[-.25,-.299]],.109,'stripe')
+  fan(.281,-.002,-.66,.157);face(-.168,.283);break
+ case 'E':case 'F':
+  spine([[-.229,.296],[-.229,-.303]],.099)
+  for(const i of ch==='E'?[-1,0,1]:[0,1]){
+   spine([[-.229,i*.303],[i?.208:.13,i*.303]],.087,'plain')
+   fan(i?.159:.074,i*.303,0,i?.229:.19,true)
+  }
+  face(-.224,.304);fan(-.253,-.072,-2.46);break
+ case 'G':case 'S': // Ribbon eels
+  if(ch==='G'){
+   spine([[.156,.25],[-.046,.31],[-.266,.146],[-.286,-.119],[-.10,-.299],[.192,-.268],[.273,-.055],[.077,-.034]],.099,'ridge')
+   fan(-.282,-.057,-2.31,.147)
+  }else{
+   spine([[.171,.252],[.032,.311],[-.172,.276],[-.266,.145],[-.184,.039],[.161,-.057],[.258,-.19],[.126,-.304],[-.049,-.314],[-.223,-.246]],.108,'ridge')
+   fan(-.194,-.268,2.68,.219,true)
+  }
+  face(.169,.248);break
+ case 'H':case 'K':case 'Y':
+  if(ch==='H'){
+   for(const s of sides)spine([[s*.24,.299],[s*.24,-.3]])
+   spine([[-.24,0],[.24,0]],.086)
+  }else if(ch==='K'){
+   spine([[-.218,.305],[-.218,-.304]])
+   for(const s of sides)spine([[-.202,-.024],[.258,s*.31]],.102)
+  }else{
+   for(const s of sides)spine([[0,-.025],[s*.278,.31]])
+   spine([[0,0],[0,-.304]])
+  }
+  for(const s of sides){
+   spine([[.239*s,.184],[.369*s,.28]],.052,'plain')
+   oval(body,pearl,.367*s,.28,.025,.036,.038,.038)
+  }
+  face(ch==='Y'?0:-.225,ch==='Y'?.017:.297);break
+ case 'I':
+  spine([[0,.312],[0,-.303]],.114,'ridge')
+  for(const s of sides)spine([[-.156,s*.31],[.156,s*.31]],.076,'plain')
+  face(0,.277);fan(-.055,-.063,-2.54);break
+ case 'J':
+  spine([[.132,.297],[.132,-.13],[.055,-.289],[-.142,-.291],[-.252,-.159]],.111)
+  spine([[-.106,.312],[.3,.312]],.078,'plain');face(.119,.283)
+  fan(-.231,-.189,2.07,.17,true);fan(.147,-.028,-.51);break
+ case 'L':
+  spine([[-.2,.291],[-.2,-.184],[-.153,-.29],[.204,-.29]],.122,'stripe')
+  face(-.197,.29);fan(.19,-.29,.081,.205,true);fan(-.236,-.015,-2.47);break
+ case 'M':case 'W':{
+  const d=ch==='M'?1:-1
+  for(const s of sides){
+   const x=.32*s
+   spine(ch==='M'?[[x,-.306],[x,.296],[0,-.086]]:[[.368*s,.31],[.213*s,-.298],[0,.112]],.091)
+   fan(x,.152,s===1?-.67:-2.47,.134)
+  }
+  face(0,-d*.05);break
+ }
+ case 'N':
+  spine([[-.262,-.301],[-.262,.301]],.099)
+  spine([[-.262,.301],[.262,-.301]],.106,'stripe')
+  spine([[.262,.301],[.262,-.301]],.099)
+  face(-.262,.299);fan(.264,.208,.79,.17,true);break
+ case 'O':case 'Q':
+  spine(Array.from({length:20},(_,i)=>[.283*cos(tau*i/20),.298*sin(tau*i/20)]),.106,'spot',true)
+  for(const s of sides)fan(.294*s,.003,s===1?-.54:-2.6,.152)
+  if(ch==='Q')spine([[.102,-.117,.104],[.321,-.328,.101]],.081,'plain')
+  face(0,.303,.161);break
+ case 'P':case 'R':
+  spine([[-.213,.306],[-.213,-.309]],.103,'ridge')
+  spine([[-.213,.306],[.087,.304],[.247,.173],[.177,.004],[-.19,-.036]],.097)
+  if(ch==='R')spine([[-.023,-.031],[.241,-.307]],.097,'stripe')
+  else spine([[-.213,-.256],[-.159,-.349],[-.038,-.349],[.004,-.27]],.074,'plain')
+  fan(-.258,.009,-2.74);face(.128,.287);break
+ case 'T': // Hammerhead
+  spine([[0,.266],[0,-.269]],.122)
+  spine([[-.326,.292],[.326,.292]],.113,'plain')
+  for(const s of sides){
+   fan(.061*s,.074,s>0?-.56:-2.58,.181)
+   oval(body,trim,.323*s,.285,.06,.075,.095,.066)
+  }
+  face(0,.291,.162);fan(0,-.247,-PI/2,.18,true);break
+ case 'U':
+  spine([[-.263,.28],[-.263,-.107],[-.173,-.266],[0,-.307],[.173,-.266],[.263,-.107],[.263,.26]],.106,'ridge')
+  face(-.262,.274);fan(.262,.233,1.52,.19,true);break
+ case 'V':
+  for(const s of sides){
+   spine([[.304*s,.304],[0,-.293]],.105,'stripe')
+   fan(.237*s,.178,s===1?.072:3.069,.181)
+  }
+  face(0,-.231,.143);break
+ case 'X':
+  for(const s of sides)spine([[-.289,.303*s],[.289,-.303*s]],.108)
+  face(0,.02);break
+ case 'Z':
+  for(const s of sides)spine([[-.25,.302*s],[.253,.302*s]],.098)
+  spine([[.252,.302],[-.25,-.302]],.102,'stripe')
+  face(-.217,.294,.139,-1);fan(.207,-.302,.03,.18,true);break
+ default:throw Error('Unknown reef letter '+ch)
+ }
+ const hull=bake(body),p=hull.getAttribute('position'),indices=[],weights=[]
+ for(let i=0;i<p.count;i++){
+  const x=clamp(p.getX(i)/.46+1,0,2),y=clamp(p.getY(i)/.46+1,0,2)
+  const ix=Math.min(1,Math.floor(x)),iy=Math.min(1,Math.floor(y)),u=x-ix,v=y-iy,j=iy*3+ix
+  indices.push(j,j+1,j+3,j+4);weights.push((1-u)*(1-v),u*(1-v),(1-u)*v,u*v)
+ }
+ hull.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4))
+ hull.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
+ return geomCache[key]={hull,parts,headData}
+}
+
 function species(ch){
+ if(ocean)return seaSpecies(ch)
  if(geomCache[ch])return geomCache[ch]
  const whole=new T.Group,eyes=new T.Group,caps=new T.Group,crest=new T.Group
  const feet={1:new T.Group,[-1]:new T.Group},flaps={1:new T.Group,[-1]:new T.Group}
@@ -670,7 +1230,7 @@ function bird(root,ch){
   const upper=mesh(neck,d.upper,bMat),jaw=mesh(neck,d.lower,bMat)
   upper.position.subVectors(d.hinge,d.point);jaw.position.copy(upper.position)
   const plume=d.crest?mesh(neck,d.crest,bMat):null
-  if('HP'.includes(ch))mesh(neck,specsRing,specsMat,.01,.004,.103)
+  if(!ocean&&'HP'.includes(ch))mesh(neck,specsRing,specsMat,.01,.004,.103)
   return {...d,neck,eyes,upper,jaw,plume}
  })
  b.blink=0;b.nextLook=0;b.gaze=0;b.motionAt=-1
@@ -678,7 +1238,15 @@ function bird(root,ch){
 }
 
 // Clear targets, pump intervals and delivery timing.
-const STAGES=[
+const STAGES=ocean?[
+ ['珊瑚浅湾',20,16,1.05,2.3,1],
+ ['海草摇篮',25,14,1.35,2.9,2],
+ ['海龟水道',30,12,1.65,3.5,2],
+ ['沉船寻宝',35,11,1.95,4.1,2],
+ ['发光水母',40,10,2.25,4.7,3],
+ ['深海暗流',45,9,2.55,5.3,3],
+ ['章鱼墨阵',49,8,2.85,5.9,3]
+]:[
  ['初识云端',20,16,1.05,2.3,1],
  ['顺风飞行',25,14,1.35,2.9,2],
  ['穿过云层',30,12,1.65,3.5,2],
@@ -687,18 +1255,29 @@ const STAGES=[
  ['天际追逐',45,9,2.55,5.3,3],
  ['风暴云阵',49,8,2.85,5.9,3]
 ]
-const completedKey='sky-spelling.cleared.v1'
-let medals=(history.state?.medals||0)&127
+const completedKey=ocean?seaKey:skyKey
+let medals=(history.state?.cocoContinue?history.state.medals:history.state?.[ocean?'seaMedals':'skyMedals'])&127
 try{medals|=(Number(localStorage.getItem(completedKey))||0)&127}catch{}
 const highest=()=>Math.min(7,1+32-Math.clz32(medals))
-const requested=Number(location.hash.match(/^#stage-([1-7])$/)?.[1]||1)
+const stagePrefix=ocean?'#reef-':'#stage-'
+const requested=Number(location.hash.match(ocean?/^#reef-([1-7])$/:/^#stage-([1-7])$/)?.[1]||1)
 const level=Math.min(highest(),requested)
-if(level!==requested)history.replaceState(history.state,'','#stage-'+level)
+if(level!==requested||!ocean&&location.hash.startsWith('#reef-'))history.replaceState(history.state,'',stagePrefix+level)
 const [stageName,objective,INTERVAL,refillDelay,helpDelay,maxBlanks]=STAGES[level-1]
 const boss=level===7,guided=level<=3,LIMIT=boss?10:28,WARNING=2.25
-const course={"OWL":"猫头鹰","NEST":"鸟巢","EGG":"蛋","BIRD":"鸟","DUCK":"鸭子","TREE":"树","BEE":"蜜蜂","FLY":"飞翔","BUG":"小虫","KITE":"风筝","WING":"翅膀","OIL":"油","WEEK":"星期","BIG":"大的","SKY":"天空","SUN":"太阳","SEA":"大海","RAIN":"雨","SNOW":"雪","WIND":"风","STAR":"星星","AIR":"空气","ICE":"冰","LAKE":"湖泊","ROCK":"岩石","SAND":"沙子","LEAF":"叶子","ROSE":"玫瑰","PEAR":"梨","PEA":"豌豆","BEAN":"豆子","RICE":"米饭","SOUP":"汤","CAKE":"蛋糕","PIE":"馅饼","TEA":"茶","FOOD":"食物","SALT":"盐","CAT":"猫","DOG":"狗","PIG":"猪","COW":"奶牛","GOAT":"山羊","DEER":"鹿","BEAR":"熊","LION":"狮子","WOLF":"狼","RAT":"老鼠","BAT":"蝙蝠","ANT":"蚂蚁","FROG":"青蛙","CRAB":"螃蟹","EYE":"眼睛","EAR":"耳朵","NOSE":"鼻子","LEG":"腿","FOOT":"脚","TAIL":"尾巴","BACK":"背部","RED":"红色","BLUE":"蓝色","PINK":"粉色","GRAY":"灰色","GOLD":"金子","BOOK":"书","PEN":"钢笔","DESK":"书桌","BAG":"包","BALL":"球","TOY":"玩具","BIKE":"自行车","CAR":"汽车","BUS":"公交车","BOAT":"小船","KID":"小孩","BOY":"男孩","GIRL":"女孩","KING":"国王","DAY":"白天","YEAR":"年","RUN":"跑","WALK":"走路","READ":"阅读","SING":"唱歌","EAT":"吃","LOOK":"看","OPEN":"打开","COLD":"寒冷的","FAST":"快的","SLOW":"慢的","TALL":"高的","LONG":"长的","SAD":"伤心的","WET":"湿的","DRY":"干的","DEEP":"深的","OLD":"老的","NEW":"新的","NICE":"美好的","COOL":"凉爽的","GOOD":"好的","SOAP":"肥皂","TENT":"帐篷","DOOR":"门","WALL":"墙","ROOF":"屋顶","PLAY":"玩耍","DRAW":"画画","COOK":"做饭","LATE":"迟到的","COAT":"外套","SOCK":"袜子","BOOT":"靴子","BELT":"腰带","CAP":"帽子","BABY":"婴儿","AUNT":"阿姨","CITY":"城市","ROAD":"道路","PARK":"公园","FOG":"雾","BOWL":"碗","FORK":"叉子","SOFA":"沙发","BELL":"铃铛","PAGE":"书页","FIRE":"火","RING":"戒指","DOLL":"玩偶","SKIN":"皮肤","FACE":"脸","BODY":"身体","KNEE":"膝盖","PARROT":"鹦鹉","GRASS":"草","APPLE":"苹果","GRAPE":"葡萄","BERRY":"浆果","BREAD":"面包","WATER":"水","SUGAR":"糖","CANDY":"糖果","TIGER":"老虎","RABBIT":"兔子","SNAKE":"蛇","PANDA":"熊猫","PENGUIN":"企鹅","GREEN":"绿色","BLACK":"黑色","BROWN":"棕色","PURPLE":"紫色","YELLOW":"黄色","ORANGE":"橙子","PAPER":"纸","TRAIN":"火车","PLANE":"飞机","DANCE":"跳舞","SWING":"秋千","SLEEP":"睡觉","DRINK":"喝","TABLE":"桌子","CLOCK":"时钟","PLATE":"盘子","SPOON":"勺子","GLASS":"玻璃杯","PILLOW":"枕头","TOWEL":"毛巾","FLOOR":"地板","STONE":"石头","LEARN":"学习","WRITE":"写字","CLEAN":"干净的","TIRED":"疲倦的","ANGRY":"生气的","EARLY":"早的","SWEET":"甜的","DRESS":"连衣裙","SKIRT":"短裙","UNCLE":"叔叔","SISTER":"姐妹","PILOT":"飞行员","NURSE":"护士","DOCTOR":"医生","ACTOR":"演员","ARTIST":"艺术家","BAKER":"面包师","CLASS":"班级","FRIEND":"朋友","STREET":"街道","BRIDGE":"桥","GARDEN":"花园","ISLAND":"岛屿","FOREST":"森林","DESERT":"沙漠","OCEAN":"海洋","CLOUD":"云","SALAD":"沙拉","ONION":"洋葱","CARROT":"胡萝卜","POTATO":"土豆","BUTTER":"黄油","COFFEE":"咖啡","COOKIE":"曲奇饼","PEPPER":"胡椒","GARLIC":"大蒜","BANANA":"香蕉","LADDER":"梯子","TICKET":"票","BOTTLE":"瓶子","POCKET":"口袋","SCREEN":"屏幕","CANDLE":"蜡烛","CIRCLE":"圆形","BASKET":"篮子","BUTTON":"纽扣","CASTLE":"城堡","RULER":"尺子","PENCIL":"铅笔","ERASER":"橡皮擦","LETTER":"字母","STORY":"故事","DIARY":"日记","COLOR":"颜色","COUNT":"数数","SPEAK":"说话","LISTEN":"听","WINTER":"冬天","SPRING":"春天","SEASON":"季节","FUTURE":"未来","TODAY":"今天","PARTY":"派对","WORLD":"世界","RAINY":"下雨的","SUNNY":"晴朗的","SNOWY":"下雪的","WINDY":"刮风的","CLOUDY":"多云的","TURTLE":"乌龟","SPIDER":"蜘蛛","DONKEY":"驴","PUPPY":"小狗","KITTEN":"小猫","INSECT":"昆虫","CARPET":"地毯","OFFICE":"办公室","FIFTY":"五十","ANGEL":"天使","POLICE":"警察","WALLET":"钱包","PALACE":"宫殿","LEADER":"领袖","WINDOW":"窗户","FINGER":"手指","ONE":"一","TWO":"二","TEN":"十","FOUR":"四","FUN":"乐趣","BAD":"坏的","BEST":"最好的","DAD":"爸爸","BED":"床","KEY":"钥匙","CUP":"杯子","FAN":"扇子","YES":"是的","OUT":"外面","TOP":"顶部","WIN":"赢","SEE":"看见","SIT":"坐","GET":"得到","PUT":"放","ASK":"问","LET":"让","BUY":"买","PAY":"付款","CRY":"哭","TRY":"尝试","CUT":"切","FAR":"远的","EASY":"容易的","BUSY":"忙的","FEEL":"感觉","RIDE":"骑车","NEED":"需要","WANT":"想要","LIKE":"喜欢","KNOW":"知道","WAIT":"等待","KEEP":"保留","DARK":"黑暗的","KIND":"善良的","FREE":"空闲的","FULL":"满的","TRUE":"真的","LAST":"最后的","NEAR":"近的","LEFT":"左边","LOST":"迷路的","ONLY":"只有","GIFT":"礼物","CARD":"卡片","TEST":"测验","WORD":"单词","LIP":"嘴唇","NECK":"脖子","COPY":"抄写","SEND":"发送","TAKE":"拿走","FIND":"找到","TELL":"告诉","NINE":"九","SONG":"歌曲","LIFE":"生活","BAND":"乐队","BANK":"银行","LINE":"线","LIST":"清单","LUCK":"运气","FLAG":"旗帜","SIDE":"旁边","SON":"儿子","PET":"宠物","ART":"艺术","AFTER":"在…之后","AGAIN":"再一次","AWAY":"离开","ABOUT":"关于","ALONE":"独自","BEGIN":"开始","BETTER":"更好的","BORN":"出生","BRING":"带来","BUILD":"建造","CALL":"打电话","CARRY":"搬运","CLOSE":"关上","COUNTRY":"国家","CROSS":"穿过","DAILY":"每天的","DEAR":"亲爱的","DONE":"完成","DOWN":"向下","EAST":"东方","END":"结尾","FIRST":"第一","FORGET":"忘记","FRONT":"前面","FUNNY":"有趣的","FEW":"少数","FINE":"很好的","GROW":"生长","GREAT":"很棒的","GROUP":"小组","INSIDE":"里面","LATER":"稍后","LESS":"更少的","LITTLE":"小的","LOSE":"输掉","LOW":"低的","LUCKY":"幸运的","OFTEN":"经常","ONCE":"一次","PEOPLE":"人们","PLACE":"地方","PLAN":"计划","POINT":"指向","POOR":"贫穷的","READY":"准备好的","REST":"休息","SAFE":"安全的","SEAT":"座位","SELL":"卖","SOON":"很快","SORRY":"对不起","STAND":"站立","START":"开始","STAY":"停留","STILL":"仍然","STOP":"停止","STUDY":"学习","TALK":"交谈","TURN":"转弯","UNDER":"在…下面","USE":"使用","WAKE":"醒来","WAY":"道路","WEAR":"穿戴","WELL":"健康的","WEST":"西方","WIDE":"宽的","WORK":"工作","WRONG":"错误的","YOUNG":"年轻的","YOUR":"你的","FRUIT":"水果","PEANUT":"花生","BEEF":"牛肉","PORK":"猪肉","PASTA":"意面","STEAK":"牛排","TOAST":"吐司","CORN":"玉米","DINNER":"晚餐","PICNIC":"野餐","SODA":"汽水","COLA":"可乐","SNACK":"零食","TASTE":"味道","BAKERY":"面包店","FRY":"油煎","PAINT":"绘画","GLUE":"胶水","NOTE":"便条","GRADE":"年级","SPELL":"拼写","STORE":"商店","SALE":"出售","COST":"要花费","PRICE":"价格","COIN":"硬币","DOLLAR":"美元","ONLINE":"在线的","STUDENT":"学生","LESSON":"课","ERROR":"错误","IDEA":"主意","CORRECT":"正确的","SCORE":"得分","WINNER":"获胜者","PLAYER":"运动员","SKATE":"滑冰","SKI":"滑雪","POOL":"水池","SPORT":"体育运动","RACE":"比赛","TENNIS":"网球","GOLF":"高尔夫球","PIANO":"钢琴","GUITAR":"吉他","SINGER":"歌手","RADIO":"收音机","SILENT":"安静的","LOUD":"大声的","PLANET":"行星","SPACE":"太空","NATURE":"大自然","WOOD":"木头","PLANT":"植物","FALL":"秋天","DATE":"日期","FRIDAY":"星期五","SUNDAY":"星期日","NOON":"中午","COUSIN":"堂表兄妹","ADULT":"成年人","BOSS":"老板","WORKER":"工人","WRITER":"作家","DANCER":"舞者","GATE":"大门","LOCK":"锁","TOILET":"厕所","CASE":"箱子","POST":"邮寄","PICTURE":"图片","PANTS":"裤子","TRIP":"旅行","TOWN":"小镇","LAND":"陆地","TRACK":"跑道","TRUCK":"卡车","TOWER":"塔","ACROSS":"横穿","AFRAID":"害怕的","ALREADY":"已经","ALWAYS":"总是","ALONG":"沿着","ANYONE":"任何人","ANSWER":"回答","AROUND":"周围","ASLEEP":"睡着的","ATTEND":"参加","BALLOON":"气球","BASIC":"基本的","BECAUSE":"因为","BELOW":"在…下方","BOARD":"板子","BORED":"感到无聊的","BORING":"令人无聊的","BORROW":"借入","BREAK":"打破","BROKEN":"破损的","BUILDING":"建筑物","CANNOT":"不能","CARE":"关心","CAREFUL":"小心的","CENTER":"中心","CLEAR":"清楚的","COLLEGE":"大学","COLORFUL":"多彩的","COOKING":"烹饪","CORNER":"角落","CREATE":"创造","DADDY":"爸爸","DANGER":"危险","DECIDE":"决定","DIRTY":"脏的","DRAGON":"龙","EASILY":"容易地","FEELING":"感受","FIELD":"田野","FINAL":"最后的","FINALLY":"终于","FLOWER":"花","FOLLOW":"跟随","FOOTBALL":"足球","FRIENDLY":"友好的","GLASSES":"眼镜","GOODBYE":"再见","GRANDPA":"爷爷","GROUND":"地面","GUESS":"猜","GUIDE":"导游","INCLUDE":"包括","INTEREST":"兴趣","INTERNET":"互联网","LANGUAGE":"语言","LARGE":"大的","LIBRARY":"图书馆","LOCAL":"当地的","NATURAL":"自然的","NEARLY":"几乎","NOBODY":"没有人","NOTEBOOK":"笔记本","ORDER":"点餐","OUTSIDE":"外面","PARENT":"父亲或母亲","PERSON":"人","PLEASE":"请","POPULAR":"受欢迎的","PRETTY":"漂亮的","PUBLIC":"公共的","REALLY":"真的","REASON":"原因","REPEAT":"重复","RETURN":"返回","RUNNING":"跑步","SECOND":"第二","SINGLE":"单个的","SLOWLY":"慢慢地","SPECIAL":"特别的","SPEND":"花费","STRONG":"强壮的","UNTIL":"直到","USUALLY":"通常","WEEKEND":"周末","APRIL":"四月","AUGUST":"八月","OCTOBER":"十月","WEEKDAY":"工作日","SATURDAY":"星期六","TUESDAY":"星期二","SUNRISE":"日出","SUNSET":"日落","LATELY":"最近","GOLDEN":"金色的","RAINBOW":"彩虹","SNOWBALL":"雪球","DINOSAUR":"恐龙","DUCKLING":"小鸭子","PRINCE":"王子","PRINCESS":"公主","ROCKET":"火箭","ROBOT":"机器人","CARTOON":"动画片","BUBBLE":"泡泡","DANCING":"跳舞","PAINTING":"绘画","PAINTER":"画家","POSTER":"海报","CONCERT":"音乐会","FRIDGE":"冰箱","SUPPER":"晚饭","TEAPOT":"茶壶","CUPCAKE":"纸杯蛋糕","PANCAKE":"煎饼","POPCORN":"爆米花","NOODLES":"面条","DESSERT":"甜点","SEAFOOD":"海鲜","PUDDING":"布丁","BISCUIT":"饼干","FRIES":"薯条","BLANKET":"毯子","SOFT":"柔软的","SWEATER":"毛衣","SWEAT":"汗水","SCARF":"围巾","BLANK":"空白的","PURSE":"零钱包","BACKPACK":"双肩包","KEYBOARD":"键盘","DESKTOP":"桌面","LAPTOP":"笔记本电脑","PASSWORD":"密码","POSTCARD":"明信片","BOOKING":"预订","DRAWING":"绘画","WRITING":"写作","READING":"阅读","LEARNING":"学习","SPEAKING":"说话","SPELLING":"拼写","SINGING":"唱歌","PRACTICE":"练习","STUDYING":"学习","SCIENCE":"科学","BASEBALL":"棒球","SOCCER":"足球","SKATING":"滑冰","SKIING":"滑雪","BICYCLE":"自行车","SUBWAY":"地铁","STATION":"车站","AIRPORT":"机场","AIRPLANE":"飞机","TRAFFIC":"交通","CROSSING":"路口","SAILING":"帆船运动","CAPITAL":"首都","TOURIST":"游客","PASSPORT":"护照","FOREIGN":"外国的","PARKING":"停车","FACTORY":"工厂","WAITER":"服务生","DENTIST":"牙医","GRANDSON":"孙子","TEEN":"青少年","STRANGER":"陌生人","ALLOW":"允许","ACCEPT":"接受","AGREE":"同意","APPLY":"申请","BELONG":"属于","BURN":"燃烧","CLICK":"点击","COLLECT":"收集","DELETE":"删除","FEED":"喂养","FILL":"填满","FIT":"合适","FOLD":"折叠","FORGOT":"忘了","KICK":"踢","KISS":"亲吻","KNOCK":"敲门","LEND":"借给","LIFT":"举起","NOTICE":"注意到","PASS":"经过","PICK":"挑选","PROTECT":"保护","PULL":"拉","REPLY":"回复","ROLL":"滚动","SIGN":"签名","SKIP":"跳过","SWEEP":"扫地","UNLOCK":"解锁","USEFUL":"有用的","BEAUTY":"美丽","CUTE":"可爱的","GLAD":"高兴的","LONELY":"孤单的","PERFECT":"完美的","POLITE":"有礼貌的","PROUD":"自豪的","REAL":"真的","SICK":"生病的","SILLY":"傻乎乎的","SLEEPY":"困倦的","STRANGE":"奇怪的","SURE":"确定的","WEAK":"虚弱的","WORRY":"担心","CLEARLY":"清楚地","LOUDLY":"大声地","SAFETY":"安全","SECRET":"秘密","RULE":"规则","SOUND":"声音","FOCUS":"专注","NEWS":"新闻","NEARBY":"附近的","GOAL":"目标","RESULT":"结果","VAN":"面包车","FIVE":"五","LOVE":"爱","GIVE":"给","HAVE":"有","VERY":"非常","MOVE":"移动","HOME":"家","HAT":"帽子","HOT":"热的","HAND":"手","HEAD":"头","HAIR":"头发","HEN":"母鸡","MAN":"男人","MOM":"妈妈","MAP":"地图","MILK":"牛奶","MOON":"月亮","MEN":"男人们","FARM":"农场","JUMP":"跳跃","JAM":"果酱","JOY":"喜悦","BOX":"盒子","FOX":"狐狸","SIX":"六","ZOO":"动物园","ZERO":"零","QUIZ":"小测验","OVER":"结束","OVEN":"烤箱","WAVE":"海浪","SAVE":"保存","DIVE":"潜水","LIVE":"居住","HILL":"小山","HIGH":"高的","FISH":"鱼","SHOP":"商店","SHOE":"鞋子","HELP":"帮助","HOUR":"小时","HOW":"怎样","WISH":"愿望","SHIP":"船","MEAL":"一餐","NAME":"名字","GAME":"游戏","TIME":"时间","MEET":"见面","MOUSE":"老鼠","MUSIC":"音乐","MONEY":"钱","SMILE":"微笑","JOB":"工作","JOKE":"笑话","JOIN":"加入","TAXI":"出租车","NEXT":"下一个","FIX":"修理","ZEBRA":"斑马","QUEEN":"女王","MIX":"混合","SEVEN":"七","RIVER":"河流","DRIVE":"开车","VOICE":"声音","NEVER":"从不","ABOVE":"在上方","LEAVE":"离开","EVERY":"每个","VIDEO":"视频","HAPPY":"开心的","HOUSE":"房子","PHONE":"电话","LUNCH":"午餐","TEACH":"教","HEAVY":"重的","WHITE":"白色","NIGHT":"夜晚","HORSE":"马","WATCH":"手表","CHAIR":"椅子","BEACH":"海滩","LIGHT":"光","SHIRT":"衬衫","CHILD":"孩子","SMALL":"小的","DREAM":"梦想","MOUTH":"嘴","MONDAY":"星期一","MOTHER":"妈妈","MOVIE":"电影","JUICE":"果汁","JEANS":"牛仔裤","QUIET":"安静的","QUICK":"快的","EXAM":"考试","PIZZA":"披萨","LAZY":"懒惰的","CHECK":"检查","VISIT":"拜访","TRAVEL":"旅行","LOVELY":"可爱的","COVER":"覆盖","GLOVE":"手套","LIVING":"生活的","BRAVE":"勇敢的","LEMON":"柠檬","MONTH":"月份","MORE":"更多的","FATHER":"爸爸","FAMILY":"家庭","SUMMER":"夏天","MONKEY":"猴子","MANGO":"芒果","MORNING":"早晨","SCHOOL":"学校","MATH":"数学","PHOTO":"照片","SHOWER":"淋浴","THANK":"感谢","HEART":"心脏","SHEEP":"绵羊","ENJOY":"享受","JACKET":"夹克","JUNE":"六月","JULY":"七月","TEXT":"文字","RELAX":"放松","SIZE":"尺寸","CRAZY":"疯狂的","EQUAL":"相等的","PRIZE":"奖品","ELBOW":"手肘","DRIVER":"司机","ELEVEN":"十一","TWELVE":"十二","CLEVER":"聪明的","INVITE":"邀请","AVOID":"避免","HOTEL":"酒店","HONEY":"蜂蜜","BROTHER":"兄弟","HEALTH":"健康","SHORT":"短的","TEACHER":"老师","CHANGE":"改变","CHICKEN":"鸡肉","CHOOSE":"选择","MARK":"记号","MARKET":"市场","CAMERA":"相机","MIRROR":"镜子","MOVING":"移动的","YUMMY":"好吃的","MAGIC":"魔法","JUNGLE":"丛林","JUMPING":"跳跃","PUZZLE":"拼图","FREEZE":"结冰","EXTRA":"额外的","BOXING":"拳击","SQUARE":"正方形","EXCITE":"使兴奋","SUBJECT":"科目","FAVORITE":"最喜欢的","VACATION":"假期","EVENING":"傍晚","VILLAGE":"村庄","RECEIVE":"收到","VISITOR":"访客","LEAVES":"树叶","HUNGRY":"饿的","HOLIDAY":"假日","BIRTHDAY":"生日","KITCHEN":"厨房","ATHLETE":"运动员","HOMEWORK":"家庭作业","MACHINE":"机器","ANIMAL":"动物","TOMORROW":"明天","WELCOME":"欢迎","MOVIES":"电影","ELEPHANT":"大象","MONSTER":"怪兽","JANUARY":"一月","QUESTION":"问题","EXAMPLE":"例子","EXCITED":"兴奋的","EXERCISE":"锻炼","AMAZING":"很棒的","QUICKLY":"迅速地","JELLY":"果冻","OBJECT":"物体","UNIQUE":"独特的"},pools=[["CAT","DOG","SKY","OWL","EGG","BEE","FLY","BUG","OIL","BIG","SUN","SEA","AIR","ICE","PEA","PIE","TEA","PIG","COW","RAT","BAT","ANT","EYE","EAR","LEG","RED","PEN","BAG","TOY","CAR","BUS","KID","BOY","DAY","RUN","EAT","SAD","WET","DRY","OLD","NEW","CAP","FOG","ONE","TWO","TEN","FUN","BAD","DAD","BED","KEY","CUP","FAN","YES","OUT","TOP","WIN","SEE","SIT","GET","PUT","ASK","LET","BUY","PAY","CRY","TRY","CUT","FAR","LIP","SON","PET","ART","END","FEW","LOW","USE","WAY","FRY","SKI","FIT","DUCK","WEEK","SNOW","RAIN","STAR","BLUE","BOOK","DESK","GIRL","KING","YEAR","WALK","SING","LOOK","OPEN","COLD","FAST","TALL","LONG","GOOD","DOOR","PLAY","BABY","FACE","FOUR","EASY","NICE","RICE","CAKE","PINK","BODY","PARK","LIKE","BEST","VAN","FIVE","LOVE","GIVE","HAVE","VERY","MOVE","HOME","HAT","HOT","HAND","HEAD","HAIR","HEN","MAN","MOM","MAP","MILK","MOON","MEN","FARM","JUMP","JAM","JOY","BOX","FOX","SIX","ZOO","ZERO","QUIZ"],["KITE","DRAW","ROCK","LEAF","RIDE","FREE","TEST","WANT","TAKE","GIFT","CARD","TELL","SONG","BIRD","BANK","NEST","TREE","WING","WIND","ROSE","BEAN","SOUP","SALT","DEER","LION","WOLF","CRAB","NOSE","FOOT","TAIL","BACK","GRAY","GOLD","BIKE","BOAT","READ","SLOW","DEEP","COOL","SOAP","TENT","WALL","ROOF","LATE","COAT","SOCK","BOOT","BELT","AUNT","ROAD","BOWL","FORK","SOFA","BELL","PAGE","FIRE","RING","DOLL","SKIN","KNEE","BUSY","FEEL","NEED","KNOW","WAIT","KEEP","DARK","KIND","FULL","TRUE","LAST","NEAR","LEFT","LOST","ONLY","NECK","COPY","SEND","FIND","NINE","CLOUD","CLOCK","STORY","BLACK","TABLE","DANCE","SLEEP","SUNNY","TODAY","COLOR","PARTY","CLEAN","DRESS","SKIRT","TIRED","UNCLE","WRITE","ANGEL","SNAKE","WATER","WORLD","PIANO","SORRY","SWEET","RAINY","PUPPY","YOUNG","BROWN","OVER","OVEN","SAVE","DIVE","LIVE","HILL","HIGH","FISH","SHOP","SHOE","HELP","HOUR","HOW","WISH","SHIP","MEAL","NAME","GAME","TIME","MEET","MOUSE","MUSIC","MONEY","SMILE","JOB","JOKE","JOIN","TAXI","NEXT","FIX","ZEBRA","QUEEN","MIX","LAKE"],["LIFE","BAND","LINE","LIST","LUCK","FLAG","SIDE","AWAY","BORN","CALL","DEAR","DONE","DOWN","EAST","FINE","GROW","LESS","LOSE","ONCE","PLAN","POOR","REST","SAFE","SEAT","SELL","SOON","STAY","STOP","TALK","TURN","WAKE","WEAR","WELL","WEST","WIDE","WORK","YOUR","BEEF","PORK","CORN","SODA","COLA","GLUE","NOTE","SALE","COST","COIN","IDEA","POOL","AFTER","AGAIN","ABOUT","UNDER","STUDY","LUCKY","GREAT","SPACE","ROBOT","FIRST","STORE","FUNNY","BEGIN","PLACE","READY","GRAPE","SUGAR","SWING","PLATE","SPOON","GLASS","TOWEL","FLOOR","STONE","ANGRY","EARLY","PILOT","NURSE","ACTOR","BAKER","CLASS","OCEAN","SALAD","ONION","RULER","DIARY","COUNT","SPEAK","SNOWY","WINDY","FIFTY","ALONE","YELLOW","PURPLE","SISTER","DOCTOR","FRIEND","COOKIE","DINNER","WINTER","SPRING","PLANET","SEVEN","RIVER","DRIVE","VOICE","NEVER","ABOVE","LEAVE","EVERY","VIDEO","HAPPY","HOUSE","PHONE","LUNCH","TEACH","HEAVY","WHITE","NIGHT","HORSE","WATCH","CHAIR","BEACH","LIGHT","SHIRT","CHILD","SMALL","DREAM","MOUTH","MONDAY","MOTHER","MOVIE","JUICE","JEANS","QUIET","QUICK","EXAM","PIZZA","LAZY","CHECK"],["RACE","GOLF","LOUD","WOOD","FALL","DATE","NOON","BOSS","GATE","LOCK","CASE","POST","TOWN","LAND","CARE","SOFT","TEEN","BURN","FEED","FILL","FOLD","KICK","KISS","LEND","LIFT","PASS","PICK","PULL","ROLL","SIGN","SKIP","CUTE","GLAD","REAL","SICK","SURE","WEAK","RULE","NEWS","GOAL","BRING","BUILD","CARRY","CLOSE","CROSS","DAILY","FRONT","GROUP","LATER","OFTEN","POINT","STAND","START","STILL","WRONG","PASTA","STEAK","TOAST","SNACK","TASTE","PAINT","GRADE","SPELL","PRICE","ERROR","SCORE","SKATE","RADIO","PLANT","ADULT","PANTS","TRACK","PEOPLE","SUNDAY","FRIDAY","DRAGON","WINDOW","OFFICE","POLICE","LETTER","BOTTLE","DOLLAR","ARTIST","SINGER","WORKER","GUITAR","CLOUDY","STREET","LITTLE","PILLOW","FORGET","ANSWER","ALWAYS","PLEASE","INSIDE","FINGER","BASKET","PARROT","BRIDGE","ISLAND","DESERT","CARROT","VISIT","TRAVEL","LOVELY","COVER","GLOVE","LIVING","BRAVE","LEMON","MONTH","MORE","FATHER","FAMILY","SUMMER","MONKEY","MANGO","MORNING","SCHOOL","MATH","PHOTO","SHOWER","THANK","HEART","SHEEP","ENJOY","JACKET","JUNE","JULY","TEXT","RELAX","SIZE","CRAZY","EQUAL","PRIZE","ELBOW"],["TOWER","ALONG","BASIC","BELOW","BOARD","BORED","BREAK","CLEAR","DADDY","DIRTY","FIELD","FINAL","GUESS","GUIDE","LARGE","LOCAL","ORDER","SPEND","UNTIL","APRIL","FRIES","POTATO","PEPPER","GARLIC","LADDER","POCKET","SCREEN","CANDLE","CIRCLE","BUTTON","CASTLE","ERASER","LISTEN","SEASON","FUTURE","TURTLE","DONKEY","KITTEN","INSECT","CARPET","WALLET","PALACE","LEADER","BETTER","PICNIC","BAKERY","ONLINE","WINNER","SILENT","NATURE","COUSIN","WRITER","DANCER","TOILET","ACROSS","AFRAID","ANYONE","AROUND","ASLEEP","ATTEND","BORING","BORROW","BROKEN","CANNOT","CENTER","CORNER","CREATE","DANGER","DECIDE","EASILY","FOLLOW","GROUND","NEARLY","NOBODY","PARENT","PERSON","RAINBOW","PENGUIN","CARTOON","BALLOON","PICTURE","COOKING","LIBRARY","GOODBYE","GRANDPA","COUNTRY","TUESDAY","SINGING","WEEKEND","TRAFFIC","GLASSES","DRAWING","RUNNING","POPCORN","OCTOBER","PANCAKE","POPULAR","CAREFUL","SPECIAL","STATION","SUNRISE","OUTSIDE","CORRECT","BECAUSE","WEEKDAY","SCIENCE","ALREADY","COLLEGE","DRIVER","ELEVEN","TWELVE","CLEVER","INVITE","AVOID","HOTEL","HONEY","BROTHER","HEALTH","SHORT","TEACHER","CHANGE","CHICKEN","CHOOSE","MARK","MARKET","CAMERA","MIRROR","MOVING","YUMMY","MAGIC","JUNGLE","JUMPING","PUZZLE","FREEZE","EXTRA","BOXING","SQUARE","EXCITE","SUBJECT"],["SWEAT","SCARF","BLANK","PURSE","ALLOW","AGREE","APPLY","CLICK","KNOCK","REPLY","SWEEP","PROUD","SILLY","WORRY","SOUND","FOCUS","PRETTY","PUBLIC","REALLY","REASON","REPEAT","RETURN","SECOND","SINGLE","SLOWLY","STRONG","AUGUST","SUNSET","LATELY","GOLDEN","PRINCE","ROCKET","BUBBLE","POSTER","FRIDGE","SUPPER","TEAPOT","LAPTOP","SOCCER","SKIING","SUBWAY","WAITER","ACCEPT","BELONG","DELETE","FORGOT","NOTICE","UNLOCK","USEFUL","BEAUTY","LONELY","POLITE","SLEEPY","LOUDLY","SAFETY","SECRET","NEARBY","RESULT","FEELING","FINALLY","INCLUDE","NATURAL","USUALLY","DANCING","PAINTER","CONCERT","CUPCAKE","NOODLES","DESSERT","SEAFOOD","PUDDING","BISCUIT","BLANKET","SWEATER","DESKTOP","BOOKING","READING","SAILING","CAPITAL","TOURIST","FOREIGN","PARKING","FACTORY","DENTIST","COLLECT","PROTECT","PERFECT","STRANGE","CLEARLY","BUILDING","COLORFUL","FRIENDLY","INTEREST","INTERNET","LANGUAGE","NOTEBOOK","SATURDAY","SNOWBALL","DINOSAUR","DUCKLING","PRINCESS","PAINTING","BACKPACK","KEYBOARD","PASSWORD","POSTCARD","LEARNING","SPEAKING","SPELLING","PRACTICE","STUDYING","BASEBALL","AIRPLANE","CROSSING","PASSPORT","GRANDSON","STRANGER","FAVORITE","VACATION","EVENING","VILLAGE","RECEIVE","VISITOR","LEAVES","HUNGRY","HOLIDAY","BIRTHDAY","KITCHEN","ATHLETE","HOMEWORK","MACHINE","ANIMAL","TOMORROW","WELCOME","MOVIES","ELEPHANT","MONSTER","JANUARY","QUESTION","EXAMPLE","EXCITED","EXERCISE","AMAZING","QUICKLY","JELLY","OBJECT","UNIQUE"]],puzzles=[[["RABBIT",3,1,0],["SPIDER",1,5,1],["PANDA",2,2,1],["BEAR",5,4,0],["GOAT",6,0,0],["TIGER",4,0,1],["FROG",4,7,1]],[["CANDY",4,1,0],["BANANA",1,2,1],["BERRY",0,5,1],["PEANUT",6,0,0],["PEAR",1,4,0],["APPLE",5,0,1],["ORANGE",0,7,1]],[["PAPER",5,1,0],["STUDENT",1,4,1],["PENCIL",5,1,1],["WRITING",2,1,0],["LESSON",10,1,0],["LEARN",6,6,1],["WORD",0,2,1]],[["FOREST",5,1,0],["FLOWER",5,1,1],["GARDEN",3,3,1],["GRASS",10,0,0],["GREEN",3,3,0],["WAVE",0,6,1],["SAND",5,5,1]],[["FOOTBALL",5,0,0],["TENNIS",5,3,1],["BICYCLE",0,6,1],["PLAYER",3,3,0],["SKATING",1,2,0],["BALL",0,4,1],["SPORT",3,1,1]],[["BUTTER",5,0,0],["COFFEE",0,4,1],["FRUIT",1,2,1],["FOOD",2,4,0],["COOK",0,4,0],["BREAD",5,0,1],["DRINK",2,7,1]],[["TRUCK",5,3,0],["TRAIN",4,4,1],["TICKET",2,7,1],["PLANE",8,1,0],["AIRPORT",2,1,0],["CITY",1,2,1],["TRIP",5,1,1]]]
-const boardThemes=["动物园","小吃摊","教室里","大自然","运动场","小餐馆","去旅行"]
-const recentKey='sky-spelling.history.v2',issued=new Set(),answered=new Set()
+const course={"OWL":"猫头鹰","NEST":"鸟巢","EGG":"蛋","BIRD":"鸟","DUCK":"鸭子","TREE":"树","BEE":"蜜蜂","FLY":"飞翔","BUG":"小虫","KITE":"风筝","WING":"翅膀","OIL":"油","WEEK":"星期","BIG":"大的","SKY":"天空","SUN":"太阳","SEA":"大海","RAIN":"雨","SNOW":"雪","WIND":"风","STAR":"星星","AIR":"空气","ICE":"冰","LAKE":"湖泊","ROCK":"岩石","SAND":"沙子","LEAF":"叶子","ROSE":"玫瑰","PEAR":"梨","PEA":"豌豆","BEAN":"豆子","RICE":"米饭","SOUP":"汤","CAKE":"蛋糕","PIE":"馅饼","TEA":"茶","FOOD":"食物","SALT":"盐","CAT":"猫","DOG":"狗","PIG":"猪","COW":"奶牛","GOAT":"山羊","DEER":"鹿","BEAR":"熊","LION":"狮子","WOLF":"狼","RAT":"老鼠","BAT":"蝙蝠","ANT":"蚂蚁","FROG":"青蛙","CRAB":"螃蟹","EYE":"眼睛","EAR":"耳朵","NOSE":"鼻子","LEG":"腿","FOOT":"脚","TAIL":"尾巴","BACK":"背部","RED":"红色","BLUE":"蓝色","PINK":"粉色","GRAY":"灰色","GOLD":"金子","BOOK":"书","PEN":"钢笔","DESK":"书桌","BAG":"包","BALL":"球","TOY":"玩具","BIKE":"自行车","CAR":"汽车","BUS":"公交车","BOAT":"小船","KID":"小孩","BOY":"男孩","GIRL":"女孩","KING":"国王","DAY":"白天","YEAR":"年","RUN":"跑","WALK":"走路","READ":"阅读","SING":"唱歌","EAT":"吃","LOOK":"看","OPEN":"打开","COLD":"寒冷的","FAST":"快的","SLOW":"慢的","TALL":"高的","LONG":"长的","SAD":"伤心的","WET":"湿的","DRY":"干的","DEEP":"深的","OLD":"老的","NEW":"新的","NICE":"美好的","COOL":"凉爽的","GOOD":"好的","SOAP":"肥皂","TENT":"帐篷","DOOR":"门","WALL":"墙","ROOF":"屋顶","PLAY":"玩耍","DRAW":"画画","COOK":"做饭","LATE":"迟到的","COAT":"外套","SOCK":"袜子","BOOT":"靴子","BELT":"腰带","CAP":"帽子","BABY":"婴儿","AUNT":"阿姨","CITY":"城市","ROAD":"道路","PARK":"公园","FOG":"雾","BOWL":"碗","FORK":"叉子","SOFA":"沙发","BELL":"铃铛","PAGE":"书页","FIRE":"火","RING":"戒指","DOLL":"玩偶","SKIN":"皮肤","FACE":"脸","BODY":"身体","KNEE":"膝盖","PARROT":"鹦鹉","GRASS":"草","APPLE":"苹果","GRAPE":"葡萄","BERRY":"浆果","BREAD":"面包","WATER":"水","SUGAR":"糖","CANDY":"糖果","TIGER":"老虎","RABBIT":"兔子","SNAKE":"蛇","PANDA":"熊猫","PENGUIN":"企鹅","GREEN":"绿色","BLACK":"黑色","BROWN":"棕色","PURPLE":"紫色","YELLOW":"黄色","ORANGE":"橙子","PAPER":"纸","TRAIN":"火车","PLANE":"飞机","DANCE":"跳舞","SWING":"秋千","SLEEP":"睡觉","DRINK":"喝","TABLE":"桌子","CLOCK":"时钟","PLATE":"盘子","SPOON":"勺子","GLASS":"玻璃杯","PILLOW":"枕头","TOWEL":"毛巾","FLOOR":"地板","STONE":"石头","LEARN":"学习","WRITE":"写字","CLEAN":"干净的","TIRED":"疲倦的","ANGRY":"生气的","EARLY":"早的","SWEET":"甜的","DRESS":"连衣裙","SKIRT":"短裙","UNCLE":"叔叔","SISTER":"姐妹","PILOT":"飞行员","NURSE":"护士","DOCTOR":"医生","ACTOR":"演员","ARTIST":"艺术家","BAKER":"面包师","CLASS":"班级","FRIEND":"朋友","STREET":"街道","BRIDGE":"桥","GARDEN":"花园","ISLAND":"岛屿","FOREST":"森林","DESERT":"沙漠","OCEAN":"海洋","CLOUD":"云","SALAD":"沙拉","ONION":"洋葱","CARROT":"胡萝卜","POTATO":"土豆","BUTTER":"黄油","COFFEE":"咖啡","COOKIE":"曲奇饼","PEPPER":"胡椒","GARLIC":"大蒜","BANANA":"香蕉","LADDER":"梯子","TICKET":"票","BOTTLE":"瓶子","POCKET":"口袋","SCREEN":"屏幕","CANDLE":"蜡烛","CIRCLE":"圆形","BASKET":"篮子","BUTTON":"纽扣","CASTLE":"城堡","RULER":"尺子","PENCIL":"铅笔","ERASER":"橡皮擦","LETTER":"字母","STORY":"故事","DIARY":"日记","COLOR":"颜色","COUNT":"数数","SPEAK":"说话","LISTEN":"听","WINTER":"冬天","SPRING":"春天","SEASON":"季节","FUTURE":"未来","TODAY":"今天","PARTY":"派对","WORLD":"世界","RAINY":"下雨的","SUNNY":"晴朗的","SNOWY":"下雪的","WINDY":"刮风的","CLOUDY":"多云的","TURTLE":"乌龟","SPIDER":"蜘蛛","DONKEY":"驴","PUPPY":"小狗","KITTEN":"小猫","INSECT":"昆虫","CARPET":"地毯","OFFICE":"办公室","FIFTY":"五十","ANGEL":"天使","POLICE":"警察","WALLET":"钱包","PALACE":"宫殿","LEADER":"领袖","WINDOW":"窗户","FINGER":"手指","ONE":"一","TWO":"二","TEN":"十","FOUR":"四","FUN":"乐趣","BAD":"坏的","BEST":"最好的","DAD":"爸爸","BED":"床","KEY":"钥匙","CUP":"杯子","FAN":"扇子","YES":"是的","OUT":"外面","TOP":"顶部","WIN":"赢","SEE":"看见","SIT":"坐","GET":"得到","PUT":"放","ASK":"问","LET":"让","BUY":"买","PAY":"付款","CRY":"哭","TRY":"尝试","CUT":"切","FAR":"远的","EASY":"容易的","BUSY":"忙的","FEEL":"感觉","RIDE":"骑车","NEED":"需要","WANT":"想要","LIKE":"喜欢","KNOW":"知道","WAIT":"等待","KEEP":"保留","DARK":"黑暗的","KIND":"善良的","FREE":"空闲的","FULL":"满的","TRUE":"真的","LAST":"最后的","NEAR":"近的","LEFT":"左边","LOST":"迷路的","ONLY":"只有","GIFT":"礼物","CARD":"卡片","TEST":"测验","WORD":"单词","LIP":"嘴唇","NECK":"脖子","COPY":"抄写","SEND":"发送","TAKE":"拿走","FIND":"找到","TELL":"告诉","NINE":"九","SONG":"歌曲","LIFE":"生活","BAND":"乐队","BANK":"银行","LINE":"线","LIST":"清单","LUCK":"运气","FLAG":"旗帜","SIDE":"旁边","SON":"儿子","PET":"宠物","ART":"艺术","AFTER":"在…之后","AGAIN":"再一次","AWAY":"离开","ABOUT":"关于","ALONE":"独自","BEGIN":"开始","BETTER":"更好的","BORN":"出生","BRING":"带来","BUILD":"建造","CALL":"打电话","CARRY":"搬运","CLOSE":"关上","COUNTRY":"国家","CROSS":"穿过","DAILY":"每天的","DEAR":"亲爱的","DONE":"完成","DOWN":"向下","EAST":"东方","END":"结尾","FIRST":"第一","FORGET":"忘记","FRONT":"前面","FUNNY":"有趣的","FEW":"少数","FINE":"很好的","GROW":"生长","GREAT":"很棒的","GROUP":"小组","INSIDE":"里面","LATER":"稍后","LESS":"更少的","LITTLE":"小的","LOSE":"输掉","LOW":"低的","LUCKY":"幸运的","OFTEN":"经常","ONCE":"一次","PEOPLE":"人们","PLACE":"地方","PLAN":"计划","POINT":"指向","POOR":"贫穷的","READY":"准备好的","REST":"休息","SAFE":"安全的","SEAT":"座位","SELL":"卖","SOON":"很快","SORRY":"对不起","STAND":"站立","START":"开始","STAY":"停留","STILL":"仍然","STOP":"停止","STUDY":"学习","TALK":"交谈","TURN":"转弯","UNDER":"在…下面","USE":"使用","WAKE":"醒来","WAY":"道路","WEAR":"穿戴","WELL":"健康的","WEST":"西方","WIDE":"宽的","WORK":"工作","WRONG":"错误的","YOUNG":"年轻的","YOUR":"你的","FRUIT":"水果","PEANUT":"花生","BEEF":"牛肉","PORK":"猪肉","PASTA":"意面","STEAK":"牛排","TOAST":"吐司","CORN":"玉米","DINNER":"晚餐","PICNIC":"野餐","SODA":"汽水","COLA":"可乐","SNACK":"零食","TASTE":"味道","BAKERY":"面包店","FRY":"油煎","PAINT":"绘画","GLUE":"胶水","NOTE":"便条","GRADE":"年级","SPELL":"拼写","STORE":"商店","SALE":"出售","COST":"要花费","PRICE":"价格","COIN":"硬币","DOLLAR":"美元","ONLINE":"在线的","STUDENT":"学生","LESSON":"课","ERROR":"错误","IDEA":"主意","CORRECT":"正确的","SCORE":"得分","WINNER":"获胜者","PLAYER":"运动员","SKATE":"滑冰","SKI":"滑雪","POOL":"水池","SPORT":"体育运动","RACE":"比赛","TENNIS":"网球","GOLF":"高尔夫球","PIANO":"钢琴","GUITAR":"吉他","SINGER":"歌手","RADIO":"收音机","SILENT":"安静的","LOUD":"大声的","PLANET":"行星","SPACE":"太空","NATURE":"大自然","WOOD":"木头","PLANT":"植物","FALL":"秋天","DATE":"日期","FRIDAY":"星期五","SUNDAY":"星期日","NOON":"中午","COUSIN":"堂表兄妹","ADULT":"成年人","BOSS":"老板","WORKER":"工人","WRITER":"作家","DANCER":"舞者","GATE":"大门","LOCK":"锁","TOILET":"厕所","CASE":"箱子","POST":"邮寄","PICTURE":"图片","PANTS":"裤子","TRIP":"旅行","TOWN":"小镇","LAND":"陆地","TRACK":"跑道","TRUCK":"卡车","TOWER":"塔","ACROSS":"横穿","AFRAID":"害怕的","ALREADY":"已经","ALWAYS":"总是","ALONG":"沿着","ANYONE":"任何人","ANSWER":"回答","AROUND":"周围","ASLEEP":"睡着的","ATTEND":"参加","BALLOON":"气球","BASIC":"基本的","BECAUSE":"因为","BELOW":"在…下方","BOARD":"板子","BORED":"感到无聊的","BORING":"令人无聊的","BORROW":"借入","BREAK":"打破","BROKEN":"破损的","BUILDING":"建筑物","CANNOT":"不能","CARE":"关心","CAREFUL":"小心的","CENTER":"中心","CLEAR":"清楚的","COLLEGE":"大学","COLORFUL":"多彩的","COOKING":"烹饪","CORNER":"角落","CREATE":"创造","DADDY":"爸爸","DANGER":"危险","DECIDE":"决定","DIRTY":"脏的","DRAGON":"龙","EASILY":"容易地","FEELING":"感受","FIELD":"田野","FINAL":"最后的","FINALLY":"终于","FLOWER":"花","FOLLOW":"跟随","FOOTBALL":"足球","FRIENDLY":"友好的","GLASSES":"眼镜","GOODBYE":"再见","GRANDPA":"爷爷","GROUND":"地面","GUESS":"猜","GUIDE":"导游","INCLUDE":"包括","INTEREST":"兴趣","INTERNET":"互联网","LANGUAGE":"语言","LARGE":"大的","LIBRARY":"图书馆","LOCAL":"当地的","NATURAL":"自然的","NEARLY":"几乎","NOBODY":"没有人","NOTEBOOK":"笔记本","ORDER":"点餐","OUTSIDE":"外面","PARENT":"父亲或母亲","PERSON":"人","PLEASE":"请","POPULAR":"受欢迎的","PRETTY":"漂亮的","PUBLIC":"公共的","REALLY":"真的","REASON":"原因","REPEAT":"重复","RETURN":"返回","RUNNING":"跑步","SECOND":"第二","SINGLE":"单个的","SLOWLY":"慢慢地","SPECIAL":"特别的","SPEND":"花费","STRONG":"强壮的","UNTIL":"直到","USUALLY":"通常","WEEKEND":"周末","APRIL":"四月","AUGUST":"八月","OCTOBER":"十月","WEEKDAY":"工作日","SATURDAY":"星期六","TUESDAY":"星期二","SUNRISE":"日出","SUNSET":"日落","LATELY":"最近","GOLDEN":"金色的","RAINBOW":"彩虹","SNOWBALL":"雪球","DINOSAUR":"恐龙","DUCKLING":"小鸭子","PRINCE":"王子","PRINCESS":"公主","ROCKET":"火箭","ROBOT":"机器人","CARTOON":"动画片","BUBBLE":"泡泡","DANCING":"跳舞","PAINTING":"绘画","PAINTER":"画家","POSTER":"海报","CONCERT":"音乐会","FRIDGE":"冰箱","SUPPER":"晚饭","TEAPOT":"茶壶","CUPCAKE":"纸杯蛋糕","PANCAKE":"煎饼","POPCORN":"爆米花","NOODLES":"面条","DESSERT":"甜点","SEAFOOD":"海鲜","PUDDING":"布丁","BISCUIT":"饼干","FRIES":"薯条","BLANKET":"毯子","SOFT":"柔软的","SWEATER":"毛衣","SWEAT":"汗水","SCARF":"围巾","BLANK":"空白的","PURSE":"零钱包","BACKPACK":"双肩包","KEYBOARD":"键盘","DESKTOP":"桌面","LAPTOP":"笔记本电脑","PASSWORD":"密码","POSTCARD":"明信片","BOOKING":"预订","DRAWING":"绘画","WRITING":"写作","READING":"阅读","LEARNING":"学习","SPEAKING":"说话","SPELLING":"拼写","SINGING":"唱歌","PRACTICE":"练习","STUDYING":"学习","SCIENCE":"科学","BASEBALL":"棒球","SOCCER":"足球","SKATING":"滑冰","SKIING":"滑雪","BICYCLE":"自行车","SUBWAY":"地铁","STATION":"车站","AIRPORT":"机场","AIRPLANE":"飞机","TRAFFIC":"交通","CROSSING":"路口","SAILING":"帆船运动","CAPITAL":"首都","TOURIST":"游客","PASSPORT":"护照","FOREIGN":"外国的","PARKING":"停车","FACTORY":"工厂","WAITER":"服务生","DENTIST":"牙医","GRANDSON":"孙子","TEEN":"青少年","STRANGER":"陌生人","ALLOW":"允许","ACCEPT":"接受","AGREE":"同意","APPLY":"申请","BELONG":"属于","BURN":"燃烧","CLICK":"点击","COLLECT":"收集","DELETE":"删除","FEED":"喂养","FILL":"填满","FIT":"合适","FOLD":"折叠","FORGOT":"忘了","KICK":"踢","KISS":"亲吻","KNOCK":"敲门","LEND":"借给","LIFT":"举起","NOTICE":"注意到","PASS":"经过","PICK":"挑选","PROTECT":"保护","PULL":"拉","REPLY":"回复","ROLL":"滚动","SIGN":"签名","SKIP":"跳过","SWEEP":"扫地","UNLOCK":"解锁","USEFUL":"有用的","BEAUTY":"美丽","CUTE":"可爱的","GLAD":"高兴的","LONELY":"孤单的","PERFECT":"完美的","POLITE":"有礼貌的","PROUD":"自豪的","REAL":"真的","SICK":"生病的","SILLY":"傻乎乎的","SLEEPY":"困倦的","STRANGE":"奇怪的","SURE":"确定的","WEAK":"虚弱的","WORRY":"担心","CLEARLY":"清楚地","LOUDLY":"大声地","SAFETY":"安全","SECRET":"秘密","RULE":"规则","SOUND":"声音","FOCUS":"专注","NEWS":"新闻","NEARBY":"附近的","GOAL":"目标","RESULT":"结果","VAN":"面包车","FIVE":"五","LOVE":"爱","GIVE":"给","HAVE":"有","VERY":"非常","MOVE":"移动","HOME":"家","HAT":"帽子","HOT":"热的","HAND":"手","HEAD":"头","HAIR":"头发","HEN":"母鸡","MAN":"男人","MOM":"妈妈","MAP":"地图","MILK":"牛奶","MOON":"月亮","MEN":"男人们","FARM":"农场","JUMP":"跳跃","JAM":"果酱","JOY":"喜悦","BOX":"盒子","FOX":"狐狸","SIX":"六","ZOO":"动物园","ZERO":"零","QUIZ":"小测验","OVER":"结束","OVEN":"烤箱","WAVE":"海浪","SAVE":"保存","DIVE":"潜水","LIVE":"居住","HILL":"小山","HIGH":"高的","FISH":"鱼","SHOP":"商店","SHOE":"鞋子","HELP":"帮助","HOUR":"小时","HOW":"怎样","WISH":"愿望","SHIP":"船","MEAL":"一餐","NAME":"名字","GAME":"游戏","TIME":"时间","MEET":"见面","MOUSE":"老鼠","MUSIC":"音乐","MONEY":"钱","SMILE":"微笑","JOB":"工作","JOKE":"笑话","JOIN":"加入","TAXI":"出租车","NEXT":"下一个","FIX":"修理","ZEBRA":"斑马","QUEEN":"女王","MIX":"混合","SEVEN":"七","RIVER":"河流","DRIVE":"开车","VOICE":"声音","NEVER":"从不","ABOVE":"在上方","LEAVE":"离开","EVERY":"每个","VIDEO":"视频","HAPPY":"开心的","HOUSE":"房子","PHONE":"电话","LUNCH":"午餐","TEACH":"教","HEAVY":"重的","WHITE":"白色","NIGHT":"夜晚","HORSE":"马","WATCH":"手表","CHAIR":"椅子","BEACH":"海滩","LIGHT":"光","SHIRT":"衬衫","CHILD":"孩子","SMALL":"小的","DREAM":"梦想","MOUTH":"嘴","MONDAY":"星期一","MOTHER":"妈妈","MOVIE":"电影","JUICE":"果汁","JEANS":"牛仔裤","QUIET":"安静的","QUICK":"快的","EXAM":"考试","PIZZA":"披萨","LAZY":"懒惰的","CHECK":"检查","VISIT":"拜访","TRAVEL":"旅行","LOVELY":"可爱的","COVER":"覆盖","GLOVE":"手套","LIVING":"生活的","BRAVE":"勇敢的","LEMON":"柠檬","MONTH":"月份","MORE":"更多的","FATHER":"爸爸","FAMILY":"家庭","SUMMER":"夏天","MONKEY":"猴子","MANGO":"芒果","MORNING":"早晨","SCHOOL":"学校","MATH":"数学","PHOTO":"照片","SHOWER":"淋浴","THANK":"感谢","HEART":"心脏","SHEEP":"绵羊","ENJOY":"享受","JACKET":"夹克","JUNE":"六月","JULY":"七月","TEXT":"文字","RELAX":"放松","SIZE":"尺寸","CRAZY":"疯狂的","EQUAL":"相等的","PRIZE":"奖品","ELBOW":"手肘","DRIVER":"司机","ELEVEN":"十一","TWELVE":"十二","CLEVER":"聪明的","INVITE":"邀请","AVOID":"避免","HOTEL":"酒店","HONEY":"蜂蜜","BROTHER":"兄弟","HEALTH":"健康","SHORT":"短的","TEACHER":"老师","CHANGE":"改变","CHICKEN":"鸡肉","CHOOSE":"选择","MARK":"记号","MARKET":"市场","CAMERA":"相机","MIRROR":"镜子","MOVING":"移动的","YUMMY":"好吃的","MAGIC":"魔法","JUNGLE":"丛林","JUMPING":"跳跃","PUZZLE":"拼图","FREEZE":"结冰","EXTRA":"额外的","BOXING":"拳击","SQUARE":"正方形","EXCITE":"使兴奋","SUBJECT":"科目","FAVORITE":"最喜欢的","VACATION":"假期","EVENING":"傍晚","VILLAGE":"村庄","RECEIVE":"收到","VISITOR":"访客","LEAVES":"树叶","HUNGRY":"饿的","HOLIDAY":"假日","BIRTHDAY":"生日","KITCHEN":"厨房","ATHLETE":"运动员","HOMEWORK":"家庭作业","MACHINE":"机器","ANIMAL":"动物","TOMORROW":"明天","WELCOME":"欢迎","MOVIES":"电影","ELEPHANT":"大象","MONSTER":"怪兽","JANUARY":"一月","QUESTION":"问题","EXAMPLE":"例子","EXCITED":"兴奋的","EXERCISE":"锻炼","AMAZING":"很棒的","QUICKLY":"迅速地","JELLY":"果冻","OBJECT":"物体","UNIQUE":"独特的"},pools=[["CAT","DOG","SKY","OWL","EGG","BEE","FLY","BUG","OIL","BIG","SUN","SEA","AIR","ICE","PEA","PIE","TEA","PIG","COW","RAT","BAT","ANT","EYE","EAR","LEG","RED","PEN","BAG","TOY","CAR","BUS","KID","BOY","DAY","RUN","EAT","SAD","WET","DRY","OLD","NEW","CAP","FOG","ONE","TWO","TEN","FUN","BAD","DAD","BED","KEY","CUP","FAN","YES","OUT","TOP","WIN","SEE","SIT","GET","PUT","ASK","LET","BUY","PAY","CRY","TRY","CUT","FAR","LIP","SON","PET","ART","END","FEW","LOW","USE","WAY","FRY","SKI","FIT","DUCK","WEEK","SNOW","RAIN","STAR","BLUE","BOOK","DESK","GIRL","KING","YEAR","WALK","SING","LOOK","OPEN","COLD","FAST","TALL","LONG","GOOD","DOOR","PLAY","BABY","FACE","FOUR","EASY","NICE","RICE","CAKE","PINK","BODY","PARK","LIKE","BEST","VAN","FIVE","LOVE","GIVE","HAVE","VERY","MOVE","HOME","HAT","HOT","HAND","HEAD","HAIR","HEN","MAN","MOM","MAP","MILK","MOON","MEN","FARM","JUMP","JAM","JOY","BOX","FOX","SIX","ZOO","ZERO","QUIZ"],["KITE","DRAW","ROCK","LEAF","RIDE","FREE","TEST","WANT","TAKE","GIFT","CARD","TELL","SONG","BIRD","BANK","NEST","TREE","WING","WIND","ROSE","BEAN","SOUP","SALT","DEER","LION","WOLF","CRAB","NOSE","FOOT","TAIL","BACK","GRAY","GOLD","BIKE","BOAT","READ","SLOW","DEEP","COOL","SOAP","TENT","WALL","ROOF","LATE","COAT","SOCK","BOOT","BELT","AUNT","ROAD","BOWL","FORK","SOFA","BELL","PAGE","FIRE","RING","DOLL","SKIN","KNEE","BUSY","FEEL","NEED","KNOW","WAIT","KEEP","DARK","KIND","FULL","TRUE","LAST","NEAR","LEFT","LOST","ONLY","NECK","COPY","SEND","FIND","NINE","CLOUD","CLOCK","STORY","BLACK","TABLE","DANCE","SLEEP","SUNNY","TODAY","COLOR","PARTY","CLEAN","DRESS","SKIRT","TIRED","UNCLE","WRITE","ANGEL","SNAKE","WATER","WORLD","PIANO","SORRY","SWEET","RAINY","PUPPY","YOUNG","BROWN","OVER","OVEN","SAVE","DIVE","LIVE","HILL","HIGH","FISH","SHOP","SHOE","HELP","HOUR","HOW","WISH","SHIP","MEAL","NAME","GAME","TIME","MEET","MOUSE","MUSIC","MONEY","SMILE","JOB","JOKE","JOIN","TAXI","NEXT","FIX","ZEBRA","QUEEN","MIX","LAKE"],["LIFE","BAND","LINE","LIST","LUCK","FLAG","SIDE","AWAY","BORN","CALL","DEAR","DONE","DOWN","EAST","FINE","GROW","LESS","LOSE","ONCE","PLAN","POOR","REST","SAFE","SEAT","SELL","SOON","STAY","STOP","TALK","TURN","WAKE","WEAR","WELL","WEST","WIDE","WORK","YOUR","BEEF","PORK","CORN","SODA","COLA","GLUE","NOTE","SALE","COST","COIN","IDEA","POOL","AFTER","AGAIN","ABOUT","UNDER","STUDY","LUCKY","GREAT","SPACE","ROBOT","FIRST","STORE","FUNNY","BEGIN","PLACE","READY","GRAPE","SUGAR","SWING","PLATE","SPOON","GLASS","TOWEL","FLOOR","STONE","ANGRY","EARLY","PILOT","NURSE","ACTOR","BAKER","CLASS","OCEAN","SALAD","ONION","RULER","DIARY","COUNT","SPEAK","SNOWY","WINDY","FIFTY","ALONE","YELLOW","PURPLE","SISTER","DOCTOR","FRIEND","COOKIE","DINNER","WINTER","SPRING","PLANET","SEVEN","RIVER","DRIVE","VOICE","NEVER","ABOVE","LEAVE","EVERY","VIDEO","HAPPY","HOUSE","PHONE","LUNCH","TEACH","HEAVY","WHITE","NIGHT","HORSE","WATCH","CHAIR","BEACH","LIGHT","SHIRT","CHILD","SMALL","DREAM","MOUTH","MONDAY","MOTHER","MOVIE","JUICE","JEANS","QUIET","QUICK","EXAM","PIZZA","LAZY","CHECK"],["RACE","GOLF","LOUD","WOOD","FALL","DATE","NOON","BOSS","GATE","LOCK","CASE","POST","TOWN","LAND","CARE","SOFT","TEEN","BURN","FEED","FILL","FOLD","KICK","KISS","LEND","LIFT","PASS","PICK","PULL","ROLL","SIGN","SKIP","CUTE","GLAD","REAL","SICK","SURE","WEAK","RULE","NEWS","GOAL","BRING","BUILD","CARRY","CLOSE","CROSS","DAILY","FRONT","GROUP","LATER","OFTEN","POINT","STAND","START","STILL","WRONG","PASTA","STEAK","TOAST","SNACK","TASTE","PAINT","GRADE","SPELL","PRICE","ERROR","SCORE","SKATE","RADIO","PLANT","ADULT","PANTS","TRACK","PEOPLE","SUNDAY","FRIDAY","DRAGON","WINDOW","OFFICE","POLICE","LETTER","BOTTLE","DOLLAR","ARTIST","SINGER","WORKER","GUITAR","CLOUDY","STREET","LITTLE","PILLOW","FORGET","ANSWER","ALWAYS","PLEASE","INSIDE","FINGER","BASKET","PARROT","BRIDGE","ISLAND","DESERT","CARROT","VISIT","TRAVEL","LOVELY","COVER","GLOVE","LIVING","BRAVE","LEMON","MONTH","MORE","FATHER","FAMILY","SUMMER","MONKEY","MANGO","MORNING","SCHOOL","MATH","PHOTO","SHOWER","THANK","HEART","SHEEP","ENJOY","JACKET","JUNE","JULY","TEXT","RELAX","SIZE","CRAZY","EQUAL","PRIZE","ELBOW"],["TOWER","ALONG","BASIC","BELOW","BOARD","BORED","BREAK","CLEAR","DADDY","DIRTY","FIELD","FINAL","GUESS","GUIDE","LARGE","LOCAL","ORDER","SPEND","UNTIL","APRIL","FRIES","POTATO","PEPPER","GARLIC","LADDER","POCKET","SCREEN","CANDLE","CIRCLE","BUTTON","CASTLE","ERASER","LISTEN","SEASON","FUTURE","TURTLE","DONKEY","KITTEN","INSECT","CARPET","WALLET","PALACE","LEADER","BETTER","PICNIC","BAKERY","ONLINE","WINNER","SILENT","NATURE","COUSIN","WRITER","DANCER","TOILET","ACROSS","AFRAID","ANYONE","AROUND","ASLEEP","ATTEND","BORING","BORROW","BROKEN","CANNOT","CENTER","CORNER","CREATE","DANGER","DECIDE","EASILY","FOLLOW","GROUND","NEARLY","NOBODY","PARENT","PERSON","RAINBOW","PENGUIN","CARTOON","BALLOON","PICTURE","COOKING","LIBRARY","GOODBYE","GRANDPA","COUNTRY","TUESDAY","SINGING","WEEKEND","TRAFFIC","GLASSES","DRAWING","RUNNING","POPCORN","OCTOBER","PANCAKE","POPULAR","CAREFUL","SPECIAL","STATION","SUNRISE","OUTSIDE","CORRECT","BECAUSE","WEEKDAY","SCIENCE","ALREADY","COLLEGE","DRIVER","ELEVEN","TWELVE","CLEVER","INVITE","AVOID","HOTEL","HONEY","BROTHER","HEALTH","SHORT","TEACHER","CHANGE","CHICKEN","CHOOSE","MARK","MARKET","CAMERA","MIRROR","MOVING","YUMMY","MAGIC","JUNGLE","JUMPING","PUZZLE","FREEZE","EXTRA","BOXING","SQUARE","EXCITE","SUBJECT"],["SWEAT","SCARF","BLANK","PURSE","ALLOW","AGREE","APPLY","CLICK","KNOCK","REPLY","SWEEP","PROUD","SILLY","WORRY","SOUND","FOCUS","PRETTY","PUBLIC","REALLY","REASON","REPEAT","RETURN","SECOND","SINGLE","SLOWLY","STRONG","AUGUST","SUNSET","LATELY","GOLDEN","PRINCE","ROCKET","BUBBLE","POSTER","FRIDGE","SUPPER","TEAPOT","LAPTOP","SOCCER","SKIING","SUBWAY","WAITER","ACCEPT","BELONG","DELETE","FORGOT","NOTICE","UNLOCK","USEFUL","BEAUTY","LONELY","POLITE","SLEEPY","LOUDLY","SAFETY","SECRET","NEARBY","RESULT","FEELING","FINALLY","INCLUDE","NATURAL","USUALLY","DANCING","PAINTER","CONCERT","CUPCAKE","NOODLES","DESSERT","SEAFOOD","PUDDING","BISCUIT","BLANKET","SWEATER","DESKTOP","BOOKING","READING","SAILING","CAPITAL","TOURIST","FOREIGN","PARKING","FACTORY","DENTIST","COLLECT","PROTECT","PERFECT","STRANGE","CLEARLY","BUILDING","COLORFUL","FRIENDLY","INTEREST","INTERNET","LANGUAGE","NOTEBOOK","SATURDAY","SNOWBALL","DINOSAUR","DUCKLING","PRINCESS","PAINTING","BACKPACK","KEYBOARD","PASSWORD","POSTCARD","LEARNING","SPEAKING","SPELLING","PRACTICE","STUDYING","BASEBALL","AIRPLANE","CROSSING","PASSPORT","GRANDSON","STRANGER","FAVORITE","VACATION","EVENING","VILLAGE","RECEIVE","VISITOR","LEAVES","HUNGRY","HOLIDAY","BIRTHDAY","KITCHEN","ATHLETE","HOMEWORK","MACHINE","ANIMAL","TOMORROW","WELCOME","MOVIES","ELEPHANT","MONSTER","JANUARY","QUESTION","EXAMPLE","EXCITED","EXERCISE","AMAZING","QUICKLY","JELLY","OBJECT","UNIQUE"]],puzzles=ocean?[[["OCTOPUS",1,4,1],["CRAB",2,4,0],["TURTLE",6,3,0],["EEL",5,8,1],["SEAL",0,6,1],["OTTER",5,6,1],["LOBSTER",9,0,0]],[["BEACH",5,5,1],["TOWEL",6,2,0],["HAT",9,5,0],["COCONUT",0,2,1],["SUN",4,0,0],["SAND",4,0,1],["HOT",1,1,0]],[["ISLAND",2,2,1],["SAILOR",3,2,0],["WIND",6,0,0],["BOAT",2,6,1],["SHIP",1,4,1],["WEST",6,0,1],["TRAVEL",9,0,0]],[["BUBBLE",0,6,1],["DIVE",5,3,0],["DEEP",5,3,1],["WAVE",6,0,0],["WATER",6,0,1],["ROCK",10,0,0],["BLUE",1,4,0]],[["APPLE",0,5,1],["BREAD",0,2,0],["JUICE",4,1,0],["GRAPE",2,2,0],["CAKE",4,4,1],["LEMON",7,3,0],["MANGO",5,7,1]],[["SUNSET",1,4,1],["STAR",4,4,0],["NIGHT",6,0,0],["CLOUD",2,1,0],["MOON",3,0,1],["DARK",3,6,1],["LIGHT",4,2,1]],[["PIRATE",0,6,1],["COIN",1,4,0],["OPEN",5,4,0],["GOLD",4,4,1],["FIND",7,1,0],["FLAG",7,1,1],["RING",4,1,0]]]:[[["RABBIT",3,1,0],["SPIDER",1,5,1],["PANDA",2,2,1],["BEAR",5,4,0],["GOAT",6,0,0],["TIGER",4,0,1],["FROG",4,7,1]],[["CANDY",4,1,0],["BANANA",1,2,1],["BERRY",0,5,1],["PEANUT",6,0,0],["PEAR",1,4,0],["APPLE",5,0,1],["ORANGE",0,7,1]],[["PAPER",5,1,0],["STUDENT",1,4,1],["PENCIL",5,1,1],["WRITING",2,1,0],["LESSON",10,1,0],["LEARN",6,6,1],["WORD",0,2,1]],[["FOREST",5,1,0],["FLOWER",5,1,1],["GARDEN",3,3,1],["GRASS",10,0,0],["GREEN",3,3,0],["WAVE",0,6,1],["SAND",5,5,1]],[["FOOTBALL",5,0,0],["TENNIS",5,3,1],["BICYCLE",0,6,1],["PLAYER",3,3,0],["SKATING",1,2,0],["BALL",0,4,1],["SPORT",3,1,1]],[["BUTTER",5,0,0],["COFFEE",0,4,1],["FRUIT",1,2,1],["FOOD",2,4,0],["COOK",0,4,0],["BREAD",5,0,1],["DRINK",2,7,1]],[["TRUCK",5,3,0],["TRAIN",4,4,1],["TICKET",2,7,1],["PLANE",8,1,0],["AIRPORT",2,1,0],["CITY",1,2,1],["TRIP",5,1,1]]]
+// Extra words all have matching recordings in the offline pack.
+const reefWords=[
+ 'SEA FISH CRAB EEL FIN GULL SEAL SAND WAVE BOAT BLUE DIVE SHIP WET TAIL DEEP',
+ 'OTTER BEACH OCEAN FLOAT WATER ROCK LAKE POOL DUCK SEA SALT BOAT',
+ 'TURTLE BUBBLE SAILOR PIRATE ISLAND SEAL SHIP STONE DIVE FISH OTTER',
+ 'LOBSTER OCTOPUS PIRATE ISLAND CROWN GOLD WAVE COIN FLAG MAP SAILOR',
+ 'PENGUIN LOBSTER BUBBLE SAILOR OCTOPUS TURTLE OCEAN ISLAND COCONUT BEACH',
+ 'OCTOPUS PENGUIN LOBSTER COCONUT TURTLE ISLAND PIRATE BUBBLE SAILOR WATER'
+]
+if(ocean)Object.assign(course,{SEAL:'海豹',EEL:'鳗鱼',SAILOR:'水手',FIN:'鱼鳍',OTTER:'水獭',GULL:'海鸥',LOBSTER:'龙虾',OCTOPUS:'章鱼',PIRATE:'海盗',FLOAT:'漂浮',COCONUT:'椰子',CROWN:'王冠'})
+const boardThemes=ocean?["浅海伙伴","沙滩假日","海上航行","水下探险","野餐篮","夜航星空","海盗宝藏"]:["动物园","小吃摊","教室里","大自然","运动场","小餐馆","去旅行"]
+const recentKey=ocean?'reef-spelling.history.v1':'sky-spelling.history.v2',issued=new Set(),answered=new Set()
 let historyList=[]
 try{
  const prior=JSON.parse(localStorage.getItem(recentKey))
@@ -722,7 +1301,8 @@ function maskWord(w,highlightV=false){
 }
 // Use only the curated lesson pool for questions. The full dictionary stays available for free answers.
 function buildDeck(){
- const pool=new Set(pools[boss?5:level-1])
+ const theme=ocean&&!boss?reefWords[level-1].split(' '):[]
+ const pool=new Set([...theme,...pools[boss?5:level-1]])
  const previous=historyList.filter(w=>pool.has(w))
  const seen=new Set(previous)
  const fresh=shuffle([...pool].filter(w=>!seen.has(w)))
@@ -743,6 +1323,20 @@ function buildDeck(){
   const [word]=ordered.splice(v,1)
   ordered.splice(1+Math.floor(Math.random()*5),0,word)
  }
+ if(theme.length){
+  // Mix new sea words into the familiar vocabulary without repeating them.
+  let index=0
+  for(const w of theme){
+   if(seen.has(w)||ordered.indexOf(w)<index)continue
+   ordered.splice(ordered.indexOf(w),1);ordered.splice(index,0,w)
+   index+=index<2?1:4
+   if(index>=objective)break
+  }
+ }
+ if(theme.length){
+  const j=ordered.findIndex(w=>w.indexOf('V',guided?0:1)>=0)
+  if(j>=6)ordered.splice(3+Math.floor(Math.random()*3),0,ordered.splice(j,1)[0])
+ }
  return ordered
 }
 const deck=buildDeck().map((w,i)=>[w,maskWord(w,i<6)])
@@ -758,8 +1352,8 @@ function takeCard(){
  }
  return null
 }
-const initial=boss?['','']:takeCard()
-const words=[initial[0]],rows=[[...initial[1]]]
+const initial=boss?[['','']]:Array.from({length:ocean?3:1},takeCard)
+const words=initial.map(c=>c[0]),rows=initial.map(c=>[...c[1]])
 let boardNo=0,pressure=0,roundOver=0,board=null
 function newBoard(){
  const cells=new Map(),lines=[]
@@ -789,8 +1383,8 @@ let num=rows.length,slots=num,pitch=tau/slots,rad=num/tau
 let zoomX=1,zoomY=1
 const drumRoot=group(scene,0,center)
 const drum=group(drumRoot),rowNodes=[],things=rows.map(r=>r.map(()=>null))
-let scroll=0,goal=0,vel=0,hand=null,time=0,highlight=null,lastTap=null,solved=null
-let change=null,attention=null,paused=!history.state?.cocoContinue,ended=null,cleared=0,remaining=pumpDelay(1),lastScoreAt=-10
+let scroll=ocean&&!boss?1:0,goal=scroll,vel=0,hand=null,time=0,highlight=null,lastTap=null,solved=null
+let change=null,attention=null,paused=!history.state?.cocoContinue,ended=null,cleared=0,remaining=pumpDelay(num),lastScoreAt=-10
 const rowY=i=>i+(!change||i<change.i?0:(change.gap-1)*(i===change.i?.5:1))
 const front=i=>Math.atan2(sin((rowY(i)-scroll)*pitch),cos((rowY(i)-scroll)*pitch))
 const canTurn=()=>!boss&&!paused&&!ended&&!roundOver&&!hand&&num>1
@@ -882,7 +1476,7 @@ $('leave').onclick=leaveStore
 $('buy').onclick=()=>{
  if(locked()||hand||feed||roundOver){if(!paused&&!ended)status('等小鸟站稳后再打开商店');return}
  paused=true;syncMusic();then=0;vel=0;goal=Math.round(scroll);trade=pick;lastTap=null
- store.hidden=false;$('receipt').textContent=boss?'商店打开时，风暴暂停。':'商店打开时，乌鸦暂停打气。';refreshShop()
+ store.hidden=false;$('receipt').textContent=ocean?'商店打开时，章鱼暂停行动。':boss?'商店打开时，风暴暂停。':'商店打开时，乌鸦暂停打气。';refreshShop()
 }
 
 const songData="./lane.mp3"
@@ -1030,16 +1624,29 @@ refreshShop()
 
 const controls=$('modes')
 const label=n=>n===7?'BOSS':'第 '+n+' 关'
-const guideText=boss?'金云横竖共用 · 拼对退一层云 · 双消退三层':'上下拨动 · 点选或拖入 · 双击取回'
+const guideText=ocean?(boss?'金格横竖共用 · 拼词驱散墨汁':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'金云横竖共用 · 拼对退一层云 · 双消退三层':'上下拨动 · 点选或拖入 · 双击取回'
 guide.textContent=guideText
-$('task').textContent=guided?'点中文听读音':boss?'金云横竖共用':'双击补丁看中文'
+$('task').textContent=guided?'点中文听读音':boss?(ocean?'金格横竖共用':'金云横竖共用'):'双击补丁看中文'
 $('which').textContent=label(level)+'　'+stageName+' ▾'
 function go(n,carry=false){
  if(n>highest())return
- const h='#stage-'+n
- history.replaceState({cocoContinue:true,medals,run:carry?{coins,capacity}:null},'',h)
+ const h=stagePrefix+n
+ history.replaceState({cocoContinue:true,medals,skyMedals:ocean?(history.state?.skyMedals||readMedals(skyKey)):medals,run:carry?{coins,capacity}:null},'',h)
  location.reload()
 }
+function switchWorld(){
+ const skyMedals=ocean?(readMedals(skyKey)|(history.state?.skyMedals||0)):medals
+ if(!ocean&&!(skyMedals&64)&&!canDive())return
+ history.replaceState({cocoContinue:true,skyMedals,medals:ocean?skyMedals:readMedals(seaKey),run:{coins,capacity}},'',ocean?'#stage-1':'#reef-1')
+ location.reload()
+}
+function worldButton(){
+ const btn=$('otherWorld')
+ btn.disabled=!ocean&&!canDive()&&!(medals&64)
+ btn.textContent=ocean?'返回云端旅行':btn.disabled?'通关风暴云阵，解锁深海奇遇':'前往深海奇遇　›'
+ btn.onclick=switchWorld
+}
+worldButton()
 function openMenu(){
  if(!paused)pausePlay()
  $('choose').hidden=false
@@ -1054,7 +1661,7 @@ $('more').onclick=openMenu
 STAGES.forEach(([name,n,s],i)=>{
  const btn=document.createElement('button')
  btn.classList.toggle('active',level===i+1)
- btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(i===6?s:Math.round(s*.55*10)/10)+' 秒起</small>'
+ btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(i===6?s:Math.round(s*(ocean?.55+.95*2/27+.85*(2/27)**5:.55)*10)/10)+' 秒起</small>'
  btn.disabled=i+1>highest()
  btn.dataset.info=btn.querySelector('small').textContent
  if(btn.disabled)btn.querySelector('small').textContent='通关第 '+i+' 关解锁'
@@ -1071,7 +1678,7 @@ function checkRow(i){
   solved={i,start:time};reward(word);surface()
   if(cleared+1>=objective){roundOver=true;releaseBird()}
  }else if(!word.includes('_')){
-  status(level<3?'正确拼法　'+words[i]+'　·　双击取回改拼':answered.has(word)?'这个词已经拼过，换一个试试':'还没拼对，双击取回再试')
+  status(!ocean&&level<3?'正确拼法　'+words[i]+'　·　双击取回改拼':answered.has(word)?'这个词已经拼过，换一个试试':'还没拼对，双击取回再试')
 
  }
 }
@@ -1082,13 +1689,17 @@ let lastPatch=null,focusLine=null,focusUntil=0
 const readable=w=>guided||revealed.has(w)
 function gridFit(i){
  const n=rows[i].length
+ if(ocean){
+  const width=Math.min(5.94,n*1.035)
+  return [Math.min(1.07,.598+width*.076),width/n]
+ }
  if(H>16&&W<14&&n<=6)return [.4,Math.min(1.17,7.45/n)]
  return n>8?[.87,8.14/n]:n===8?[.74,.98]:n===7?[.23,1]:[0,1]
 }
 const gridStart=i=>gridFit(i)[0],gapX=i=>gridFit(i)[1]
 function clueBox(i){
  const w=words[i],text=meanings[w]
- const width=readable(w)?clamp(text.length*.415+.34,1.15,1.77):1.64
+ const width=ocean?clamp(readable(w)?text.length*.404+.346:1.33,1.17,1.398):readable(w)?clamp(text.length*.415+.34,1.15,1.77):1.64
  const edge=gridStart(i)-gapX(i)*rows[i].length/2
  return {x:edge-.115-width/2,width,edge,text}
 }
@@ -1098,11 +1709,11 @@ function drawClue(i,j){
  ctx.save();ctx.translate(x,j);ctx.scale(.01,-.01)
  function rect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
  ctx.fillStyle='rgba(18,47,44,.28)';rect(-w/2,-h/2+5,w,h,13);ctx.fill()
- ctx.fillStyle=open?'#ffefbd':'#ba4a39';rect(-w/2,-h/2,w,h,13);ctx.fill()
+ ctx.fillStyle=open?(ocean?'#245c64':'#ffefbd'):'#ba4a39';rect(-w/2,-h/2,w,h,13);ctx.fill()
  ctx.textAlign='center';ctx.textBaseline='middle'
  if(open){
   const lines=text.length<=4?[text]:[text.slice(0,Math.ceil(text.length/2)),text.slice(Math.ceil(text.length/2))]
-  ctx.fillStyle='#153e3d'
+  ctx.fillStyle=ocean?'#fffbdc':'#153e3d'
   ctx.font='bold '+(lines.length===1?39:30)+'px "PingFang SC","Microsoft YaHei",sans-serif'
   lines.forEach((line,n)=>ctx.fillText(line,0,(n-(lines.length-1)/2)*33+2,w-7))
  }else{
@@ -1136,12 +1747,51 @@ const [grain,grainCtx]=makeMap(256,256);let grainData=grainCtx.createImageData(2
 const rowMap=new T.Vector4()
 let redraw=true
 function surface(){redraw=true}
+function paintPufferSkin(atlas){
+ // Tile the freckles across the UV seam. They rotate with the rows.
+ const r=rng(525)
+ ctx.fillStyle='#f8b04e';ctx.fillRect(-6,-16,12,32)
+ const glaze=ctx.createLinearGradient(-6.05,0,5.16,0)
+ for(const [stop,hue] of [[0,'#e78a46'],[.14,'#f2a649'],[.35,'#f7bb58'],[.58,'#f9bc62'],[.90,'#efa047'],[1,'#e38a41']])glaze.addColorStop(stop,hue)
+ ctx.fillStyle=glaze;ctx.fillRect(-6,-16,12,32)
+ for(let k=0;k<atlas*29;k++){
+  const x=r()*11.25-6,y=(r()-.5)*atlas,d=.014+.066*r()**2
+  ctx.fillStyle=r()<.53?'#b2522544':'#ffe7b483'
+  for(let j=-1;j<=1;j++){
+   if(Math.abs(y+j*atlas)>atlas/2+.1)continue
+   ctx.beginPath();ctx.arc(x,y+j*atlas,d,0,tau);ctx.fill()
+  }
+ }
+}
+function paintSocket(x,y,empty){
+ const box=(w,h,dy,r,color)=>{
+  ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2+dy,w,h,r);ctx.fill()
+ }
+ box(.98,.913,-.027,.104,'#a36034')
+ box(.966,.908,0,.10,'#ffeabc')
+ box(.938,.867,-.006,.099,'#d6a66f')
+ const g=ctx.createLinearGradient(0,y-.42,0,y+.42)
+ if(empty){
+  g.addColorStop(0,'#518b90');g.addColorStop(.67,'#356871');g.addColorStop(1,'#1e464b')
+ }else{
+  g.addColorStop(0,'#e8c99e');g.addColorStop(.78,'#f8ebce');g.addColorStop(1,'#fff4db')
+ }
+ box(.909,.838,.008,.092,g)
+ if(empty){
+  ctx.strokeStyle='#90e4ddae';ctx.setLineDash([.052,.064]);ctx.lineWidth=.021
+  ctx.beginPath();ctx.roundRect(x-.369,y-.316,.738,.66,.093);ctx.stroke();ctx.setLineDash([])
+ }
+}
+
 function updateSkin(){
- const atlas=Math.max(9,num+1)
+ const atlas=Math.max(ocean?11:9,num+1)
  rowMap.set(slots,atlas,change?.i??-1,change?.gap??1)
  if(!redraw)return
  redraw=false
- ctx.save();ctx.setTransform(96,0,0,-2304/atlas,576,1152);ctx.fillStyle='#4baea4';ctx.fillRect(-6,-14,12,28)
+ ctx.save();ctx.setTransform(96,0,0,-2304/atlas,576,1152);
+ if(ocean)paintPufferSkin(atlas)
+ else{
+ ctx.fillStyle='#4baea4';ctx.fillRect(-6,-14,12,28)
  for(let i=-6;i<=5;i++){
  const g=ctx.createLinearGradient(i,0,i+1,0);g.addColorStop(0,'#53978f');g.addColorStop(.04,'#5ca29c');g.addColorStop(.32,'#63aaa4');g.addColorStop(.74,'#62aaa4');g.addColorStop(.97,'#5ba39f');g.addColorStop(1,'#539d94')
  ctx.fillStyle=g;ctx.fillRect(i,-14,1.01,28)
@@ -1151,6 +1801,7 @@ function updateSkin(){
  ctx.setLineDash([.039,.063]);ctx.lineWidth=.013;ctx.strokeStyle='#fff2d7';ctx.beginPath();ctx.moveTo(s*5.35,-14);ctx.lineTo(s*5.35,14);ctx.stroke()
  }
  ctx.setLineDash([])
+ }
  if(!boss)for(let i=0;i<num;i++)for(let wrap=-1;wrap<=0;wrap++){
  const j=i+wrap*atlas,l=rows[i].length;
  if(Math.abs(j)>atlas/2+.5)continue
@@ -1162,14 +1813,27 @@ function updateSkin(){
   ctx.fillStyle=change?.adding||!change?'#ffeeba55':'#ffffde77';ctx.fill()
   ctx.strokeStyle='#ffd371';ctx.lineWidth=.051;ctx.stroke()
  }
+ if(!ocean){
  ctx.beginPath();ctx.roundRect(-l/2,j-.46,l,.92,.07);ctx.strokeStyle='rgba(255,246,213,.87)';ctx.lineWidth=.025;ctx.stroke()
+ }
  for(let k=0;k<l;k++){
  let x=k-(l-1)/2
- if(k){ctx.beginPath();ctx.moveTo(x-.5,j-.46);ctx.lineTo(x-.5,j+.46);ctx.stroke()}
+ if(ocean)paintSocket(x,j,rows[i][k]==='_')
+ else if(k){ctx.beginPath();ctx.moveTo(x-.5,j-.46);ctx.lineTo(x-.5,j+.46);ctx.stroke()}
  if(rows[i][k]&&rows[i][k]!='_'){
- const a=ctx.createRadialGradient(x+.01,j-.07,0,x+.01,j-.07,.5);a.addColorStop(0,'rgba(8,55,54,.27)');a.addColorStop(1,'rgba(5,50,46,0)');ctx.fillStyle=a;ctx.fillRect(x-.49,j-.58,1,1.03)
+ const a=ctx.createRadialGradient(x+.01,j-.07,0,x+.01,j-.07,.5);a.addColorStop(0,ocean?'rgba(67,40,49,.38)':'rgba(8,55,54,.27)');a.addColorStop(1,'rgba(5,50,46,0)');ctx.fillStyle=a;ctx.fillRect(x-.49,j-.58,1,1.03)
  }
  if(highlight&&i==highlight.i&&k===highlight.k || solved?.i===i){ctx.fillStyle='#fff6c097';ctx.fillRect(x-.486,j-.44,.972,.88)}
+ }
+ if(ocean){
+  // Protect just the painted labels and pads from the lighter belly colour.
+  ctx.globalCompositeOperation='destination-out'
+  ctx.fillStyle='rgba(0,0,0,.29)'
+  const clue=clueBox(i)
+  ctx.beginPath()
+  ctx.roundRect(-l/2-(clue.width+.115)/gapX(i),j-.375,clue.width/gapX(i),.75,.122)
+  for(let k=0;k<l;k++)ctx.roundRect(k-l/2+.017,j-.453,.966,.908,.1)
+  ctx.fill()
  }
  ctx.restore()
  }
@@ -1177,24 +1841,38 @@ function updateSkin(){
 }
 // Continuous revolved envelope. Pole caps tuck under the fixed bearings.
 const baseRadius=22/tau
-const shape=x=>baseRadius+.066-.026*x*x-.00061*x**4
+// A gently bowed barrel with a rounded left cheek and a shorter tail socket.
+function reefShape(x){
+ const end=x<0?Math.max(0,(-x-2.25)/3.78):Math.max(0,(x-1.18)/3.96)
+ return (baseRadius+.066-.012*x*x)*Math.sqrt(Math.max(0,1-end*end))
+}
+const shape=ocean?reefShape:x=>baseRadius+.066-.026*x*x-.00061*x**4
 const radiusAt=x=>shape(x)*rad/baseRadius;
 const curve=new T.BufferGeometry(),pos=[],uv=[],indices=[],segs=112,lon=154;
 for(let h=0;h<=segs;h++){
  let theta=(h/segs-.5)*tau
  for(let k=0;k<=lon;k++){
  let a=2*k/lon-1, f=Math.abs(a),u=clamp((f-.83)/.17,0,1),x=Math.sign(a)*(f<.83?f*5.95:.83*5.95+sin(PI/2*u)*.81)
- let radius=(shape(x)-.031*Math.pow(Math.abs(cos(PI*x)),6)+u*.061*cos(28*theta))*cos(u*PI/2)
+ let radius=(shape(x)-(ocean?.002:.031)*Math.pow(Math.abs(cos(PI*x)),6)+u*(ocean?.009:.061)*cos(28*theta))*cos(u*PI/2)
+ if(ocean){
+  x=-.445+5.585*sin(a*PI*.5)
+  radius=shape(x)
+ }
  pos.push(x,radius*sin(theta),radius*cos(theta));uv.push(.5+x/12,h/segs)
  if(h<segs&&k<lon){let a=h*(lon+1)+k;indices.push(a,a+1,a+lon+1,a+1,a+lon+2,a+lon+1)}
  }
 }
 curve.setIndex(indices);curve.setAttribute('position',new T.Float32BufferAttribute(pos,3));curve.setAttribute('uv',new T.Float32BufferAttribute(uv,2));curve.computeVertexNormals();
-const gas=mesh(drum,curve,material(0xffffff,{map:skin,roughness:.71,bumpMap:grain,bumpScale:.009}));gas.receiveShadow=true
+const catchShadow=new T.Vector4()
+const gas=mesh(drum,curve,material(0xffffff,{map:skin,roughness:ocean?.98:.71,bumpMap:grain,bumpScale:.009}));gas.receiveShadow=true
 gas.material.onBeforeCompile=sh=>{
  // Unroll the cylinder into row units. An extra empty strip absorbs the seam
  // when fewer than eight rows are in play. The seam falls between grid lines.
  sh.uniforms.rowMap={value:rowMap}
+ if(ocean){
+  sh.uniforms.catchShadow={value:catchShadow}
+  sh.fragmentShader='uniform vec4 catchShadow;\n'+sh.fragmentShader
+ }
  const atlasSample=T.ShaderChunk.map_fragment.replaceAll('vMapUv','atlasUV')
  sh.fragmentShader='uniform vec4 rowMap;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
   float row=mod((vMapUv.y-.5)*rowMap.x+.5,rowMap.x);
@@ -1215,7 +1893,14 @@ gas.material.onBeforeCompile=sh=>{
    ${atlasSample}
   #endif
  `)
- sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+ sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',ocean?`
+  vec3 n=normalize(normal);
+  float belly=smoothstep(.28,.54,-n.y+.026*sin(vMapUv.x*38.)+.008*cos(vMapUv.x*116.));
+  float gold=smoothstep(.08,.52,diffuseColor.r-diffuseColor.b)*smoothstep(.95,1.,diffuseColor.a);
+  outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.14,1.45,2.22)+vec3(.097,.145,.234)*(.55+.45*n.z),.98*belly*gold);
+  vec2 offset=(-vViewPosition.xy-catchShadow.xy)*vec2(1.,1.21);
+  outgoingLight*=1.-catchShadow.w*exp(-dot(offset,offset)*catchShadow.z);
+  #include <opaque_fragment>`:`
  vec3 n = normalize(normal);
  vec2 uvb = vViewPosition.xy;
  float h = 1.0-smoothstep(.10,.48,length((n.xy-vec2(-.13,.68))*vec2(1.0,1.39)));
@@ -1230,8 +1915,9 @@ gas.material.onBeforeCompile=sh=>{
 }
 for(let i=0;i<num;i++)rowNodes.push(group(drum))
 function alignRows(count){
- slots=Math.max(8,count);pitch=tau/slots
- rad=1.065+.115*Math.min(count,8)+.092*Math.max(0,count-8)
+ slots=Math.max(ocean?10:8,count);pitch=tau/slots
+ rad=ocean?1.59+.107*Math.min(10,count)+.0615*Math.max(0,count-10):1.065+.115*Math.min(count,8)+.092*Math.max(0,count-8)
+ if(ocean&&change?.adding&&!change.replacing&&!reduce)rad+=.128*sin(PI*change.gap)**2
  gas.scale.y=gas.scale.z=rad/baseRadius
  $('dock').style.setProperty('--rowOffset','calc('+Math.max(2.56,rad-.40)+' * var(--unit))') 
  rowNodes.forEach((p,i)=>{
@@ -1264,7 +1950,7 @@ function resizeRows(i,adding,replacing=false){
  animateRows()
 }
 function animateRows(){
- const m=change,t=clamp((time-m.start)/(reduce ? .10 : m.adding ? .26 : .21),0,1)
+ const m=change,t=clamp((time-m.start)/(reduce ? .10 : m.adding ? (ocean&&!m.replacing?.52:.26) : .21),0,1)
  m.gap=m.adding?soft(t):1-soft(t)
  const shift=m.adding?(m.i<=m.anchor?m.gap:0):(m.i<m.anchor||m.i===m.anchor&&m.i===num-1?m.gap-1:0)
  // Apply only the incremental layout shift. Input is still free to move the drum.
@@ -1298,19 +1984,212 @@ function animateRows(){
 function put(i,k,c){
  if(things[i][k])rowNodes[i].remove(things[i][k]);rows[i][k]=c
  let x=pad(i,k),o=things[i][k]=c==='_'?null:bird(rowNodes[i],c)
- if(o){o.position.set(x,0,.119+radiusAt(x)-rad);o.rotation.y=.052*x+.00244*x**3;o.scale.setScalar(.94)}
+ if(o){o.position.set(x,0,.119+radiusAt(x)-rad);o.rotation.y=ocean?Math.atan((radiusAt(x-.02)-radiusAt(x+.02))*25):.052*x+.00244*x**3;o.scale.setScalar(.94)}
  return o
 }
 rows.forEach((row,i)=>row.forEach((c,k)=>put(i,k,c)))
 surface()
 const pinGroup=group(drumRoot);
 function spool(p,x,y,z,r,len,col){let obj=mesh(p,new T.CylinderGeometry(r,r,len,40),col,x,y,z);obj.rotation.z=PI/2;return obj}
-for(let s of [-1,1]){
+if(!ocean)for(let s of [-1,1]){
  spool(pinGroup,s*5.72,0,0,.226,.21,'#edc98f');spool(pinGroup,s*5.84,0,0,.153,.11,'#a94734')
  let wheel=group(gas,s*5.37,0,0);for(let k=0;k<12;k++){let a=k*PI/6;let tab=mesh(wheel,globe,'#f4dcad',0,1.98*sin(a),1.98*cos(a));tab.scale.set(.082,.068,.068)}
  pack(wheel)
 }
 pack(pinGroup)
+// The rotating skin and its spines share the same X axis as the letter carriers.
+// The eyes and fins ride on the two bearings, so they stay upright during a swipe.
+function buildPuffer(){
+ const face=group(pinGroup)
+ const sphere=new T.SphereGeometry(1,30,20)
+ const paints=new Map()
+ function bean(parent,x,y,z,w,h,d,col,tilt=0,rough=.48){
+  if(!paints.has(col))paints.set(col,material(col,{roughness:rough}))
+  const o=mesh(parent,sphere,paints.get(col),x,y,z)
+  o.scale.set(w,h,d);o.rotation.z=tilt;return o
+ }
+ function cord(parent,color,r,points){
+  const path=new T.CatmullRomCurve3(points.map(p=>v3(...p)))
+  mesh(parent,new T.TubeGeometry(path,20,r,9),color)
+  for(const p of [points[0],points.at(-1)])bean(parent,...p,r,r,r,color)
+ }
+ const eyeRig=[],tail=group(pinGroup,4.52,0,-.18),flipper=group(pinGroup)
+ // Each lobe has a broad inner ray and a soft, rounded outer edge.
+ function paddle(p,side){
+  for(let j=-2;j<=2;j++){
+   const a=j*.35,r=side?.55:j===0?1.33:1.53+.11*Math.abs(j)
+   const tint=j===0?'#e88342':Math.abs(j)===1?'#f4a753':'#e97d39'
+   const h=side?.118:.34,d=side?.082:.229
+   bean(p,r*.54*cos(a),r*.54*sin(a),0,.555*r,h,d,tint,a)
+   bean(p,r*.578*cos(a),r*.578*sin(a),d*.927,.315*r,h*.106,d*.157,'#fac781',a)
+  }
+  bean(p,side?.08:.32,0,.01,side?.132:.527,side?.16:.39,side?.096:.27,'#ffb42b')
+  const surface=pack(p)
+  surface.material=material(0xffffff,{vertexColors:true,roughness:.4})
+  surface.castShadow=surface.receiveShadow=true
+ }
+ paddle(tail,false);paddle(flipper,true)
+ const pout=group(face)
+ const lip=mesh(pout,new T.TorusGeometry(.232,.086,18,42),material('#ed7355',{roughness:.29}),0,0,.114)
+ bean(pout,0,0,.024,.236,.238,.114,'#572034')
+ bean(pout,0,-.114,.115,.135,.061,.029,'#ef625d')
+ 
+ lip.castShadow=true
+ const cheek=group(face)
+ bean(cheek,0,0,0,.28,.137,.054,'#ff754b',-.09)
+ for(let j=-1;j<=1;j++)bean(cheek,j*.112,.018-.042*Math.abs(j),.054,.031,.024,.016,'#ffe7a6')
+ pack(cheek)
+ for(const side of [-1,1]){
+  const socket=group(face),open=group(socket,0,0,.09)
+  const rim=bean(socket,0,.012,-.065,.537,.58,.318,'#eca34e')
+  rim.castShadow=true
+  const white=bean(open,0,.005,0,.492,.516,.327,'#fff5d9',0,.26)
+  white.castShadow=true
+  const pupil=group(open,0,0,.263)
+  bean(pupil,0,0,0,.204,.268,.104,'#302536',-.07)
+  bean(pupil,-.061,.096,.092,.038,.042,.011,'#fff7da')
+  const brow=group(socket,0,.539,.193)
+  cord(brow,'#843c22',.051,[[-.209,-.027,.01],[-.043,.032,.052],[.09,.042,.052],[.216,.008,.02]])
+  pack(brow).castShadow=true
+  const shut=group(socket,0,-.022,.371)
+  cord(shut,'#74361c',.038,[[-.243,-.023,0],[0,.093,.028],[.243,-.023,0]])
+  pack(shut)
+  eyeRig.push({side,socket,pupil,brow,shut,open})
+ }
+ const glints=[]
+ for(let i=0;i<5;i++){
+  const b=group(pinGroup)
+  mesh(b,sphere,material('#91edff',{transparent:true,opacity:.48,roughness:.17,depthWrite:false}))
+  mesh(b,new T.TorusGeometry(.968,.037,6,25),0xc4fffe)
+  bean(b,-.343,.524,.795,.223,.127,.056,'#ffffff',.46)
+  bean(b,.417,-.57,.73,.101,.09,.047,'#adffff')
+  glints.push(b)
+ }
+ const spikeProfile=[[.001,-.09],[.14,-.048],[.167,-.011],[.163,.037],[.133,.117],[.081,.202],[.055,.225],[.027,.239],[0,.24]]
+ const tooth=new T.LatheGeometry(spikeProfile.map(([x,y])=>new T.Vector2(x,y)),16)
+ const dots=[],up=v3(0,1),mat=new T.Object3D()
+ // The first two rings frame the brow. The other studs turn with the belly.
+ for(const x of [-5.42,-4.81,-4.13,-3.48,-2.88,-2.20,-1.35,-.49,.36,1.2,2.06,2.87,3.56,4.2,4.68]){
+  const n=Math.abs(x)>4.5?10:12
+  const fixed=x< -3.25
+  for(let k=0;k<n;k++){
+   const a=tau*(k+(Math.round(x*1.5)%2?.5:0))/n
+   if(fixed&&cos(a)>.17)continue
+   dots.push({x,a,k,fixed})
+  }
+ }
+ const colors=[],p=tooth.getAttribute('position'),ochre=new T.Color('#cf7331'),lemon=new T.Color('#fdb65f'),shade=new T.Color()
+ for(let i=0;i<p.count;i++){
+  shade.copy(ochre).lerp(lemon,clamp((p.getY(i)+.025)/.32,0,1))
+  colors.push(shade.r,shade.g,shade.b)
+ }
+ tooth.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ const spikes=new T.InstancedMesh(tooth,material(0xffffff,{vertexColors:true,roughness:.48}),dots.length)
+ spikes.castShadow=spikes.receiveShadow=true
+ drum.add(spikes)
+ const crown=new T.InstancedMesh(tooth,spikes.material,dots.length)
+ crown.castShadow=crown.receiveShadow=true;pinGroup.add(crown)
+ const normal=new T.Vector3()
+ let lastRadius=0
+ function layoutSpines(){
+  if(lastRadius===rad&&!redraw)return
+  lastRadius=rad
+  let i=0,j=0
+  for(const {x,a,k,fixed} of dots){
+   let clearance=1
+   if(!fixed)for(let r=0;r<num;r++){
+    if(Math.abs(Math.atan2(sin(a-rowY(r)*pitch),cos(a-rowY(r)*pitch)))>pitch*.71)continue
+    const box=clueBox(r)
+    const edge=x<0?box.x-box.width*.5:gridStart(r)+.5*gapX(r)*rows[r].length
+    clearance=Math.min(clearance,clamp((Math.sign(x)*(x-edge)-.15)/.35,0,1))
+   }
+   if(clearance<.001)continue
+   const r=radiusAt(x)
+   mat.position.set(x,(r-.038)*sin(a),(r-.038)*cos(a))
+   normal.set((radiusAt(x-.025)-radiusAt(x+.025))*20,sin(a),cos(a)).normalize()
+   mat.quaternion.setFromUnitVectors(up,normal)
+   const d=clearance*(.739+.021*Math.abs(x)+.11*cos(k*2+x))
+   mat.scale.set(d,d*(.96+.22*rad),d);mat.updateMatrix()
+   if(fixed)crown.setMatrixAt(j++,mat.matrix)
+   else spikes.setMatrixAt(i++,mat.matrix)
+  }
+  spikes.count=i;crown.count=j
+  for(const batch of [spikes,crown]){
+   batch.instanceMatrix.needsUpdate=true
+   batch.computeBoundingSphere()
+  }
+ }
+ function skinZ(x,y){return Math.sqrt(Math.max(0,radiusAt(x)**2-y*y))}
+ return function pufferPose(){
+  layoutSpines()
+  const full=clamp((rad-1.83)/1.95,0,1)
+  const calm=reduce?0:sin(time*2.54)
+  const t=remaining,gate=(a,b)=>soft(clamp((a-t)/(a-b),0,1))
+  const tickle=reduce?0:gate(2.38,1.98)*(1-gate(.83,.47))
+  const inhale=gate(.96,.55)*(1-gate(.16,0))
+  const giggle=tickle*(.62+.38*sin(24*time))
+  const wave=reduce?0:sin(time*5.6)
+  const exhale=reduce?0:Math.exp(-3.9*(time-lastScoreAt))
+  const blink=reduce?0:Math.sin(PI*clamp((time%3.8-3.50)/.155,0,1))**2
+  const turn=reduce?0:clamp(vel*.027,-.29,.29)
+  const fear=clamp(full+inhale*.72,0,1)
+  const faceY=rad*.22+.03*calm+.10*giggle
+  const inflate=change?.adding&&!change.replacing?sin(change.gap*PI):0
+  for(const {side,socket,pupil,brow,shut,open} of eyeRig){
+   const x=-4.76+.477*side
+   const y=faceY+(side>0?.021:-.055)
+   socket.position.set(x,y,skinZ(x,y)+.065)
+   socket.scale.setScalar((side>0?1.014:.882)+.089*full+.054*inhale+.05*inflate)
+   const squint=Math.max(blink,.978*tickle,.69*exhale)
+   open.scale.y=(1-.92*squint)*(.94+.13*fear)
+   open.visible=squint<.83;shut.visible=!open.visible
+   pupil.position.y=-.041+.14*inhale+.094*gate(3.48,2.84)+.015*calm+turn*.32
+   pupil.position.x=.066-side*.04+.069*gate(3.6,2.6)+(hand?.drag?clamp(hand.tx*.028,-.12,.083):.024*sin(.97*time))
+   brow.rotation.z=-side*(.18+.39*fear-.4*tickle)
+   brow.position.y=.502+.105*fear+.017*calm-.217*tickle-.094*exhale
+  }
+  const mouthX=-5.47-.177*inhale,mouthY=-.272-.135*full+.09*giggle
+  pout.position.set(mouthX,mouthY,skinZ(mouthX,mouthY)+.208)
+  pout.rotation.set(.09,-.438,-.13+.08*wave)
+  pout.scale.set(.88+.33*inhale+.16*full+.032*calm+.39*giggle,.64+.06*calm+.75*inhale+.28*full-.36*exhale+.21*giggle,1)
+  const cy=faceY-.58+.026*calm
+  cheek.position.set(-4.13,cy,skinZ(-4.13,cy)+.07)
+  flipper.position.set(-4.282,-.418*rad,radiusAt(-4.282)*.91+.044)
+  flipper.rotation.set(.06+.264*wave,-.37,-.32+.14*wave+.15*turn+.28*giggle)
+  flipper.scale.setScalar(1.18+.18*full)
+  tail.position.y=.037*calm
+  tail.rotation.set(.04,.074+.31*wave,.117*calm+.44*turn+.21*giggle)
+  tail.scale.set(1,1+.30*full+.057*wave,1)
+  glints.forEach((bubble,i)=>{
+   const u=(1.12-t-i*.114)/.60
+   bubble.visible=!reduce&&u>0&&u<1
+   if(!bubble.visible)return
+   bubble.position.set(mix(-6.18+.16*cos(i*3),mouthX-.185,u),mix(-2.75-.16*i,mouthY,u)+.29*sin(i+u*PI)*sin(PI*u),rad+.41)
+   bubble.scale.setScalar((.085+.029*(i%3))*Math.min(1,u*8,(1-u)*8))
+  })
+ }
+}
+// A shared, shaded bubble sprite. It always passes behind the play surface.
+function driftingBubbles(){
+ const [map,t]=makeMap(96,96),g=t.createRadialGradient(48,48,8,48,48,44)
+ g.addColorStop(0,'#7fdfff00');g.addColorStop(.73,'#90fff920');g.addColorStop(.95,'#c1faff77');g.addColorStop(1,'#eefeffba')
+ t.fillStyle=g;t.beginPath();t.arc(48,48,44,0,tau);t.fill()
+ t.lineCap='round';t.strokeStyle='#fff';t.lineWidth=7;t.beginPath();t.arc(48,48,34,3.59,4.36);t.stroke()
+ t.lineWidth=3;t.beginPath();t.arc(48,48,37,.53,1.4);t.stroke()
+ const r=rng(543),a=new T.Object3D(),bubbles=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,depthWrite:false,transparent:true,opacity:.83}),42)
+ bubbles.frustumCulled=false;scene.add(bubbles)
+ const data=Array.from({length:bubbles.count},()=>[r()-.5,r(),.065+r()**3*.42,.36+r()*.62])
+ return ()=>{
+  const t=reduce?0:time
+  data.forEach(([x,y,d,v],i)=>{
+   a.position.set(x*W+.3*sin(t*1.56+i),mod(y*(H+1)+t*v,H+1)-H*.5-.5,-6)
+   a.scale.setScalar(d);a.updateMatrix();bubbles.setMatrixAt(i,a.matrix)
+  })
+  bubbles.instanceMatrix.needsUpdate=true
+ }
+}
+
+const posePuffer=ocean&&!boss?buildPuffer():null,poseBubbles=ocean?driftingBubbles():null
 // A continuous moving track with fixed wheels and a short loading tunnel at left.
 function pill(p,w,h,d,c,x,y,z,round=h*.48){
  const r=Math.min(round,w*.49,h*.49),sh=new T.Shape(),u=w*.5,v=h*.5;
@@ -1349,6 +2228,28 @@ for(let i=0;i<base+prices.length;i++){
  pack(p)
 }
 const bY=()=>-5.00-beltOffset+.478*bSize(),spacing=()=>10.72/capacity,bSize=()=>Math.min(1.83,spacing()*.93),bX=i=>(i-(capacity-1)/2)*spacing()
+// A compact contact shadow at rest diffuses as the player lifts a letter.
+function beltShadows(){
+ const [map,t]=makeMap(96,96)
+ const g=t.createRadialGradient(48,48,0,48,48,47)
+ g.addColorStop(0,'#34213fac');g.addColorStop(.54,'#30233a52');g.addColorStop(1,'#30233a00')
+ t.fillStyle=g;t.fillRect(0,0,96,96)
+ const geo=new T.PlaneGeometry(1,1)
+ const pads=pockets.map(()=>mesh(belt,geo,new T.MeshBasicMaterial({map,depthWrite:false,transparent:true})))
+ return ()=>{
+  for(let j=0;j<pads.length;j++){
+   const o=pads[j],b=q[j]
+   o.visible=!!b?.ch
+   if(!o.visible)continue
+   const lift=clamp((b.position.y-bY())/1.65,0,1)
+   o.position.set(mix(bX(j),b.position.x,.56),.50,.522)
+   o.scale.set(bSize()*(1+lift*.44),.222+.13*lift,1)
+   o.material.opacity=(1-lift)*.8
+  }
+ }
+}
+
+const updateContacts=ocean?beltShadows():null
 const q=[]
 let pick=null,feed=null,hint=false
 function entry(ch,k){let p=bird(scene,ch);p.position.set(bX(k),bY(),2.54);q[k]=p;return p}
@@ -1428,7 +2329,7 @@ function chooseLetter(stock,needs,helpful){
 }
 function dealStart(){
  const needs=demand()
- const out=shuffle(needs.slice(0,capacity)).slice(0,Math.min(needs.length,level<3?2:1))
+ const out=ocean&&!boss?needs.slice(0,level<3?3:2):shuffle(needs.slice(0,capacity)).slice(0,Math.min(needs.length,level<3?2:1))
  while(out.length<capacity)out.push(chooseLetter(out,needs,false))
  return shuffle(out)
 }
@@ -1461,7 +2362,9 @@ function refill(k){
  feed={start:time,k,from:q.map(b=>b.position.x)};pick=null;mark.visible=false
 }
 
-function status(str){guide.textContent=str;guide.style.opacity=1;hint=time+3.7}
+function status(str){
+ if(ocean)str=str.replaceAll('小鸟','海洋字母').replace('金云','金格').replace('字母鸟','海洋字母').replace('飞过去','游过去').replace('乌云','墨汁')
+ guide.textContent=str;guide.style.opacity=1;hint=time+3.7}
 // One flight per bird; slots and targets are reserved independently.
 const flights=[],waitingRows=[]
 const hover=mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0xffdc69,opacity:.52,transparent:true,depthWrite:false}))
@@ -1578,7 +2481,7 @@ function beginGrip(h,b){
  const skeleton=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()))
  body.add(...bones)
  body.bind(skeleton,new T.Matrix4());rim.bind(skeleton,new T.Matrix4())
- body.frustumCulled=rim.frustumCulled=false;body.castShadow=true
+ body.frustumCulled=rim.frustumCulled=false;body.castShadow=!ocean
  b.rig.add(body,rim);b.flesh.visible=false
  const points=bones.map((bone,j)=>{
   const x=(j%3-1)*.46,y=(Math.floor(j/3)-1)*.46
@@ -1607,7 +2510,7 @@ function flex(b,h,x,y,a,z,t){
  for(const p of g.points){
   const dx=(p.tx-x)*cos(a)+(p.ty-y)*sin(a),dy=(p.ty-y)*cos(a)-(p.tx-x)*sin(a)
   p.dx=reduce?0:.247*Math.tanh(dx/(z*.92))
-  p.dy=reduce?0:.2*Math.tanh(dy/(z*.94))-.065*t*Math.min(1,Math.hypot(p.x-h.gx,p.y-h.gy)*1.6)
+  p.dy=reduce?0:.2*Math.tanh(dy/(z*.94))-(ocean?.105:.065)*t*Math.min(1,Math.hypot(p.x-h.gx,p.y-h.gy)*1.6)
  }
  sampleGrip(g,h.gx,h.gy,g.p)
  for(const p of g.points){
@@ -1835,6 +2738,262 @@ ball(cloud,-.41,.175,.45,.62,.066,.23,'#efe2ce')
 ball(cloud,.69,.167,.53,.50,.055,.17,'#f2deca')
 pack(cloud)
 
+// The ink king holds a kelp frond in one arm. During the crossword he trades
+// it for ink bubbles and withdraws one of his eight arms after each board.
+function makeOctopus(parent){
+ const root=group(parent),head=group(root,0,.15,0),mantle=group(head),eyes=[],arms=[]
+ const shell='#de5364',flush='#ba415c',lip='#ff956b',ink='#351c4a',ivory='#fff3d6',amber='#ffab27'
+ const smoothOrb=new T.SphereGeometry(1,32,22)
+ const dot=(p,x,y,z,w,h,d,col,r=0)=>{
+  const m=ball(p,x,y,z,w,h,d,col,r)
+  if(w>.17)m.geometry=smoothOrb
+  return m
+ }
+ const ring=(p,x,y,z,r,t,col)=>mesh(p,new T.TorusGeometry(r,t,9,28),col,x,y,z)
+ const satin=material(0xffffff,{roughness:.34,vertexColors:true})
+
+ function join(p){
+  const m=pack(p)
+  if(m){m.material=satin;m.castShadow=m.receiveShadow=true}
+ }
+ // These curves are mirrored in pairs, from the rear swimmers to the front
+ // arms. Thick roots overlap beneath the mantle even at maximum extension.
+ const contours=[
+  [[.39,-.17,-.17],[.81,-.10,-.17],[1.13,.22,-.18],[1.34,.20,-.15],[1.39,.035,-.10],[1.28,.018,-.05]],
+  [[.46,-.22,-.03],[.86,-.39,.04],[1.24,-.31,.09],[1.47,-.46,.15],[1.38,-.63,.2],[1.265,-.555,.25]],
+  [[.31,-.26,.20],[.6,-.48,.26],[.72,-.77,.36],[.98,-.82,.41],[1.06,-.68,.45],[.965,-.625,.47]],
+  [[.15,-.21,.38],[.23,-.46,.51],[.17,-.73,.59],[.324,-.93,.61],[.52,-.87,.61],[.47,-.741,.6]]
+ ]
+ for(let i=0;i<4;i++)for(const side of [-1,1]){
+  const pts=contours[i].map(([x,y,z])=>v3(x*side,y,z))
+  const arm=group(root,...pts[0].toArray()),origin=arm.position.clone()
+  const path=new T.CatmullRomCurve3(pts.map(p=>p.sub(origin)))
+  const radius=u=>.033+.179*(1-u)**1.1
+  const tube=new T.TubeGeometry(path,32,1,11)
+  const a=tube.attributes.position,n=tube.attributes.normal
+  for(let k=0;k<=32;k++){
+   const p=path.getPointAt(k/32),r=radius(k/32)
+   for(let j=k*12;j<k*12+12;j++)a.setXYZ(j,p.x+n.getX(j)*r,p.y+n.getY(j)*r,p.z+n.getZ(j)*r)
+  }
+  tube.computeVertexNormals()
+  const col=['#b3385c','#d64d66','#e05a64','#ed7767'][i]
+  mesh(arm,tube,col)
+  const end=path.getPointAt(1)
+  dot(arm,end.x,end.y,end.z,.034,.034,.034,col)
+  for(const u of [.31,.49,.65,.81]){
+   const p=path.getPointAt(u),r=radius(u)
+   dot(arm,p.x,p.y-r*.23,p.z+r*.9,r*.49,r*.47,r*.21,'#ffc899')
+   dot(arm,p.x,p.y-r*.23,p.z+r*1.08,r*.26,r*.25,r*.063,'#d5486a')
+  }
+  if(!boss&&i===2&&side===1){
+   // The stem passes through this grip, behind the curled tip and suckers.
+   dot(arm,.608,-.435,.195,.169,.129,.141,'#fc675c',.3)
+   dot(arm,.612,-.455,.304,.139,.072,.068,'#ff8271',.3)
+   for(let j=-1;j<=1;j++){
+    dot(arm,.612+j*.073,-.454+j*.017,.363,.033,.032,.013,'#ffdfaa')
+    dot(arm,.612+j*.073,-.454+j*.017,.374,.017,.017,.007,'#bc305b')
+   }
+  }
+  join(arm)
+  arms.push({arm,side,order:i+(side===1?4:0),phase:i*.83+side*1.31})
+ }
+ dot(mantle,0,.082,-.022,.826,.779,.737,shell)
+ dot(mantle,0,-.141,.052,.808,.505,.678,shell)
+ // Mantle flecks hug the curved surface.
+ for(const side of [-1,1]){
+  for(const [x,y,r] of [[.52,.493,.075],[.65,.325,.062],[.59,.388,.024],[.44,.593,.041],[.27,.568,.027]]){
+   const z=.737*Math.sqrt(1-(x/.826)**2-((y-.082)/.779)**2)-.022
+   const spot=dot(mantle,x*side,y,z,r,r*.79,.019,'#ffa17e')
+   spot.rotation.set(-.58,.79*side,.24*side)
+  }
+  dot(mantle,.533*side,-.175,.573,.146,.069,.029,flush,side*.20).rotation.y=side*.6
+  for(let j=-1;j<2;j++)dot(mantle,(.514+.055*j)*side,-.17+.021*(j%2),.611-.037*j,.015,.015,.01,'#ffd697')
+ }
+ join(mantle)
+ const crown=group(head,.17,.74,-.086)
+ ring(crown,0,.01,0,.31,.054,'#da7031').rotation.x=PI/2
+ ring(crown,0,.053,0,.317,.048,'#ffcc49').rotation.x=PI/2
+ mesh(crown,new T.CylinderGeometry(.342,.309,.135,30),amber,0,.102,0)
+ for(let j=0;j<5;j++){
+  const angle=j*tau/5,x=sin(angle),z=cos(angle)
+  const tip=mesh(crown,new T.ConeGeometry(.149,.29,9),j%2?amber:'#ffd35c',.352*x,.238,.352*z)
+  tip.rotation.set(.36*z,0,-.36*x)
+  dot(crown,.409*x,.386,.409*z,.051,.051,.051,ivory)
+ }
+ dot(crown,0,.143,.442,.086,.105,.042,'#d65b32')
+ dot(crown,0,.154,.475,.064,.081,.041,'#1cbab4')
+ dot(crown,-.018,.186,.516,.021,.021,.012,ivory)
+ join(crown)
+ for(const side of [-1,1]){
+  const socket=group(head,side*.32,.052,.63),opening=group(socket),brow=group(socket,0,.275,.144)
+  const pupil=group(opening,0,0,.16),cheek=group(head,.258*side,-.274,.632)
+  dot(opening,0,-.022,-.006,.25,.259,.166,flush)
+  dot(opening,0,0,.013,.24,.25,.174,ivory)
+  dot(pupil,0,0,0,.138,.151,.081,ink)
+  dot(pupil,-.004,-.014,.031,.119,.128,.061,'#291937')
+  dot(pupil,-.036,.059,.084,.022,.023,.009,'#ffeec9')
+  
+  dot(brow,0,0,0,.163,.041,.042,'#6e2043')
+  dot(brow,.145*side,-.024,0,.048,.023,.032,'#6e2043',-.43*side)
+  dot(cheek,0,0,0,.167,.113,.106,'#ff7a74')
+  
+  for(const g of [brow,opening,pupil,cheek])join(g)
+  eyes.push({side,opening,pupil,brow,cheek})
+ }
+ const vent=group(head,0,-.269,.72)
+ dot(vent,0,0,.031,.174,.153,.144,flush)
+ dot(vent,0,0,.171,.111,.106,.02,ink)
+ ring(vent,0,0,.178,.121,.046,lip)
+ 
+ join(vent)
+ // A closed, folded blade with a raised yellow-green midrib. The sections
+ // follow the curve in 3D, so the frond can rotate and catch the light.
+ function kelp(){
+  const grip=arms.find(a=>a.order===6).arm
+  const geometry=new T.BufferGeometry(),rows=62,cols=18
+  const vertices=new T.BufferAttribute(new Float32Array((rows+1)*cols*3),3)
+  vertices.setUsage(T.DynamicDrawUsage)
+  const colors=[],indices=[],shape=[]
+  for(let j=0;j<cols;j++){
+   const a=j*tau/cols
+   shape.push([sin(a),cos(a)])
+  }
+  for(let i=0;i<=rows;i++)for(let j=0;j<cols;j++){
+   const a=i*cols+j,b=i*cols+(j+1)%cols
+   if(i<rows)indices.push(a,a+cols,b,b,a+cols,b+cols)
+   const u=i/rows,[wing,front]=shape[j]
+   const green=new T.Color(j===0?'#eeff90':front<0?'#3db34a':Math.abs(wing)>.9?'#bada2b':wing<0?'#93df26':'#5dca27')
+   green.lerp(new T.Color('#158643'),.27*(1-u)**2).lerp(new T.Color('#d8ff43'),.55*u**4)
+   colors.push(green.r,green.g,green.b)
+  }
+  geometry.setIndex(indices)
+  geometry.setAttribute('position',vertices)
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  const blade=mesh(parent,geometry,material(0xffffff,{vertexColors:true,roughness:.29}))
+  // Thin living kelp transmits a little sunlight even on the shaded underside.
+  blade.material.onBeforeCompile=s=>{
+   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+    outgoingLight+=diffuseColor.rgb*vec3(.19,.61,.24)*(.83-.25*normal.y);
+    #include <opaque_fragment>`)
+  }
+  blade.frustumCulled=false
+  blade.castShadow=blade.receiveShadow=true
+  const start=v3(0,0),elbow=v3(0,0),arc=v3(0,0),tip=v3(0,0)
+  const line=new T.CubicBezierCurve3(start,elbow,arc,tip)
+  const pos=v3(0,0),slope=v3(0,0),across=v3(0,0),face=v3(0,0)
+  return (lift,reach,tickle,wave)=>{
+   const clock=reduce?0:time,wag=tickle*sin(clock*15.6),bob=tickle*sin(clock*24+.22)
+   grip.updateWorldMatrix(true,false)
+   start.set(.601,-.417,.172).applyMatrix4(grip.matrixWorld)
+   const x=(4.39+.176*wag)*zoomX,r=radiusAt(x/zoomX)*zoomY
+   const y=drumRoot.position.y+.78*r+.078+.089*bob
+   const restY=Math.max(3.02,drumRoot.position.y+.73*r+.35)
+   tip.set(mix(5.87*zoomX+.093*wave,x,reach),mix(restY+.128*wave+.65*lift,y,reach),mix(1.12,.63*r+.146-.056*bob,reach))
+   elbow.set(start.x+.46+.146*lift+.135*wag,start.y-.52+.2*lift,start.z-.45)
+   arc.set(tip.x+(.94-.79*(1-reach))-.132*wag,tip.y+.49-.62*lift+.105*wave,tip.z+1.04)
+   for(let i=0;i<=rows;i++){
+    const u=i/rows
+    line.getPoint(u,pos)
+    // Analytic cubic derivative keeps the vein perpendicular to the stem.
+    const h=1-u
+    for(const axis of ['x','y','z'])slope[axis]=h*h*(elbow[axis]-start[axis])+2*h*u*(arc[axis]-elbow[axis])+u*u*(tip[axis]-arc[axis])
+    slope.normalize()
+    across.set(-slope.y,slope.x,0).normalize()
+    const twist=.47*sin(8*u+1.83*clock)+.18*wag
+    across.applyAxisAngle(slope,twist)
+    face.crossVectors(across,slope).negate()
+    const breadth=Math.pow(Math.max(0,sin(PI*clamp((u-.13)/.87,0,1))),.66)
+    const ripple=sin(u*35+.55*sin(clock*2.31))
+    const width=.046*h+.009+(.187+.042*ripple)*breadth
+    const thick=.04*h+.006+.018*breadth
+    for(let j=0;j<cols;j++){
+     const [w,f]=shape[j]
+     const a=w*width*(1+.094*w*cos(u*35))
+     const b=thick*f+(j===0?.026*breadth:0)+w*w*breadth*(.015+.026*sin(u*25))
+     vertices.setXYZ(i*cols+j,pos.x+across.x*a+face.x*b,pos.y+across.y*a+face.y*b,pos.z+across.z*a+face.z*b)
+    }
+   }
+   vertices.needsUpdate=true
+   geometry.computeVertexNormals()
+  }
+ }
+ const waveKelp=boss?null:kelp()
+ const beadMat=material('#432464',{roughness:.14})
+ const stream=Array.from({length:boss?4:0},()=>{
+  const bead=group(parent),rim=group(bead)
+  mesh(bead,smoothOrb,beadMat)
+  ring(rim,0,0,0,.978,.035,boss?'#a07aca':'#c2ffff')
+  dot(rim,-.344,.518,.786,.229,.113,.068,'#ffffff',.54)
+  dot(rim,.408,-.601,.663,.12,.069,.047,boss?'#c5acff':'#fff3a3',.57)
+  join(rim);bead.visible=false;return bead
+ })
+ const mouth=v3(0,0,0)
+ let impact=-10,previousBoard=0,retreat=-10
+ return function animateOctopus(){
+  if(!ended&&!roundOver&&remaining>0&&remaining<=(boss?WARNING:4))impact=time+remaining
+  if(previousBoard!==boardNo){previousBoard=boardNo;retreat=time}
+  const t=time-impact
+  const rise=(a,b,x=t)=>soft(clamp((x-a)/(b-a),0,1))
+  const pulse=(a,b,c,d,x=t)=>rise(a,b,x)-rise(c,d,x)
+  const wave=reduce?0:sin(time*2.42)
+  const lift=boss||reduce?0:pulse(-4,-3.52,-3.3,-2.48)
+  const reach=boss?0:reduce?Number(t>=-2.25&&t<-.65):pulse(-3.39,-2.25,-.65,-.05)
+  const tickle=boss||reduce?0:pulse(-2.32,-2.08,-.79,-.60)
+  const wag=tickle*sin(time*15.6+.68)
+  const puff=reduce?0:boss?pulse(-1.65,-1.11,-.96,-.61):.33*lift
+  const spit=reduce?0:boss?pulse(-1.03,-.82,-.38,-.15):0
+  const surprise=reduce?0:ended?.win?1:pulse(0,.11,.26,.57,time-lastScoreAt)
+  const blink=reduce?0:pulse(.01,.069,.11,.18,(time+.473)%3.615)
+  const laugh=reduce?0:(boss?pulse(.03,.14,.67,.83):tickle)*(.5+.5*sin(time*24))
+  root.position.set((boss?crowRig.position.x:4.365*zoomX)+.036*wave+.065*spit+.034*wag,
+   (boss?crowRig.position.y+1.26:5.46)+.085*wave+.116*surprise+.054*laugh-.064*reach,4.38)
+  root.scale.setScalar(boss?1.085:1)
+  root.rotation.z=.067+.045*wave-.148*puff+.124*spit
+  head.scale.set(1+.111*puff-.055*spit,1+.049*wave+.06*spit-.07*laugh,1+.09*puff)
+  head.rotation.set(.111+.187*spit,-.22+.089*wave-.14*spit,.048*wave-.095*surprise)
+  crown.rotation.set(.16,0,-.24-.099*wave+.12*puff)
+  crown.position.y=.721+.061*spit+.054*laugh+.084*surprise
+  for(const {arm,side,phase,order} of arms){
+   const count=boardNo+(ended?.win?1:0)
+   const fold=boss&&order<count?(reduce||order<count-1?1:rise(0,.47,ended?.win?time-ended.start:time-retreat)):0
+   arm.visible=fold<.99
+   const sway=reduce?0:sin(time*2.97+phase)
+   arm.rotation.z=side*(.16*sway+.17*puff-.109*spit+.27*surprise+.35*fold)
+   arm.rotation.x=.04+.155*sway
+   if(!boss&&order===6){
+    arm.rotation.z=.097*sway+.34*lift-.26*reach+.138*wag
+    arm.rotation.x=.098*sway+.16*reach
+   }
+   arm.scale.setScalar((1-fold*.935)*(1+.055*sway))
+  }
+  for(const {side,opening,pupil,brow,cheek} of eyes){
+   opening.scale.y=Math.max(.052,1-.935*blink-.35*spit-.14*laugh+.11*surprise)
+   pupil.position.set(-.033-.012*spit+.014*wave+.064*reach,-.029-.019*spit+.032*surprise,.139)
+   brow.rotation.z=side*(.275+.166*spit-.65*surprise)
+   brow.position.y=.254+.031*side+.047*puff-.074*spit+.063*surprise
+   cheek.scale.setScalar(.86+.58*puff+.17*spit)
+  }
+  vent.scale.set(1+.226*spit+.21*laugh,.72+.68*puff+.392*spit+.48*surprise,.92+.38*spit)
+  vent.rotation.x=.30+.21*spit
+  vent.rotation.y=-.071
+  if(!boss){waveKelp(lift,reach,tickle,wave);return}
+  if(!reduce&&!ended&&t>=-1.8&&t<=.12){
+   vent.updateWorldMatrix(true,false)
+   mouth.set(0,0,.244).applyMatrix4(vent.matrixWorld)
+  }
+  stream.forEach((bead,i)=>{
+   const inhale=t<-.99,u=inhale?(t+1.8-i*.084)/.5:(t+.93-i*.114)/.59
+   bead.visible=!reduce&&!ended&&t<=.12&&u>0&&u<1
+   if(!bead.visible)return
+   const q=inhale?1-u:u,arc=sin(q*PI),r=(inhale?.083:.176-.021*i)*Math.min(1,arc*4.7)
+   const x=root.position.x+(inhale?-1.215-i*.12:.965)
+   const y=root.position.y+(inhale?-1.22+i*.172:-3.52)
+   bead.position.set(mix(mouth.x,x,q)-arc*(inhale?.133:.36)+.067*sin(tau*q+i)*arc,mix(mouth.y,y,q),mix(mouth.z,3.7,q))
+   bead.scale.set(r,r*(1+.17*arc),r)
+  })
+ }
+}
+
 let rollerY=center
 function fitRoller(){
  if(boss)return
@@ -1846,7 +3005,8 @@ function fitRoller(){
  const frameWidth=wide?Math.min(W*(phone?.75:.71)/11.84,2.22):Math.min(1.23,(W-.55)/11.84)
  const frameHeight=wide?4.26:3.50+Math.min(1,Math.max(0,H-15)*.12)
  const fit=frameHeight/(rad+.08)
- const zoom=Math.min(frameWidth,fit)
+ const space=Math.min(1.26,(W-.22)/12.52)
+ const zoom=ocean?1+(space-1)*clamp((3.77-rad)/1.93,0,1):Math.min(frameWidth,fit)
  zoomX=zoomY=zoom
  drumRoot.scale.setScalar(zoom)
  drumRoot.position.y=rollerY
@@ -1859,7 +3019,8 @@ fitRoller();addEventListener('resize',()=>{
  fitRoller()
  if(!boss){surface();things.forEach((line,i)=>line.forEach((o,k)=>{if(o){const x=pad(i,k);o.position.x=x;o.rotation.y=.052*x+.00244*x**3}}))}
 })
-const baron=buildBaron()
+const baron=ocean?null:buildBaron(),poseOctopus=ocean?makeOctopus(group(scene)):null
+if(ocean){crowRig.visible=hose.visible=false;pulses.forEach(p=>p.visible=false)}
 function buildBaron(){
  const night='#24203e',plume='#353052',coal='#17152b',shine='#51486e'
  const silk='#dc303b',lining='#a21a37',edge='#ff603f',copper='#c36c27',gold='#ffa92a',light='#ffda69'
@@ -2042,6 +3203,7 @@ function connectWing(node,x,y,z,tx,ty){
 // finish their follow-through even if a drag postpones the board change.
 let airAt=-10
 function animateCrow(){
+ if(ocean){poseOctopus();return}
  const {bird,tail,head,eyes,hat,jaw,ribbons,wings,handle,needle}=baron
  if(!ended&&!roundOver&&remaining>0&&remaining<=WARNING)airAt=time+remaining
  const t=time-airAt
@@ -2115,8 +3277,18 @@ const meter=$('meter'),clock=$('clock'),panel=$('panel'),resume=panel.querySelec
 const bars=Array.from({length:LIMIT},()=>$('bar').appendChild(document.createElement('i')))
 // Intersections are a single cell shared by both entries.
 const grid=group(scene,0,0,4.28)
-// Shared edges are drawn only once. The translucent mist extends past the tile faces.
-const tileGeo=boss?new T.PlaneGeometry(1.005,1.005):null
+function pearlForm(){
+ const pearl=new T.SphereGeometry(1,24,16)
+ const p=pearl.attributes.position,color=[]
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i),value=.73+y*.22
+  color.push(value-.1,value,1)
+ }
+ pearl.scale(.51,.49,.218)
+ pearl.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ return pearl
+}
+const tileGeo=boss?(ocean?pearlForm():new T.PlaneGeometry(1.005,1.005)):null
 function cloudWell(top,bottom,edge){
  const [map,c]=makeMap(192,192)
  const g=c.createLinearGradient(0,0,36,190)
@@ -2134,7 +3306,7 @@ function cloudWell(top,bottom,edge){
  c.lineWidth=15;c.strokeStyle=edge;c.stroke()
  return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
 }
-const tileMat=boss?[
+const tileMat=ocean?['#ffffff','#ffcb40','#addbf1','#87e1ac','#ff9077'].map(c=>material(c,{vertexColors:true,roughness:ocean?.26:.89})):boss?[
  cloudWell('#7394ce','#c3ddff','#425e98'),cloudWell('#ffab45','#ffe59e','#e9762c'),
  cloudWell('#668aca','#b0c8ef','#405e99'),cloudWell('#40b3a7','#adf3c5','#398967'),cloudWell('#ed796f','#ffc4ac','#b7435d')
 ]:[]
@@ -2202,10 +3374,11 @@ function layoutClouds(){
   c.x=(c.key%11-(left+right)/2)*cloudPitch
   c.y=(ceiling+floor)/2+((bottom+top)/2-Math.floor(c.key/11))*cloudStep
   c.tile.position.set(c.x,c.y,0)
-  c.tile.scale.set(cloudPitch,cloudStep,1)
+  if(ocean)c.tile.scale.set(cloudPitch*.934,Math.min(cloudPitch*1.04,cloudStep*.98),.88)
+  else c.tile.scale.set(cloudPitch,cloudStep,1)
   if(c.b){c.b.position.set(c.x,c.y,.35);c.b.scale.setScalar(birdSize)}
  }
- weaveClouds()
+ if(!ocean)weaveClouds()
 }
 function tint(c){
  const ix=c.locked?3:c.error>time?4:c.lines.length>1?1:c.ch==='_'?0:2
@@ -2226,7 +3399,7 @@ function paintBoard(){
   writeCell(c,c.ch)
  }
  layoutClouds()
- $('task').textContent='金云横竖共用'
+ $('task').textContent=ocean?'金格横竖共用':'金云横竖共用'
 }
 function gridHit(x,y){
  let cell,dist=Infinity
@@ -2277,6 +3450,36 @@ function scoreGrid(c){
 // Clouds slide behind the crossword, leaving both letters and hit targets intact.
 let stormView=0
 const banks=[],bolts=[]
+function buildInk(){
+ document.body.classList.add('storm');size();arrange()
+ const cloudGeo=new T.SphereGeometry(1,26,18)
+ drum.visible=pinGroup.visible=hose.visible=false
+ crowRig.position.set(4.47,4.22,4)
+ crowRig.scale.setScalar(1.12)
+ const rand=rng(213)
+ const veil=mesh(scene,new T.PlaneGeometry(80,80),new T.MeshBasicMaterial({color:0x20174b,transparent:true,opacity:0,depthWrite:false}),0,0,-5)
+ for(const side of [-1,1]){
+  const bank=group(scene)
+  banks.push({bank,side,veil})
+  for(let i=0;i<3;i++)for(let j=-8;j<=8;j++){
+   const x=side*(i*3.1+rand()*1.3),y=j*1.75+rand(),z=-2+i*.62
+   ball(bank,x,y,z,2.55+rand(),1.65+rand(),1.34,['#696192','#45416f','#27254b'][i])
+   ball(bank,x-side*1.68,y+.58,z+.38,1.26,1.23,.81,['#8480b1','#5b5587','#38315d'][i])
+  }
+  for(const puff of bank.children)puff.geometry=cloudGeo
+  const packed=pack(bank)
+  if(ocean)packed.material=material(0x7a4e96,{vertexColors:true,roughness:.34})
+ }
+}
+function inkFrame(dt){
+ const danger=(pressure+1-remaining/INTERVAL)/(LIMIT+1)
+ stormView=mix(stormView,roundOver?0:danger,reduce?1:1-Math.exp(-dt*4))
+ for(const {bank,side,veil} of banks){
+  bank.position.x=side*(Math.max(W/2+1.5,10.4)*(1-stormView)+3.4*stormView)
+  bank.position.y=reduce?0:.34*sin(time*.84+side)
+  veil.material.opacity=.07+.69*stormView
+ }
+}
 // Generate branching forks only on a new strike. Glow stays behind the playable cells.
 function lightning(side){
  const [map,ctx]=makeMap(384,768)
@@ -2390,18 +3593,19 @@ function bossFrame(dt){
   pressure++;remaining=INTERVAL
  }
  animateCrow()
- weather(dt)
+ if(ocean)inkFrame(dt);else weather(dt)
  for(const c of board.cells.values()){tint(c);if(c.b)live(c.b,birdSize)}
  hudText($('count'),pressure)
  hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<pressure))
  meter.classList.toggle('danger',pressure>=LIMIT-2||remaining<=WARNING)
- hudText(clock,roundOver?'放晴啦！':pressure===LIMIT?'雷击倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒聚云')
+ hudText(clock,ocean?(roundOver?'墨汁散开啦！':pressure===LIMIT?'墨汁倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒喷墨'):roundOver?'放晴啦！':pressure===LIMIT?'雷击倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒聚云')
 }
 if(boss){
- buildStorm();addEventListener("resize",layoutClouds);grid.visible=true;rad=3.68
+ if(ocean)buildInk();else buildStorm()
+ addEventListener("resize",layoutClouds);grid.visible=true;rad=3.68
  $('dock').style.setProperty('--rowOffset','calc(3.36 * var(--unit))')
- $('howfull').childNodes[1].textContent=' / '+LIMIT+' 乌云'
+ $('howfull').childNodes[1].textContent=' / '+LIMIT+(ocean?' 墨汁':' 乌云')
  paintBoard()
 }
 
@@ -2414,10 +3618,10 @@ function renderMeter(){
  hudText($('count'),n); hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<n))
  meter.classList.toggle('danger',n>=LIMIT-2||remaining<=WARNING)
- let message=remaining<=.9?'乌鸦在打气！':'下次打气  '+Math.ceil(remaining)+' 秒'
+ let message=ocean?(remaining<=.9?'河豚在吸气！':remaining<=2.35?'章鱼在挠痒！':'下次加行  '+Math.ceil(remaining)+' 秒'):remaining<=.9?'乌鸦在打气！':'下次打气  '+Math.ceil(remaining)+' 秒'
  if(cleared>=objective)message='目标达成！'
  else if(n>=LIMIT)message='再加一行就爆！ '+Math.ceil(remaining)+' 秒'
- if(change)message=change.replacing?'下一词':change.adding?'打气  +1 行':'拼对了  −1 行'
+ if(change)message=change.replacing?'下一词':change.adding?(ocean?'吸气  +1 行':'打气  +1 行'):'拼对了  −1 行'
  hudText(clock,message)
 }
 function pumpDelay(n){
@@ -2446,11 +3650,11 @@ function showPanel(title,description,label){
 function pausePlay(){
  if(ended)return
  releaseBird();paused=!paused;syncMusic();vel=0;then=0;goal=Math.round(scroll)
- if(paused)showPanel('暂停',boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
+ if(paused)showPanel('暂停',ocean?'海底的时间暂停了':boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
 $('pause').onclick=pausePlay
-resume.onclick=()=>{if(!ended)pausePlay();else go(ended.win?level%7+1:level,ended.win&&!boss)}
+resume.onclick=()=>{if(!ended)pausePlay();else if(!ocean&&boss&&ended.win)switchWorld();else go(ended.win?level%7+1:level,ended.win&&!boss)}
 document.addEventListener('visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
 const falling=[]
 function result(win){
@@ -2460,6 +3664,7 @@ function result(win){
   medals|=1<<(level-1)
   try{medals|=Number(localStorage.getItem(completedKey))&127;localStorage.setItem(completedKey,medals)}catch{}
   const next=$('list').children[level]
+  worldButton()
   if(next){next.disabled=false;next.querySelector('small').textContent=next.dataset.info}
   $('list').children[level-1].querySelector('span').textContent=stageName+' ✓'
  }
@@ -2490,7 +3695,7 @@ function burstFrame(){
   ended.shown=true
   if(lastWord){$('listen').hidden=false;$('listen').textContent='再听一次　'+lastWord+' · '+meanings[lastWord]}
   if(ended.win)celebrate()
-  else showPanel(boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试将重置金币和槽位。','重试本关')
+  else showPanel(ocean?(boss?'墨汁遮住了海湾！':'河豚撑不住啦！'):boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试将重置金币和槽位。','重试本关')
  }
 }
 
@@ -2549,7 +3754,7 @@ function live(b,z){
  const spin=drag?hand.omega:trail?trail.spin*drift:0
  const air=flight?clamp((time-flight.start)/flight.duration,0,1):0
  const takeoff=sin(PI*air),tuck=soft(clamp((air-.52)/.42,0,1))
- const landing=age<=.56?Math.exp(-8.4*age)*cos(23*age):0
+ const landing=age<=.56?Math.exp(-(ocean?9.6:8.4)*age)*cos((ocean?18:23)*age):0
  const toesAt=Math.max(0,age-.057),footBeat=age<=.56?Math.exp(-8.9*toesAt)*cos(26*toesAt):0
  const breath=.5+.5*sin(2.7*time+b.phase)
  const glance=drag?clamp(-hand.omega*.12,-1,1):flight?flight.direction||0:selected?0:b.lookTo||0
@@ -2594,12 +3799,14 @@ function live(b,z){
  b.scale.set(z*(1+.082*landing),z*(1+.009*breath-.145*landing),z)
 }
 
+if(ocean)dressReef()
 let then=0;
 function loop(now){
  requestAnimationFrame(loop)
  if(document.hidden||paused){then=now;return}
  if(now<=then)return
  let dt=then?Math.min(.5,(now-then)/1000):0;then=now;time+=dt
+ if(ocean&&!reduce)waterPhase.value=time*.42
  if(!ended){if(boss)bossFrame(dt);else tickPressure(dt)}
  if(ended){controls.hidden=true;burstFrame();updateSkin();renderer.render(scene,cam);return}
  if(num<slots&&!change){goal=clamp(goal,0,num-1);if(hand?.move)scroll=clamp(scroll,-.35,num-.65)}
@@ -2612,6 +3819,7 @@ function loop(now){
  supplyTick()
  if(hint&&time>hint){guide.textContent=guideText;hint=false}
  drum.rotation.x=scroll*pitch;drumRoot.position.y=rollerY+(reduce?0:.045*sin(time*1.43))
+ posePuffer?.();poseBubbles?.()
  for(let i=0;i<num;i++){
  let a=front(i);rowNodes[i].visible=Math.abs(a)<1.56
  if(!rowNodes[i].visible)continue
@@ -2620,7 +3828,13 @@ function loop(now){
  let s=Math.min(.925*clamp(1.03+(radiusAt(pad(i,k))-rad)*.22,.87,1),.91*pitch*radiusAt(pad(i,k)));if(solved?.i===i)s*=clamp(1.23-5.25*(time-solved.start)+.06*sin(k),.01,1)
  if(change?.i===i)s*=Math.max(.001,change.adding?change.gap:.001)
  if(num>=LIMIT-2&&!reduce){b.position.y=.045*Math.max(0,sin(time*12+3*k+b.phase));b.rotation.x=.09*sin(time*18+b.phase)}else{b.position.y=b.rotation.x=0}
- live(b,s);b.scale.x*=Math.min(1,gapX(i));b.scale.z*=1-.91*soft(clamp((Math.abs(a)-1.06)/.505,0,1));b.position.z=radiusAt(pad(i,k))-rad+.119*clamp((1.48-Math.abs(a))/.28,0,1)-.175*soft(clamp((Math.abs(a)-1.34)/.22,0,1));b.scale.y*=1-.17*soft(clamp((Math.abs(a)-.74)/.55,0,1));b.rotation.z=reduce?0:.015*sin(time*1.3+b.phase)+clamp(vel,-4,4)*.016
+ live(b,s);b.scale.x*=Math.min(1,gapX(i))
+ if(ocean){
+  const x=pad(i,k)
+  b.rotation.y=Math.atan((radiusAt(x-.02)-radiusAt(x+.02))*25)
+
+ }
+ b.scale.z*=1-.91*soft(clamp((Math.abs(a)-1.06)/.505,0,1));b.position.z=radiusAt(pad(i,k))-rad+(ocean?.089:.119)*clamp((1.48-Math.abs(a))/.28,0,1)-.175*soft(clamp((Math.abs(a)-1.34)/.22,0,1));b.scale.y*=1-.17*soft(clamp((Math.abs(a)-.74)/.55,0,1));b.rotation.z=reduce?0:.015*sin(time*1.3+b.phase)+clamp(vel,-4,4)*.016
  })
  }
  if(solved&&!change&&time-solved.start>=.235){
@@ -2638,7 +3852,7 @@ function loop(now){
  q.forEach((b,k)=>{
  if(!b.ch||flights.some(f=>f.b===b)||hand?.drag&&hand.bird===b)return;
  let up=k===raised
- let y=bY()+(up?.16:0)+(reduce?0:.018*sin(time*2+b.phase))
+ let y=bY()+(up?.16:0)+(reduce?0:ocean?.056+.063*sin(time*2.47+b.phase):.018*sin(time*2+b.phase))
  if(b.home){
   returnHome(b,k,bSize()+(up?.09:0),y)
   if(up)mark.position.set(bX(k),-4.94-beltOffset,2.67)
@@ -2649,7 +3863,16 @@ function loop(now){
  live(b,scaleB);b.rotation.z=up?.078*sin(time*6):feed&&k<=feed.k?-.155*sin(frac*tau):.017*sin(time*1.7+b.phase)
  if(up)mark.position.set(b.position.x,-4.94-beltOffset,2.67)
  })
- swing(dt);moveFlights();updateSkin()
+ swing(dt);moveFlights();updateContacts?.()
+ if(ocean&&!boss){
+  // Move the soft contact shadow onto the curved belly as a letter lands.
+  const carried=hand?.drag?hand.bird:flights.find(f=>!f.reverse)?.b
+  if(carried){
+   const pos=carried.position,depth=clamp((pos.z-rad*zoomY)/4,0,1)
+   catchShadow.set(pos.x+.075+.12*depth,pos.y-.06-.21*depth,4.65-2.75*depth,.42-.145*depth)
+  }else catchShadow.w=0
+ }
+ updateSkin()
  renderer.render(scene,cam)
 }
 const lessonKey='coco.tutorial.1'
@@ -2682,7 +3905,7 @@ function celebrate(){
  panel.classList.add('won')
  showPanel(boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
  '拼对 '+cleared+' 个词　·　拼词 +'+cleared+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins,
- boss?'重新挑战':'进入第 '+(level+1)+' 关')
+ boss?(ocean?'重新挑战':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
  if(reduce)return
  for(let i=0;i<54;i++){
   const coin=i%3===0,el=document.createElement('i')
@@ -2725,8 +3948,11 @@ function shakeCheck(h,e){
  h.run=(reversal?0:h.run||0)+dist;h.dx=dx/dist;h.dy=dy/dist
 }
 const introScreen=$('intro'),startGame=$('startGame')
-if(!paused){
- history.replaceState(null,'')
+if(ocean){
+ introScreen.hidden=true;paused=false
+ history.replaceState({skyMedals:history.state?.skyMedals,seaMedals:medals},'')
+}else if(!paused){
+ history.replaceState({skyMedals:medals},'')
  introScreen.hidden=true
 }else{
  startGame.textContent='开始游戏'
