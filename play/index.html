@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>云端旅行 · 充气滚轮</title>
+<title>Coco拼写大冒险</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#abd8ed;color:#2a5160;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}canvas{display:block;position:fixed;inset:0;touch-action:none;width:100%;height:100%}
 #guide{position:fixed;bottom:max(2.2%,env(safe-area-inset-bottom));left:0;width:100%;pointer-events:none;text-align:center;font-size:clamp(12px,1.7vh,17px);font-weight:600;letter-spacing:.06em;text-shadow:0 1px 4px white;transition:opacity .5s}#guide span{padding:0 .8em;opacity:.5}#oops{position:absolute;left:15%;top:45%;right:15%;text-align:center}
@@ -140,8 +140,31 @@
  #shop{flex-direction:column;gap:.24em}
  #modes{left:max(82px,calc(50% - 6 * var(--unit) - 90px));top:calc(50% - 5.35 * var(--unit))}
 }
+#intro{position:fixed;inset:0;overflow:hidden;background:#0975a9;z-index:9999}
+#intro:not([hidden])~*{visibility:hidden!important}
+#intro picture,#intro img,#intro:before{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#intro:before{content:"";background:center/cover url("./wide.jpg");filter:blur(24px) brightness(.76);transform:scale(1.15)}
+@media(orientation:portrait){#intro:before{background-image:url("./tall.jpg")}}
+#startGame{position:absolute;left:50%;bottom:max(6%,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);border:3px solid #fff5c8;border-radius:99px;background:linear-gradient(#fff196,#ffc437 75%);color:#123f55;font:900 clamp(18px,3.2vh,30px)/1.2 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.06em;padding:.54em 1.42em;box-shadow:0 4px #da7e16,0 0 0 4px #124660,0 6px 0 4px #103f57,0 12px 20px #00294270;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#startGame:enabled:hover{filter:brightness(1.07)}
+#startGame:active{transform:translate(-50%,4px)}
+#startGame:focus-visible{outline:4px solid white;outline-offset:9px}
+#lesson,#panel.won{width:min(91vw,400px);padding:clamp(12px,3vh,26px);border:4px solid #fff;border-radius:32px;background:linear-gradient(#c9f5ff,#fff9e9 53%);text-align:center;color:#16455a;box-shadow:0 9px 0 #207087,0 20px 50px #09364e60;text-shadow:none}
+#lesson::backdrop{background:#06334c80}
+#panel.won{margin:auto;inset:0;height:max-content;max-height:94dvh;place-content:start center;gap:8px;box-shadow:0 9px 0 #207087,0 0 0 110vmax #10374b99}
+#panel:not(.won)>img{display:none}
+#lesson img,#panel.won img{height:min(23vh,185px);width:auto}
+#lesson h2,#panel.won h1{font-size:clamp(20px,3vh,26px);margin:0}
+#lesson p{line-height:1.65;min-height:4.95em;text-align:left;font-weight:600;margin:12px 0}
+#lesson button,#panel.won button:first-of-type{font:bold 17px sans-serif;border:0;padding:12px 17px;color:#163d51;border-radius:30px;background:#ffce50;box-shadow:0 4px #e99729;cursor:pointer;margin:0 0 6px}
+#lesson #skipTip{font-size:14px;background:transparent;box-shadow:none}
+#panel.won p{font-size:clamp(13px,3.65vw,16px)}
+.goldDrop,.paperDrop{pointer-events:none;position:fixed;top:42%;left:50%;z-index:90;width:11px;height:6px;border-radius:2px}
+.goldDrop{width:25px;height:25px;border-radius:50%;border:3px solid #fff18f;background:#ffc331;box-shadow:inset 1px 2px #ea902b,0 3px #e7871d}
+.goldDrop:after{content:'★';display:block;color:#fff7b5;text-align:center;font:15px/19px sans-serif}
+@media(max-height:510px){#panel.won img,#lesson img{height:15vh}#panel.won{gap:5px;padding:8px}#panel.won button{padding:6px 14px}#lesson p{min-height:0}}
 </style>
-<body><!--
+<body><section id="intro"><picture><source media="(orientation:portrait)" srcset="./tall.jpg"><img src="./wide.jpg" fetchpriority="high" alt="Coco拼写大冒险"></picture><button id="startGame" disabled>加载中…</button></section><!--
 ECDICT • https://github.com/skywind3000/ECDICT
 MIT License
 
@@ -214,7 +237,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --><canvas id="sky"></canvas><canvas id="stage" aria-label="云端旅行。上下滑动转动气球。点选或拖动传送带上的鸟到空格。双击格内的鸟取回。取回的鸟排在最右，满带时最左一只离开。"></canvas>
 <div id="patchRail"></div><div id="modes"><button id="which" aria-pressed="true" title="选择关卡"></button><button type="button" id="music" aria-pressed="true" aria-label="关闭背景音乐" title="关闭背景音乐"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5l13-3v15a4 3.2 0 1 1-2-2.8V7L10 9v10a4 3.2 0 1 1-2-2.8z"/><path class="slash" d="M3 3L21 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
-<div id="choose" hidden><section><button id="return">返回</button><h2>云端旅行</h2><div id="list"></div><p>拼够目标词数即可过关。前三关看中文拼词。第四关起保留首字母，双击补丁花 1 金币看中文。最后一关共 7 盘，按主题横竖拼词。普通关积压越多，打气越慢。满带无可用字母时可在商店免费补缺。换关会重新开局。</p><p class="credits">配乐《<a href="https://peritune.com/blog/2024/07/15/lollipop_lane/" target="_blank" rel="noopener noreferrer">Lollipop Lane</a>》 · PeriTune<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> · 使用原作循环版，朗读时降低音量。</p></section></div>
+<div id="choose" hidden><section><button id="return">返回</button><h2>云端旅行</h2><div id="list"></div><p>拼够目标词数即可过关。前三关看中文拼词。第四关起保留首字母，双击补丁花 1 金币看中文。最后一关共 7 盘，按主题横竖拼词。普通关积压越多，打气越慢。满带无可用字母时可在商店免费补缺。连续过关保留金币和扩槽，手动换关、重玩或刷新后重置。</p><p class="credits">配乐《<a href="https://peritune.com/blog/2024/07/15/lollipop_lane/" target="_blank" rel="noopener noreferrer">Lollipop Lane</a>》 · PeriTune<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> · 使用原作循环版，朗读时降低音量。</p></section></div>
 <div id="dock">
  <button type="button" id="meaning" hidden title="再听一遍" aria-live="polite">
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
@@ -229,7 +252,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div id="store" hidden>
 <section>
  <button id="leave" aria-label="关闭商店">返回</button>
- <h2>金币商店</h2><div class="balance">余额 <b id="cash"></b> 金币</div>
+ <h2>金币商店</h2><div class="balance">本局余额 <b id="cash"></b> 金币</div>
  <button class="item" id="expand"><span>增加一个槽位<small id="sizeNote"></small></span><b id="cost"></b></button>
  <button class="item" id="reveal"><span>随机提示<small id="hintNote"></small></span><b>3 金币</b></button>
  <button id="rescue" hidden>免费补缺 · 换掉最左一只</button><div class="item"><span>指定换字<small id="swapNote"></small></span><b>2 金币</b></div>
@@ -243,7 +266,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  <div id="clock"></div>
 </div>
 <button id="pause" type="button" title="暂停" aria-label="暂停"></button>
-<div id="panel" hidden><h1></h1><p></p><button type="button"></button><button type="button" id="listen" hidden></button><button id="more">选择关卡</button></div>
+<dialog id="lesson" aria-labelledby="lessonTitle"><img src="./coco.png" alt="Coco"><h2 id="lessonTitle"></h2><p id="lessonText"></p><button id="skipTip">跳过教学</button><button id="nextTip"></button></dialog>
+<div id="panel" hidden><img src="./coco.png" alt="Coco"><h1></h1><p></p><button type="button"></button><button type="button" id="listen" hidden></button><button id="more">选择关卡</button></div>
 
 <div id="guide" role="status">上下拨动<span>·</span>选小鸟，点空格<span>·</span>双击取回</div>
 <div id="oops" hidden>请用支持 WebGL 的浏览器打开这份 3D 预览。</div>
@@ -346,7 +370,9 @@ function species(ch){
  function tuft(x,y,col){oval(x,y,.034,.083,col,.56,.01,.027);oval(x+.046,y,.031,.064,col,-.17,.012,.027)}
  switch(ch){
  case 'O':
- ring('#b66a43',0,0,.29,.302,.112);oval(0,.297,.222,.13,'#bd7043',0,.014,.121);for(let k of [-1,1]){oval(k*.081,.299,.098,.084,'#ffe5bd',0,.102,.047);wing(.325*k,-.03,'#8d4936',-.29*k);toes(.172*k,-.346);oval(k*.17,.38,.052,.067,'#aa5b40',-.42*k,.017,.04)}
+ ring('#ed7097',0,0,.29,.302,.112);oval(0,.297,.222,.13,'#ff94b5',0,.014,.121);for(let k of [-1,1]){oval(k*.081,.299,.098,.084,'#ffe5bd',0,.102,.047);wing(.325*k,-.03,'#c73970',-.29*k);toes(.172*k,-.346);oval(k*.17,.38,.052,.067,'#ed528a',-.42*k,.017,.04)}
+ for(const k of [-1,1])dot(-.15+k*.046,.412,.135,.062,.04,.031,'#e72f62',k*.5,crest)
+ dot(-.15,.412,.17,.026,.028,.019,'#ffd873',0,crest)
  face(0,.31,.154,.082); break
  case 'S':
  stroke(cream,.116,[.194,.249],[.06,.315],[-.162,.29],[-.266,.159],[-.204,.048],[.2,-.068],[.265,-.193],[.155,-.292],[-.05,-.313],[-.238,-.24])
@@ -458,11 +484,22 @@ const headData=centers.map((c,i)=>{
   dot(c.x-(front?0:.009*dir),c.y-.013,c.z-.094,radius,.113,.093,paint,0,crown)
   if(!front)dot(c.x-dir*.033,c.y-.057,c.z-.007,.031,.017,.009,'#ffe5ab',-.13*dir,crown)
  }
+ const skull=i===0&&caps.children.length?caps:crown
+ const style=ch.charCodeAt(0)%4
  for(const e of selected){
-  const {x,y,z}=e.position,a=e.scale.x*1.21
-  dot(x,y,z,a,a*1.1,.017,'#241f2a',0,look)
-  dot(x-.007,y+.009,z+.015,.0078,.008,.005,'#fffce2',0,look)
+  const {x,y,z}=e.position,a=e.scale.x*(front?1.24:1.43),side=front?Math.sign(x-c.x):dir
+  dot(x,y,z,a*1.39,a*1.5,.019,'#fff6da',0,look)
+  dot(x,y,z+.013,a,a*1.14,.018,['#522c35','#22465a','#583922','#302842'][style],0,look)
+  dot(x,y+.004,z+.022,a*.75,a*.92,.014,'#231c2c',0,look)
+  dot(x-.009,y+.015,z+.036,.010,.011,.006,'#fffef4',0,look)
+  dot(x+.012,y-.009,z+.035,.005,.005,.004,'#ffdf98',0,look)
+  dot(x+side*.008,y+.061,z+.003,.032,.009,.009,'#6b3b34',side*(style-1.5)*.18,skull)
+  dot(x+(front?side*.019:-side*.035),y-.05,z+.006,.027,.014,.009,'#ff967e',side*.16,skull)
  }
+ if(!front){
+  for(let j=0;j<2;j++)dot(c.x-dir*(.048+j*.038),c.y+.083-j*.017,c.z-.059,.026,.062-j*.009,.022,paint||'#ffe5a7',dir*(.65+j*.35),skull)
+ }
+ dot(hinge.x+(front?0:dir*.043),hinge.y+.012,hinge.z+.036,.017,.008,.008,'#ffe29b',0,upper)
  function local(g,p){return bake(g).translate(-p.x,-p.y,-p.z)}
  return {point,hinge,dir,front,look:local(look,c),upper:local(upper,hinge),lower:local(lower,hinge),cap:i===0&&caps.children.length?local(caps,c):crown.children.length?local(crown,c):null,
  crest:i===0&&crest.children.length?local(crest,c):null}
@@ -510,7 +547,7 @@ function bird(root,ch){
   const upper=mesh(neck,d.upper,bMat),jaw=mesh(neck,d.lower,bMat)
   upper.position.subVectors(d.hinge,d.point);jaw.position.copy(upper.position)
   const plume=d.crest?mesh(neck,d.crest,bMat):null
-  if(ch==='O'&&root===scene)for(let k of [-1,1])mesh(neck,specsRing,specsMat,k*.086,-.004,.026)
+  if(ch==='O')for(let k of [-1,1])mesh(neck,specsRing,specsMat,k*.086,-.004,.026)
   return {...d,neck,eyes,upper,jaw,plume}
  })
  b.blink=0;b.nextLook=0;b.gaze=0;b.motionAt=-1
@@ -622,7 +659,7 @@ const center=.86,mod=(v,n)=>(v%n+n)%n
 let num=rows.length,slots=num,pitch=tau/slots,rad=num/tau
 const drum=group(scene,0,center),rowNodes=[],things=rows.map(r=>r.map(()=>null))
 let scroll=0,goal=0,vel=0,hand=null,time=0,highlight=null,lastTap=null,solved=null
-let change=null,attention=null,paused=false,ended=null,cleared=0,remaining=pumpDelay(1),lastScoreAt=-10
+let change=null,attention=null,paused=!history.state?.cocoContinue,ended=null,cleared=0,remaining=pumpDelay(1),lastScoreAt=-10
 const rowY=i=>i+(!change||i<change.i?0:(change.gap-1)*(i===change.i?.5:1))
 const front=i=>Math.atan2(sin((rowY(i)-scroll)*pitch),cos((rowY(i)-scroll)*pitch))
 const canTurn=()=>!boss&&!paused&&!ended&&!roundOver&&!hand&&num>1
@@ -630,22 +667,9 @@ const changingSlot=i=>change?.i===i&&(!change.adding||change.gap<.42)
 const locked=()=>!!(paused||ended||flights.length||solved||change)
 
 const meanings={...window.extraWords,...course}
-const storageKey='sky-spelling.belt.v2',prices=[5,10,15,20,25,30,35],base=5
-let coins=0,capacity=base,lastWord='',storageOK=true
-try{
- let data=JSON.parse(localStorage.getItem(storageKey))
- if(!data){
-  const old=JSON.parse(localStorage.getItem('sky-spelling.belt.v1'))
-  if(old&&Number.isInteger(old.capacity)&&old.capacity>=8&&old.capacity<=12)data={coins:old.coins,capacity:base+old.capacity-8}
- }
- if(Number.isSafeInteger(data?.coins)&&data.coins>=0&&Number.isInteger(data.capacity)&&data.capacity>=base&&data.capacity<=base+prices.length){
-   coins=data.coins;capacity=data.capacity
- }
-}catch{storageOK=false}
-function save(){
- try{localStorage.setItem(storageKey,JSON.stringify({coins,capacity}))}
- catch{storageOK=false}
-}
+const prices=[5,10,15,20,25,30,35],base=5
+const run=history.state?.cocoContinue?history.state.run:null
+let coins=run?.coins??0,capacity=run?.capacity??base,lastWord=''
 const store=$('store')
 let trade=null
 function refreshShop(){
@@ -703,20 +727,20 @@ function swap(ch){
  if(store.hidden||trade===null||coins<2||!q[trade].ch||ch===q[trade].ch)return
  const j=trade
  coins-=2;endGrip(q[j]);scene.remove(q[j]);entry(ch,j).born=time;pick=j;mark.visible=true
- save();refreshShop();leaveStore();status('已换成 '+ch+'，点空格放入')
+ refreshShop();leaveStore();status('已换成 '+ch+'，点空格放入')
 }
 $('expand').onclick=()=>{
  const price=prices[capacity-base]
  if(store.hidden||!price||coins<price)return
  capacity++;coins-=price;q.push(vacancy());pick=null;mark.visible=false;arrange()
- save();refreshShop();leaveStore();status('已解锁第 '+capacity+' 个槽位'+(storageOK?'':'，仅本局有效'))
+ refreshShop();leaveStore();status('已解锁第 '+capacity+' 个槽位')
 }
 $('reveal').onclick=()=>{
  if(store.hidden||level<3||coins<3)return
  const opts=hintOptions()
  if(!opts.length)return
  const t=opts[Math.floor(Math.random()*opts.length)]
- coins-=3;pick=null;mark.visible=false;save();refreshShop();leaveStore();status('提示填入了 '+t.answer)
+ coins-=3;pick=null;mark.visible=false;refreshShop();leaveStore();status('提示填入了 '+t.answer)
  if(boss){writeCell(t,t.answer);t.b.born=time;scoreGrid(t)}
  else{
   scroll=goal=t.i;vel=0
@@ -786,6 +810,7 @@ function syncMusic(){
 }
 musicLabel()
 function beginMusic(e){
+ if(!introScreen.hidden||$('lesson').open)return
  if(e.target.closest?.('#music')||!e.isTrusted||!musicOn||bgmAudio&&!bgmAudio.paused)return
  musicStarted=true
  if(!ac||ac.state!=='running')unlock()
@@ -863,7 +888,7 @@ function reward(word){
  lastWord=word
  $('task').hidden=true;$('meaning').hidden=false
  $('en').textContent=word;$('zh').textContent=meanings[word]
- speak(word);coins++;save();refreshShop()
+ speak(word);coins++;refreshShop()
  status('拼对了，获得 1 枚金币')
 }
 $('meaning').onclick=()=>speak(lastWord)
@@ -879,9 +904,9 @@ const guideText=boss?'金格横竖共用 · 点补丁定位 · 双击揭开':'�
 guide.textContent=guideText
 $('task').textContent=guided?'点中文听读音':boss?'金格横竖共用':'双击补丁看中文'
 $('which').textContent=label(level)+'　'+stageName+' ▾'
-function go(n){
+function go(n,carry=false){
  const h='#stage-'+n
- if(location.hash!==h)history.replaceState(null,'',h)
+ history.replaceState({cocoContinue:true,run:carry?{coins,capacity}:null},'',h)
  location.reload()
 }
 function openMenu(){
@@ -965,7 +990,7 @@ function patchTap(word,line=null){
  }
  lastPatch=null
  if(coins<cluePrice){status('揭开补丁需要 1 枚金币');return}
- coins-=cluePrice;revealed.add(word);save();refreshShop()
+ coins-=cluePrice;revealed.add(word);refreshShop()
  if(boss)renderPatches()
  else surface()
  status('已揭开「'+meanings[word]+'」 · 该词不再收费')
@@ -1645,7 +1670,7 @@ stage.onpointermove=e=>{
    h.drag=true;h.startTime=time;h.startSize=bSize();beginGrip(h,h.bird)
    mark.visible=false;pick=null;lastTap=null;stage.style.cursor='grabbing'
   }
-  if(h.drag){h.cx=e.clientX;h.cy=e.clientY;swing(0)}
+  if(h.drag){shakeCheck(h,e);h.cx=e.clientX;h.cy=e.clientY;swing(0)}
   return
  }
  const dx=Math.abs(e.clientX-h.x),dy=Math.abs(e.clientY-h.y)
@@ -1680,7 +1705,7 @@ stage.addEventListener('wheel',e=>{e.preventDefault();if(!canTurn()||!onDrum(e)|
  goal+=turn
  if(num>=slots||(goal>=0&&goal<num))vel=clamp(vel+turn*13,-24,24)
  clearTimeout(stage.s);stage.s=setTimeout(()=>goal=Math.round(goal),65)},{passive:false})
-onkeydown=e=>{if(hand?.belt){if(e.key==='Escape')releaseBird();return}if(!store.hidden){if(e.key==='Escape')leaveStore();return}if(!$('choose').hidden){if(e.key==='Escape')closeMenu();return}if(e.code==='Space'&&e.target===document.body){e.preventDefault();pausePlay();return}if(!hand&&!paused&&!ended&&e.key==='Escape'){pick=null;mark.visible=false}
+onkeydown=e=>{if(!introScreen.hidden||$('lesson').open)return;if(hand?.belt){if(e.key==='Escape')releaseBird();return}if(!store.hidden){if(e.key==='Escape')leaveStore();return}if(!$('choose').hidden){if(e.key==='Escape')closeMenu();return}if(e.code==='Space'&&e.target===document.body){e.preventDefault();pausePlay();return}if(!hand&&!paused&&!ended&&e.key==='Escape'){pick=null;mark.visible=false}
  if(canTurn()){if(e.key==='ArrowUp'||e.key==='ArrowDown'){clearTimeout(stage.s);e.preventDefault()}if(e.key==='ArrowUp')goal--;if(e.key==='ArrowDown')goal++}}
 // A crow on a little cloud. It grips the piston at the two ends of its crossbar.
 const crowRig=group(scene,4.04,4.48,3.9)
@@ -2107,12 +2132,13 @@ function pausePlay(){
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
 $('pause').onclick=pausePlay
-resume.onclick=()=>{if(!ended)pausePlay();else go(ended.win?level%7+1:level)}
+resume.onclick=()=>{if(!ended)pausePlay();else go(ended.win?level%7+1:level,ended.win&&!boss)}
 document.addEventListener('visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
 const falling=[]
 function result(win){
  $('patchRail').hidden=true;ended={win,start:time};syncMusic()
  if(win){
+  ended.bonus=boss?10:5;coins+=ended.bonus;refreshShop()
   medals|=1<<(level-1)
   try{localStorage.setItem(completedKey,medals)}catch{}
   $('list').children[level-1].querySelector('span').textContent=stageName+' ✓'
@@ -2140,9 +2166,11 @@ function burstFrame(){
  const t=time-ended.start
  animateCrow()
  falling.forEach(({b,v,speed,twist})=>{b.position.copy(v).addScaledVector(speed,t);b.position.y-=8*t*t;b.rotation.z=t*twist})
- if(t>(reduce?.3:1.2)){
+ if(!ended.shown&&t>(reduce?.3:1.2)){
+  ended.shown=true
   if(lastWord){$('listen').hidden=false;$('listen').textContent='再听一次　'+lastWord+' · '+meanings[lastWord]}
-  showPanel(ended.win?(boss?'乌鸦认输了！':label(level)+' 过关！'):'气球撑爆了！','这次拼对了 '+cleared+' 个词，获得 '+cleared+' 枚金币',ended.win?(boss?'重新挑战':'进入第 '+(level+1)+' 关'):'重试本关');paused=true
+  if(ended.win)celebrate()
+  else showPanel('气球撑爆了！','这次拼对了 '+cleared+' 个词。重试将重置金币和槽位。','重试本关')
  }
 }
 
@@ -2151,7 +2179,25 @@ function jointAt(b,o,p){
  o.position.copy(p)
  if(b.grip)o.position.add(sampleGrip(b.grip,p.x,p.y,b.grip.tmp))
 }
+const starShape=new T.Shape()
+for(let j=0;j<10;j++){
+ const angle=j*PI/5+PI/2,r=j%2?.026:.06
+ starShape[j?'lineTo':'moveTo'](r*cos(angle),r*sin(angle))
+}
+const starGeo=new T.ShapeGeometry(starShape),starMat=new T.MeshBasicMaterial({color:0xffd42b,side:T.DoubleSide})
 function live(b,z){
+ if(b.dizzy>time&&!reduce){
+  if(!b.stars){
+   b.stars=group(b.rig)
+   for(let i=0;i<3;i++)mesh(b.stars,starGeo,starMat)
+  }
+  b.stars.visible=true
+  b.stars.children.forEach((o,j)=>{
+   const t=time*8+j*tau/3
+   o.position.set(.25*cos(t),.49+.055*sin(t),.22+.12*sin(t))
+   o.rotation.z=t;o.scale.setScalar(Math.min(1,(b.dizzy-time)*4))
+  })
+ }else if(b.stars)b.stars.visible=false
  if(reduce){b.scale.setScalar(z);return}
  if(b.motionAt<0){
   b.nextLook=time+.4+ready()*2.9;b.blink=time+ready()*4;b.idleAt=time+.6+ready()*6
@@ -2190,18 +2236,19 @@ function live(b,z){
  b.rig.position.set(0,bounce-.054*landing,0)
  b.rig.rotation.z=.052*shake-.036*nod+(drag?.032*speed*sin(time*17):0)
  const blink=clamp((time-b.blink)/.155,0,1)
+ const dizzy=clamp(((b.dizzy||0)-time)*2,0,1)
  const closeEye=drag||panic?0:Math.max(sin(PI*blink)**2,age<.13?sin(PI*age/.13):0,shrug*.63)
  for(const head of b.heads){
   const {neck,point,eyes,jaw,upper,dir,front,plume}=head
   jointAt(b,neck,point)
   neck.position.y+=.008*breath-.032*shrug+.024*held+.018*takeoff-.035*landing
-  neck.rotation.z=.265*nod+.073*shake+dir*.09*takeoff+clamp(-.031*spin,-.28,.28)+.046*landing
+  neck.rotation.z=dizzy*.24*sin(time*15)+.265*nod+.073*shake+dir*.09*takeoff+clamp(-.031*spin,-.28,.28)+.046*landing
   neck.rotation.y=.135*b.gaze
   neck.rotation.x=selected?-.12:shrug*.16
-  eyes.position.x=.012*b.gaze
-  eyes.position.y=selected?.011:drag?.009:.003*breath
+  eyes.position.x=.012*b.gaze+dizzy*.018*cos(time*21)
+  eyes.position.y=dizzy?dizzy*.018*sin(time*21):selected?.011:drag?.009:.003*breath
   eyes.scale.set(1+.17*held+.18*panic,Math.max(.10,1+.41*held+.25*panic+.09*selected-closeEye*.93),1)
-  const gape=.25*beat+held*(.44+.31*speed)+.34*takeoff+(panic?.48+.22*sin(time*13+b.phase):0)
+  const gape=.64*dizzy+.25*beat+held*(.44+.31*speed)+.34*takeoff+(panic?.48+.22*sin(time*13+b.phase):0)
   jaw.rotation.z=front?0:-dir*gape*.67
   upper.rotation.z=front?0:dir*gape*.25
   jaw.position.y=head.hinge.y-point.y-gape*(front?.033:.016)
@@ -2282,6 +2329,89 @@ function loop(now){
  })
  swing(dt);moveFlights();updateSkin()
  renderer.render(scene,cam)
+}
+const lessonKey='coco.tutorial.1'
+function startAdventure(){
+ paused=false;then=0;musicStarted=true;unlock();syncMusic()
+}
+function welcome(){
+ try{if(localStorage.getItem(lessonKey))return startAdventure()}catch{}
+ const pages=[
+ ['你好，我是 Coco！','看中文猜单词，把下方的小鸟拖进空格。也可以先点小鸟，再点空格。'],
+ ['放错了？双击取回','小鸟会回到传送带最右边。满了就挤走最左边那只。上下滑动气球可以换行。'],
+ ['别让乌鸦撑爆气球！','乌鸦打气会增加一行。拼对就消行、赚金币。去商店扩槽或换字，重玩时清零。']]
+ let n=0
+ const display=()=>{
+  $('lessonTitle').textContent=pages[n][0];$('lessonText').textContent=pages[n][1]
+  $('nextTip').textContent=n===2?'出发！':'下一步  '+(n+1)+'/3'
+ }
+ const finish=()=>{
+  try{localStorage.setItem(lessonKey,'1')}catch{}
+  $('lesson').close();startAdventure()
+ }
+ $('skipTip').onclick=finish
+ $('lesson').oncancel=e=>{e.preventDefault();finish()}
+ $('nextTip').onclick=()=>++n===pages.length?finish():display()
+ display();$('lesson').showModal()
+}
+function celebrate(){
+ const bonus=ended.bonus
+ panel.classList.add('won')
+ showPanel(boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
+ '拼对 '+cleared+' 个词　·　拼词 +'+cleared+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins,
+ boss?'重新挑战':'进入第 '+(level+1)+' 关')
+ if(reduce)return
+ for(let i=0;i<54;i++){
+  const coin=i%3===0,el=document.createElement('i')
+  el.className=coin?'goldDrop':'paperDrop'
+  if(!coin)el.style.background=['#fb6796','#ffcd44','#44dbcd','#fff6da'][i%4]
+  document.body.append(el)
+  const dx=(Math.random()-.5)*115,turn=360+Math.random()*600
+  const frames=Array.from({length:25},(_,j)=>{
+   const t=j/24
+   return {opacity:j===0||j===24?0:1,transform:'translate('+dx*t+'vw,'+(185*t*t-120*t)+'vh) rotate('+turn*t+'deg) rotateY('+t*980+'deg)'}
+  })
+  el.animate(frames,{duration:1350+Math.random()*700,delay:Math.random()*400,fill:'backwards'}).onfinish=()=>el.remove()
+ }
+}
+function chirp(b){
+ if(!ac||ac.state!=='running'||!musicOn)return
+ const index=(b.ch.charCodeAt(0)+b.squeaks)%4
+ const pattern=[[1,1.7,.87],[1.34,.92,1.55,.78],[.95,1.25,1.68,1.22],[1.6,1.18,.92,.64]][index]
+ const pitch=610+(b.ch.charCodeAt(0)%8)*55
+ for(let k=0;k<(index%2?2:1);k++){
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*.124,d=index%2?.11:.19
+  pattern.forEach((f,j)=>o.frequency.exponentialRampToValueAtTime(pitch*f*(1-.12*k),t+d*j/(pattern.length-1)))
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.058,t+.012)
+  g.gain.exponentialRampToValueAtTime(.0001,t+d)
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.01)
+ }
+}
+function shakeCheck(h,e){
+ const now=e.timeStamp
+ const sample={x:e.clientX,y:e.clientY,t:now}
+ if(!h.track){h.track=sample;return}
+ const dx=(sample.x-h.track.x)/scale,dy=(sample.y-h.track.y)/scale,dist=Math.hypot(dx,dy)
+ if(dist<.34)return
+ const dt=now-h.track.t;h.track=sample
+ if(dt>135||dist*1000<dt*9){h.run=0;return}
+ const reversal=h.run>.62&&dx*h.dx+dy*h.dy<-.42*dist
+ if(reversal&&now-(h.lastCry??-1000)>650){
+  const b=h.bird;h.lastCry=now;b.squeaks=(b.squeaks||0)+1;b.dizzy=time+1.45;chirp(b)
+ }
+ h.run=(reversal?0:h.run||0)+dist;h.dx=dx/dist;h.dy=dy/dist
+}
+const introScreen=$('intro'),startGame=$('startGame')
+if(!paused){
+ history.replaceState(null,'')
+ introScreen.hidden=true
+}else{
+ startGame.textContent='开始游戏'
+ startGame.disabled=false
+ startGame.onclick=()=>{
+  introScreen.hidden=true
+  welcome()
+ }
 }
 requestAnimationFrame(loop)
 </script></body></html>
