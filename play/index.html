@@ -170,6 +170,34 @@ body.storm :is(#meaning,#task,#wallet){background:#fff9e8eb;border-radius:.7em;p
 body.storm #guide{color:#fff8d7;text-shadow:0 1px 3px #12243b,0 0 6px #182a51;font-weight:800}
 body.storm #meter #bar i:not(.on){background:#bbcdda}
 @media(max-width:420px){body.storm #meter{font-size:11px;left:3%}}
+body.storm :is(#modes,#pause,#meter){translate:0 calc(-1 * var(--rise))}
+body.storm #meter,body.storm #pause{margin-top:0}
+@media(max-aspect-ratio:4/5){body.storm #modes{left:50%;top:calc(50% - 5.12 * var(--unit))}body.storm #pause{left:49%;top:calc(50% - 6.64 * var(--unit))}}
+body.storm #patchRail{display:none}
+body.storm #dock{top:calc(50% + var(--beltTop) - .14 * var(--unit));transform:translate(-50%,-100%)}
+body.storm #modes{top:calc(50% - 5.22 * var(--unit));left:50%}
+@media(max-width:650px) and (orientation:portrait){
+ body.storm #modes{top:calc(50% - 4.55 * var(--unit));left:49%;font-size:11px}
+ body.storm #modes #which{padding:.4em .6em}
+ body.storm #meter{top:calc(50% - 7 * var(--unit));font-size:10px}
+ body.storm #pause{top:calc(50% - 6.96 * var(--unit))}
+}
+@media(max-height:650px) and (orientation:landscape){
+ body.storm #modes{left:18%;top:calc(50% - 4.66 * var(--unit))}
+ body.storm #meter{left:2%;top:4%}
+ body.storm #pause{left:48%;top:5%}
+ body.storm #dock{width:96%}
+}
+@media(min-aspect-ratio:3/2){
+ body.storm #dock{width:96%;top:61%}
+ body.storm #dock #meaning{max-width:18%;font-size:.92em}
+ body.storm #meter{left:2%;top:5%}
+ body.storm #modes{left:2%;transform:none;top:max(30%,90px);font-size:clamp(10px,1.3vw,17px)}
+ body.storm #modes #which{padding:.45em .55em}
+ body.storm #pause{left:3%;top:max(41%,132px)}
+ body.storm #shop{flex-direction:column}
+ body.storm #task{max-width:14vw}
+}
 </style>
 <body><section id="intro"><picture><source media="(orientation:portrait)" srcset="./tall.jpg"><img src="./wide.jpg" fetchpriority="high" alt="Coco拼写大冒险"></picture><button id="startGame" disabled>加载中…</button></section><!--
 ECDICT • https://github.com/skywind3000/ECDICT
@@ -318,7 +346,7 @@ const v3=(x,y,z=0)=>new T.Vector3(x,y,z)
 let W,H,scale,beltOffset=0;
 function size(){
  let w=innerWidth,h=innerHeight;scale=Math.min(w/12.84,h/14.84);
- W=w/scale;H=h/scale;Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2600000/(w*h))));renderer.setSize(w,h,false);beltOffset=clamp((H-13.84)*.67,0,1.45);guide.style.bottom=Math.max(1.8,(.5-(6.12+beltOffset)/H)*100-22/h*100)+'%';
+ W=w/scale;H=h/scale;Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2600000/(w*h))));renderer.setSize(w,h,false);beltOffset=location.hash==="#stage-7"&&document.body.classList.contains("storm")?innerWidth/innerHeight>=1.5?.85:clamp((H-14.84)*.43,0,5.2):clamp((H-13.84)*.67,0,1.45);guide.style.bottom=Math.max(1.8,(.5-(6.12+beltOffset)/H)*100-22/h*100)+'%';
  document.body.style.setProperty('--beltTop',(3.035+beltOffset)*scale+'px');document.body.style.setProperty('--unit',scale+'px');document.body.style.setProperty('--extra',(.31*beltOffset*scale)+'px')
  skyPaint(w,h)
 }
@@ -731,7 +759,7 @@ function newBoard(){
   lines.push(line);issued.add(word)
   for(let k=0;k<word.length;k++){
    const col=x+k*h,row=y+k*(1-h),key=row*11+col
-   if(!cells.has(key))cells.set(key,{key,x:(col-5)*.755,y:.86+(4-row)*.735,answer:word[k],ch:word[k],lines:[],locked:false,b:null})
+   if(!cells.has(key))cells.set(key,{key,x:0,y:0,answer:word[k],ch:word[k],lines:[],locked:false,b:null})
    const cell=cells.get(key)
    cell.lines.push(line);line.cells.push(cell)
   }
@@ -991,9 +1019,9 @@ refreshShop()
 
 const controls=$('modes')
 const label=n=>n===7?'BOSS':'第 '+n+' 关'
-const guideText=boss?'金格横竖共用 · 拼对退一层云 · 双消退三层':'上下拨动 · 点选或拖入 · 双击取回'
+const guideText=boss?'金云横竖共用 · 拼对退一层云 · 双消退三层':'上下拨动 · 点选或拖入 · 双击取回'
 guide.textContent=guideText
-$('task').textContent=guided?'点中文听读音':boss?'金格横竖共用':'双击补丁看中文'
+$('task').textContent=guided?'点中文听读音':boss?'金云横竖共用':'双击补丁看中文'
 $('which').textContent=label(level)+'　'+stageName+' ▾'
 function go(n,carry=false){
  if(n>highest())return
@@ -1073,9 +1101,9 @@ function drawClue(i,j){
  }
  ctx.restore()
 }
-function patchTap(word,line=null){
+function patchTap(word){
  if(!word||paused||ended||roundOver||hand?.belt)return
- if(line){focusLine=line;focusUntil=time+2.8}
+
  if(readable(word)){
   lastPatch=null;speak(word);status('「'+meanings[word]+'」 · '+word.length+' 个字母');return
  }
@@ -1086,39 +1114,9 @@ function patchTap(word,line=null){
  lastPatch=null
  if(coins<cluePrice){status('揭开补丁需要 1 枚金币');return}
  coins-=cluePrice;revealed.add(word);refreshShop()
- if(boss)renderPatches()
- else surface()
+ surface()
  status('已揭开「'+meanings[word]+'」 · 该词不再收费')
 }
-function renderPatches(){
- const host=$('patchRail')
- host.replaceChildren()
- if(!boss)return
- for(const h of [1,0]){
-  const lines=board.lines.filter(l=>l.h===h)
-  lines.sort((a,b)=>h?b.cells[0].y-a.cells[0].y:a.cells[0].x-b.cells[0].x)
-  lines.forEach((line,i)=>{
-   const w=line.word,btn=document.createElement('button')
-   btn.className='patch'+(readable(w)||line.done?' open':'')
-   btn.style.left='calc(50% + '+(h?-4.91:4.91)+' * var(--unit))'
-   btn.style.top='calc(50% + '+(-.86+(i-(lines.length-1)/2)*1.5)+' * var(--unit))'
-   const dir=(h?'→':'↓')+(i+1)
-   btn.title=dir+(line.done||readable(w)?' '+meanings[w]:' 双击花 1 枚金币看中文')
-   btn.setAttribute('aria-label',btn.title)
-   btn.textContent=dir
-   const detail=document.createElement('span')
-   detail.textContent=readable(w)||line.done?meanings[w]:'1'
-   btn.append(detail)
-   btn.onpointerenter=()=>{if(hand?.belt)return;focusLine=line;focusUntil=time+2.8}
-   btn.onclick=()=>{
-    if(line.done){speak(w);return}
-    patchTap(w,line)
-   }
-   host.append(btn)
-  })
- }
-}
-
 function pad(i,k){return gridStart(i)+(k-(rows[i].length-1)/2)*gapX(i)}
 const makeMap=(w,h)=>{let e=document.createElement('canvas');e.width=w;e.height=h;let m=new T.CanvasTexture(e);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;return [m,e.getContext('2d')]}
 const [skin,ctx]=makeMap(1152,2304);skin.wrapT=T.RepeatWrapping
@@ -1525,7 +1523,7 @@ function moveFlights(){
   }
   b.rotation.x=reverse?0:-a*s;b.rotation.y*=1-s
   b.rotation.z=f.angle*(1-s)+(.26*dir*sin(t*tau)+.062*sin(PI*3*t))*(reduce?0:1)
-  const size=reverse?bSize():cell?.72:.94
+  const size=reverse?bSize():cell?birdSize:.94
   const amount=reduce?s:reverse?soft(t):.35*soft(t)+.65*snap
   live(b,mix(f.size,size,amount))
   if(!reduce){b.scale.y*=1+.075*sin(tau*t);b.scale.x*=1-.047*sin(tau*t)}
@@ -1635,7 +1633,7 @@ function showTarget(v){
  hover.visible=available(v)
  if(hover.visible){
   const p=v.cell?v3(v.cell.x,v.cell.y,4.6):aim(v.i,v.k)
-  hover.position.set(p.x,p.y,5);hover.scale.set(v.cell?.69:gapX(v.i)*.96,v.cell?.66:.85,1)
+  hover.position.set(p.x,p.y,5);hover.scale.set(v.cell?cloudPitch*.88:gapX(v.i)*.96,v.cell?cloudStep*.83:.85,1)
  }
 }
 // Carry the last pose into the catch. Release each end at its own natural frequency.
@@ -2080,42 +2078,86 @@ const meter=$('meter'),clock=$('clock'),panel=$('panel'),resume=panel.querySelec
 const bars=Array.from({length:LIMIT},()=>$('bar').appendChild(document.createElement('i')))
 // Intersections are a single cell shared by both entries.
 const grid=group(scene,0,0,4.28)
-function puffTile(width,height){
+// Each slot is a cluster of lit billows, with a pale crest and a blue underside.
+function cloudForm(){
  const root=new T.Group
- ball(root,0,0,0,width*.49,height*.48,.042,0xffffff)
- for(let j=0;j<8;j++){
-  const t=tau*j/8
-  ball(root,width*.317*cos(t),height*.302*sin(t),0,width*.20,height*.21,.038,0xffffff)
+ const puffs=[
+ [0,-.12,.01,.48,.275,.112],
+ [-.342,-.062,.026,.159,.207,.12],
+ [.329,-.08,.035,.176,.212,.126],
+ [-.196,.055,.03,.193,.205,.129],
+ [.201,.084,.046,.191,.201,.136],
+ [-.046,.141,.057,.24,.259,.156],
+ [-.241,-.182,.062,.19,.158,.10],
+ [.19,-.181,.067,.196,.179,.101],
+ [-.02,-.167,.087,.253,.217,.111]]
+ const orb=new T.SphereGeometry(1,22,14)
+ for(const [x,y,z,w,h,d] of puffs){
+  const o=new T.Mesh(orb);o.scale.set(w,h,d);o.position.set(x,y,z)
+  o.rgb=0xffffff;root.add(o)
  }
- return bake(root)
+ const g=bake(root),p=g.attributes.position,col=g.attributes.color
+ const low=new T.Color('#88bff7'),high=new T.Color('#fffefd'),shade=new T.Color()
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i),z=p.getZ(i)
+  shade.copy(low).lerp(high,clamp(.46+y*1.13+z*1.5,0,1))
+  col.setXYZ(i,shade.r,shade.g,shade.b)
+ }
+ return g
 }
-const tileGeo=puffTile(.68,.662)
-const edgeGeo=puffTile(.735,.717),edgeMat=material('#467699')
-const tileMat=['#b7e6fa','#ffcb42','#c1dfec','#84db8f','#f29278','#ffdda5'].map(c=>material(c))
+const tileGeo=boss?cloudForm():null
+const tileMat=['#ffffff','#ffcb40','#addbf1','#87e1ac','#ff9077'].map(c=>material(c,{vertexColors:true}))
+let cloudPitch=1,cloudStep=1,birdSize=.8
+function layoutClouds(){
+ const cells=Array.from(board.cells.values())
+ const xs=cells.map(c=>c.key%11),ys=cells.map(c=>Math.floor(c.key/11))
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
+ const rise=clamp((H-15)*.46,0,5.8)
+ const wide=innerWidth/innerHeight>=1.5
+ const floor=wide?-3.72:-3.035-beltOffset+.2+Math.max(1,52/scale),ceiling=wide?6.97:(innerWidth<=650&&innerHeight>innerWidth?3.18:3.96)+rise
+ crowRig.position.x=wide?W*.405:4.47
+ const width=wide?Math.min(W*.56,15.4):Math.min(W-.62,14.45)
+ cloudStep=(ceiling-floor)/(bottom-top+1)
+ cloudPitch=Math.min(width/(right-left+1),cloudStep*1.48)
+ cloudStep=Math.min(cloudStep,cloudPitch*1.15)
+ birdSize=Math.min(cloudPitch*.83,cloudStep*.86)
+ crowRig.position.y=4.28+rise
+ document.body.style.setProperty('--rise',rise*scale+'px')
+ for(const c of cells){
+  c.x=(c.key%11-(left+right)/2)*cloudPitch
+  c.y=(ceiling+floor)/2+((bottom+top)/2-Math.floor(c.key/11))*cloudStep
+  c.tile.position.set(c.x,c.y,0)
+  c.tile.scale.set(cloudPitch*.934,Math.min(cloudPitch*1.04,cloudStep*.98),.88)
+  if(c.b){c.b.position.set(c.x,c.y,.35);c.b.scale.setScalar(birdSize)}
+ }
+}
 function tint(c){
- const ix=c.locked?3:c.error>time?4:focusLine&&focusUntil>time&&c.lines.includes(focusLine)?5:c.ch!=='_'?2:c.lines.length>1?1:0
+ const ix=c.locked?3:c.error>time?4:c.lines.length>1?1:c.ch==='_'?0:2
  c.tile.material=tileMat[ix]
 }
 function writeCell(c,ch){
  if(c.b)grid.remove(c.b)
  c.ch=ch;c.error=0;c.b=null
  if(ch!=='_'){
-  c.b=bird(grid,ch);c.b.flesh.castShadow=false;c.b.position.set(c.x,c.y,.29);c.b.scale.setScalar(.72)
+  c.b=bird(grid,ch);c.b.flesh.castShadow=false;c.b.position.set(c.x,c.y,.35);c.b.scale.setScalar(birdSize)
  }
  tint(c)
 }
 function paintBoard(){
  grid.clear()
  for(const c of board.cells.values()){
-  mesh(grid,edgeGeo,edgeMat,c.x,c.y,.01);c.tile=mesh(grid,tileGeo,tileMat[0],c.x,c.y,.107)
+  c.tile=mesh(grid,tileGeo,tileMat[0])
   writeCell(c,c.ch)
  }
- $('task').textContent='双击补丁看中文';focusLine=null;renderPatches()
+ layoutClouds()
+ $('task').textContent='金云横竖共用'
 }
 function gridHit(x,y){
- const col=Math.round(x/.755)+5,row=Math.round((.86-y)/.735)+4
- if(col<0||col>10||row<0||row>8)return {ok:false}
- const cell=board.cells.get(row*11+col)
+ let cell,dist=Infinity
+ for(const c of board.cells.values()){
+  const dx=Math.abs(x-c.x)/cloudPitch,dy=Math.abs(y-c.y)/cloudStep
+  if(dx<=.52&&dy<=.52&&dx*dx+dy*dy<dist){cell=c;dist=dx*dx+dy*dy}
+ }
  return {cell,ok:!!cell}
 }
 function gridTap(c){
@@ -2146,7 +2188,7 @@ function scoreGrid(c){
   for(const z of l.cells){z.locked=true;z.error=0;tint(z);z.b.born=time}
  }
  if(correct.length){
-  renderPatches();pressure=Math.max(0,pressure-(correct.length>1?3:1));cleared+=correct.length
+  pressure=Math.max(0,pressure-(correct.length>1?3:1));cleared+=correct.length
   reward(correct[0])
   if(correct.length===2){
    answered.add(correct[1]);coins++;refreshShop()
@@ -2160,7 +2202,7 @@ function scoreGrid(c){
 let stormView=0
 const banks=[],bolts=[]
 function buildStorm(){
- document.body.classList.add('storm')
+ document.body.classList.add('storm');size();arrange()
  const cloudGeo=new T.SphereGeometry(1,26,18)
  drum.visible=pinGroup.visible=hose.visible=false
  crowRig.position.set(4.47,4.22,4)
@@ -2179,7 +2221,7 @@ function buildStorm(){
   pack(bank)
   const bolt=group(scene,0,0,2)
   for(let i=0;i<10;i++){
-   const xyz=j=>v3(side*(4.53+(j%2?.15:-.13)+.10*sin(j*7)),4.8-j*.78,0)
+   const xyz=j=>v3(side*(6.12+(j%2?.12:-.12)+.10*sin(j*7)),4.8-j*.78,0)
    mesh(bolt,new T.TubeGeometry(new T.LineCurve3(xyz(i),xyz(i+1)),1,.044,5),0xfff0a5)
   }
   pack(bolt);bolts.push(bolt);bolt.visible=false
@@ -2195,9 +2237,9 @@ function weather(dt){
  }
  bolts.forEach((o,i)=>{
   o.visible=!roundOver&&(pressure===LIMIT||remaining<.55)
-  o.scale.y=pressure===LIMIT?1:.27
-  o.position.y=4.8*(1-o.scale.y)
-  o.position.x=reduce?0:.07*sin(23*time+i)
+  o.scale.y=pressure===LIMIT?1+Math.max(0,H-15)*.09:.27
+  o.position.y=4.8*(1-o.scale.y)+clamp((H-15)*.46,0,5.8)
+  o.position.x=(i?1:-1)*(innerWidth/innerHeight>=1.5?Math.min(W*.29,8.3)-6.12:0)+(reduce?0:.07*sin(23*time+i))
  })
 }
 function bossFrame(dt){
@@ -2205,7 +2247,7 @@ function bossFrame(dt){
  if(roundOver&&time>=roundOver){
   if(boardNo===puzzles.length-1){result(true);return}
   ++boardNo;board=newBoard();paintBoard();roundOver=0;pick=null;mark.visible=false;lastTap=null
-  remaining=INTERVAL;status(boardThemes[boardNo]+' · 金格横竖共用')
+  remaining=INTERVAL;status(boardThemes[boardNo]+' · 金云横竖共用')
  }
  if(!roundOver&&remaining>0){
   remaining=Math.max(0,remaining-dt)
@@ -2217,7 +2259,7 @@ function bossFrame(dt){
  }
  animateCrow()
  weather(dt)
- for(const c of board.cells.values()){tint(c);if(c.b)live(c.b,.72)}
+ for(const c of board.cells.values()){tint(c);if(c.b)live(c.b,birdSize)}
  hudText($('count'),pressure)
  hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<pressure))
@@ -2225,7 +2267,7 @@ function bossFrame(dt){
  hudText(clock,roundOver?'放晴啦！':pressure===LIMIT?'雷击倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒聚云')
 }
 if(boss){
- buildStorm();grid.visible=true;rad=3.68
+ buildStorm();addEventListener("resize",layoutClouds);grid.visible=true;rad=3.68
  $('dock').style.setProperty('--rowOffset','calc(3.36 * var(--unit))')
  $('howfull').childNodes[1].textContent=' / '+LIMIT+' 乌云'
  paintBoard()
@@ -2489,7 +2531,7 @@ function welcome(){
  ['放错了？双击取回','小鸟会回到传送带最右边。满了就挤走最左边那只。上下滑动气球可以换行。'],
  ['别让乌鸦撑爆气球！','乌鸦打气会增加一行。拼对就消行、赚金币。去商店扩槽或换字，重玩时清零。']]
  let n=0
- if(boss)pages.splice(0,3,['Coco 的风暴云阵','把小鸟放进云朵，横竖拼出单词。金色云朵是两个词共用的字母。'],['击退乌云','拼对一个词退一层乌云，同时拼对两个词退三层。双击补丁能用金币看中文。'],['当心雷击！','乌云集满十层就开始最后倒计时。赶快拼对一个词，打断乌鸦的施法！'])
+ if(boss)pages.splice(0,3,['Coco 的风暴云阵','把小鸟放进云朵，横竖拼出单词。金色云朵是两个词共用的字母。'],['击退乌云','拼对一个词退一层乌云，同时拼对两个词退三层。点击云上的字母鸟可以听读音。'],['当心雷击！','乌云集满十层就开始最后倒计时。赶快拼对一个词，打断乌鸦的施法！'])
  const display=()=>{
   $('lessonTitle').textContent=pages[n][0];$('lessonText').textContent=pages[n][1]
   $('nextTip').textContent=n===2?'出发！':'下一步  '+(n+1)+'/3'
