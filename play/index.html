@@ -286,8 +286,26 @@ body.wideFlight #guide{bottom:1%!important}
  #atlas.reveal #seaMist i,#atlas.reveal #seaMist:before,#atlas.reveal #world2 span{transition:none;animation:none}
 }
 
+
+#metricsSettings {
+ position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
+ font-size:13px;line-height:1.5;color:white;border-radius:16px;background:#093753bf;z-index:1;
+}
+#metricsSettings summary {padding:8px 12px;text-align:right;cursor:pointer}
+#metricsSettings[open] {width:min(255px,88vw);max-height:85dvh;overflow:auto;background:#093753f5}
+#metricsSettings label {display:flex;align-items:center;gap:6px;padding:6px 12px;cursor:pointer;font-weight:bold}
+#metricsEnabled {width:18px;height:18px;accent-color:#24a584}
+#metricsHint {margin:0;padding:4px 14px 14px}
+#metricsExport {margin:0 14px 14px;padding:8px 12px;border:0;border-radius:12px;color:#143854;background:#ffe49b;font:inherit;cursor:pointer}
+#metricsExport:disabled {color:#c7d9e0;background:#244f67;cursor:default}
 </style>
-<body><section id="intro"><picture><source media="(orientation:portrait)" srcset="./tall.jpg"><img src="./wide.jpg" fetchpriority="high" alt="Coco拼写大冒险"></picture><button id="startGame" disabled>加载中…</button></section>
+<body><section id="intro"><picture><source media="(orientation:portrait)" srcset="./tall.jpg"><img src="./wide.jpg" fetchpriority="high" alt="Coco拼写大冒险"></picture><details id="metricsSettings" hidden>
+ <summary>游玩统计 · <span id="metricsState">关</span></summary>
+ <label><input id="metricsEnabled" type="checkbox" aria-describedby="metricsHint">允许匿名统计</label>
+ <p id="metricsHint">记录随机编号、关卡、活跃时长、结果和单词对错次数，忽略误拼内容。仅在本机保留近 30 天内最多 200 局。关闭后清除本机统计和编号。</p>
+ <button id="metricsExport" type="button" disabled>导出 JSON</button>
+</details>
+<button id="startGame" disabled>加载中…</button></section>
 <dialog id="atlas" aria-labelledby="atlasTitle">
  <div id="atlasArt">
   <picture><source media="(orientation:portrait)" srcset="./atlas-tall.webp"><img id="archipelago" src="./atlas.webp" alt="" fetchpriority="low"></picture>
@@ -1551,7 +1569,7 @@ function hintOptions(){
  return []
 }
 function leaveStore(){
- store.hidden=true;paused=false;syncMusic();then=0;trade=null;$('buy').blur()
+ store.hidden=true;paused=false;playMetrics.sync();syncMusic();then=0;trade=null;$('buy').blur()
 }
 function stranded(){
  const need=demand()
@@ -1590,7 +1608,7 @@ $('reveal').onclick=()=>{
 $('leave').onclick=leaveStore
 $('buy').onclick=()=>{
  if(locked()||hand||feed||roundOver){if(!paused&&!ended)status('等小鸟站稳后再打开商店');return}
- paused=true;syncMusic();then=0;vel=0;goal=Math.round(scroll);trade=pick;lastTap=null
+ paused=true;syncMusic();then=0;playMetrics.sync();vel=0;goal=Math.round(scroll);trade=pick;lastTap=null
  store.hidden=false;$('receipt').textContent=ocean?'商店打开时，章鱼暂停行动。':boss?'商店打开时，风暴暂停。':'商店打开时，乌鸦暂停打气。';refreshShop()
 }
 
@@ -1877,9 +1895,11 @@ function accepts(i,word){
 function checkRow(i){
  const word=rows[i].join('')
  if(accepts(i,word)){
+  playMetrics.answer(rows[i],word,true)
   solved={i,start:time};reward(word);surface()
   if(cleared+1>=objective){roundOver=true;releaseBird()}
  }else if(!word.includes('_')){
+  playMetrics.answer(rows[i],readable(words[i])?words[i]:null,false)
   status(!ocean&&level<3?'正确拼法　'+words[i]+'　·　双击取回改拼':answered.has(word)?'这个词已经拼过，换一个试试':'还没拼对，双击取回再试')
 
  }
@@ -2678,6 +2698,7 @@ function launch(v,k,drag=false){
  return true
 }
 function clearSource(src){
+ playMetrics.reopen(src)
  if(src.cell)writeCell(src.cell,'_')
  else{put(src.i,src.k,'_');surface()}
 }
@@ -3905,10 +3926,12 @@ function scoreGrid(c){
  for(const l of c.lines){
   if(l.done||l.cells.some(z=>z.ch==='_'))continue
   if(l.cells.map(z=>z.ch).join('')!==l.word){
+   playMetrics.answer(l,l.word,false)
    wrong=true
    for(const z of l.cells)if(!z.locked)z.error=time+.64
    continue
   }
+  playMetrics.answer(l,l.word,true)
   l.done=true;correct.push(l.word)
   for(const z of l.cells){z.locked=true;z.error=0;tint(z);z.b.born=time}
  }
@@ -4229,7 +4252,7 @@ function showPanel(title,description,label){
 }
 function pausePlay(){
  if(ended)return
- releaseBird();paused=!paused;syncMusic();vel=0;then=0;goal=Math.round(scroll)
+ releaseBird();paused=!paused;playMetrics.sync();syncMusic();vel=0;then=0;goal=Math.round(scroll)
  if(paused)showPanel('暂停',ocean?'海底的时间暂停了':boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
@@ -4238,6 +4261,7 @@ resume.onclick=()=>{if(!ended)pausePlay();else if(!ocean&&boss&&ended.win)showAt
 document.addEventListener('visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
 const falling=[]
 function result(win){
+ playMetrics.finish(win?'win':'loss')
  $('patchRail').hidden=true;ended={win,start:time};syncMusic()
  if(win){
   ended.bonus=boss?10:5;coins+=ended.bonus;refreshShop()
@@ -4465,7 +4489,7 @@ function readOpening(){
 }
 document.addEventListener('visibilitychange',readOpening)
 function startAdventure(){
- paused=false;then=0;musicStarted=true;unlock();syncMusic();readOpening()
+ paused=false;then=0;musicStarted=true;playMetrics.sync();unlock();syncMusic();readOpening()
 }
 function welcome(){
  try{if(localStorage.getItem(lessonKey))return startAdventure()}catch{}
@@ -4632,5 +4656,190 @@ if(guided){
  window.speechSynthesis?.getVoices()
  if(!paused)readOpening()
 }
+// One document runs one attempt. Never upload historical runs or queue a retry.
+function createPlayMetrics(endpoint, {world, level, active, known}) {
+  const online = !!endpoint && location.origin === 'https://meandmedesign-oss.github.io'
+    && location.pathname.startsWith('/suikebeidanci/play/')
+  const setting = 'coco.metrics.enabled.v1', identity = 'coco.metrics.player.v1'
+  const archive = 'coco.metrics.runs.v1'
+  const box = document.getElementById('metricsSettings')
+  const toggle = document.getElementById('metricsEnabled')
+  const hint = document.getElementById('metricsHint')
+  const state = document.getElementById('metricsState')
+  const download = document.getElementById('metricsExport')
+  const defaultHint = online ? hint.textContent.replace('记录随机编号','向游戏统计服务发送随机编号')
+    .replace('仅在本机','本机另') : hint.textContent
+  const privateMode = () => navigator.globalPrivacyControl === true ||
+    [navigator.doNotTrack, window.doNotTrack, navigator.msDoNotTrack].some(v => /^(1|yes)$/i.test(v))
+  const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    n => n.toString(16).padStart(2, '0')).join('')
+
+  let run = null, day, finished = false, enabled = false, controller
+  let elapsed = 0, since = null, due = 30000, timer
+  const submitted = new WeakSet()
+
+  // China Standard Time has a fixed UTC+8 offset. A run spanning midnight
+  // belongs to its start date. Keep its latest snapshot in one local slot.
+  const beijingDay = (daysAgo = 0) => new Date(Date.now() + (8 - daysAgo * 24) * 3600000)
+    .toISOString().slice(0, 10)
+  function historyRows() {
+    try {
+      const oldest = beijingDay(29), today = beijingDay()
+      const rows = JSON.parse(localStorage.getItem(archive) || '[]')
+      return rows.filter(r => r?.v === 1 && r.day >= oldest && r.day <= today).slice(-200)
+    } catch { return [] }
+  }
+  function retain(rows) {
+    try {
+      if (rows.length) localStorage.setItem(archive, JSON.stringify(rows.slice(-200)))
+      else localStorage.removeItem(archive)
+    } catch {} // Quota issues don't block gameplay.
+  }
+  function refreshExport() {
+    const rows = enabled ? historyRows() : []
+    download.disabled = !rows.length
+    download.textContent = rows.length ? '导出 JSON · ' + rows.length + ' 局' : '暂无游玩记录'
+  }
+  box.addEventListener('toggle', () => { if (box.open) refreshExport() })
+  download.addEventListener('click', () => {
+    if (!preference()) return
+    const runs = historyRows()
+    if (!runs.length) { refreshExport(); return }
+    try {
+      const a = document.createElement('a')
+      const url = URL.createObjectURL(new Blob([JSON.stringify({v: 1, runs})], {type: 'application/json'}))
+      a.href = url
+      a.download = 'coco-' + beijingDay() + '.json'
+      box.append(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 30000)
+    } catch { hint.textContent = '导出失败，请用浏览器打开游戏后重试。' }
+  })
+
+  function stopClock() {
+    clearTimeout(timer)
+    if (since !== null) elapsed += Math.max(0, performance.now() - since)
+    since = null
+  }
+  function disable() {
+    stopClock()
+    if (run) finished = true
+    controller?.abort()
+    run = null
+    enabled = false
+    try { localStorage.removeItem(identity); localStorage.removeItem(archive) } catch {}
+  }
+  function preference() {
+    const blocked = privateMode()
+    let available = true
+    try { enabled = !blocked && localStorage.getItem(setting) !== 'off' }
+    catch { enabled = available = false }
+    if (!enabled) disable()
+    toggle.checked = enabled
+    toggle.disabled = blocked || !available
+    state.textContent = enabled ? '开' : '关'
+    hint.textContent = blocked ? '浏览器已要求停止跟踪，统计已关闭。' :
+      available ? defaultHint : '本机存储不可用，统计已关闭。'
+    if (box.open) refreshExport()
+    return enabled
+  }
+  toggle.addEventListener('change', () => {
+    try { localStorage.setItem(setting, toggle.checked ? 'on' : 'off') }
+    catch { disable(); toggle.checked = false; state.textContent = '关'; return }
+    preference()
+  })
+  window.addEventListener('storage', e => {
+    if (e.key === setting || e.key === null) preference()
+    if (run && (e.key === null || (e.key === identity && e.newValue !== run.player))) {
+      stopClock()
+      controller?.abort()
+      run = null
+      finished = true
+    }
+  })
+  if (preference()) retain(historyRows())
+  box.hidden = false
+
+  function send(status) {
+    if (!run || !enabled) return
+    try {
+      if (privateMode() || localStorage.getItem(setting) === 'off') { disable(); return }
+      if (localStorage.getItem(identity) !== run.player) return
+      const snapshot = {...run, seq: ++run.seq, status, seconds: Math.floor(elapsed / 1000)}
+      const rows = historyRows().filter(row => row.id !== run.id)
+      if (day >= beijingDay(29)) rows.push({...snapshot, day})
+      retain(rows)
+      if (!online) return
+      fetch(endpoint, {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+        keepalive: true, redirect: 'error', signal: controller.signal,
+        headers: {'Content-Type': 'text/plain;charset=UTF-8'}, body: JSON.stringify(snapshot)
+      }).catch(() => {})
+    } catch {} // A blocked request must never stop the game.
+  }
+  function sync() {
+    stopClock()
+    if (finished || !enabled || document.hidden || !active()) return
+    if (!run) {
+      try {
+        if (!preference()) return
+        const saved = localStorage.getItem(identity)
+        const player = /^[0-9a-f]{32}$/.test(saved) ? saved : randomId()
+        if (player !== saved) localStorage.setItem(identity, player)
+        if (online) controller = new AbortController()
+        day = beijingDay()
+        run = {v: 1, id: randomId(), player, world, level, seq: 0,
+          correct: 0, wrong: 0, words: Object.create(null)}
+      } catch { disable(); return }
+      send('playing')
+    } else if (elapsed >= due) {
+      due = (Math.floor(elapsed / 30000) + 1) * 30000
+      send('playing')
+    }
+    if (!run) return
+    since = performance.now()
+    timer = setTimeout(sync, Math.ceil(due - elapsed))
+  }
+  function finish(status) {
+    if (finished) return
+    stopClock()
+    finished = true
+    send(status)
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (finished) return
+    if (document.hidden) { stopClock(); send('playing') }
+    else sync()
+  })
+  window.addEventListener('pagehide', e => {
+    if (finished) return
+    // A page frozen in the back/forward cache can resume this same attempt.
+    if (e.persisted) { stopClock(); send('playing') }
+    else finish('exit')
+  })
+  window.addEventListener('pageshow', e => { if (e.persisted) sync() })
+
+  function answer(row, word, correct) {
+    if (!run || finished || submitted.has(row)) return
+    submitted.add(row)
+    if (correct) run.correct++
+    else run.wrong++
+    if (typeof word !== 'string' || !/^[A-Z]{2,16}$/.test(word) || !known(word)) return
+    const totals = run.words[word] ||= [0, 0]
+    totals[correct ? 0 : 1]++
+  }
+  function reopen(src) {
+    if (src.cell) src.cell.lines.forEach(line => { if (!line.done) submitted.delete(line) })
+    else submitted.delete(src.row)
+  }
+  return {sync, finish, answer, reopen}
+}
+const playMetrics = createPlayMetrics("https://coco-play-events.metriccliff8.chatgpt.site/api/events", {
+ world: ocean ? 2 : 1, level,
+ active: () => !paused && !ended && introScreen.hidden && !worldMap.open && !$('lesson').open,
+ known: word => Object.hasOwn(meanings, word)
+})
+playMetrics.sync()
 requestAnimationFrame(loop)
 </script></body></html>
