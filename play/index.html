@@ -212,9 +212,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
---><canvas id="sky"></canvas><canvas id="stage" aria-label="云端旅行。上下滑动转动气球。点选或拖动传送带上的鸟到空格。双击格内的鸟取回。满槽时，点传送带上的鸟交换。"></canvas>
+--><canvas id="sky"></canvas><canvas id="stage" aria-label="云端旅行。上下滑动转动气球。点选或拖动传送带上的鸟到空格。双击格内的鸟取回。取回的鸟排在最右，满带时最左一只离开。"></canvas>
 <div id="patchRail"></div><div id="modes"><button id="which" aria-pressed="true" title="选择关卡"></button><button type="button" id="music" aria-pressed="true" aria-label="关闭背景音乐" title="关闭背景音乐"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5l13-3v15a4 3.2 0 1 1-2-2.8V7L10 9v10a4 3.2 0 1 1-2-2.8z"/><path class="slash" d="M3 3L21 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
-<div id="choose" hidden><section><button id="return">返回</button><h2>云端旅行</h2><div id="list"></div><p>拼够目标词数即可过关。前三关看中文拼词。第四关起保留首字母，双击补丁花 1 金币看中文。最后一关共 7 盘，按主题横竖拼词。每关的秒数是乌鸦打气的间隔。换关会重新开局。</p><p class="credits">配乐《<a href="https://peritune.com/blog/2024/07/15/lollipop_lane/" target="_blank" rel="noopener noreferrer">Lollipop Lane</a>》 · PeriTune<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> · 使用原作循环版，朗读时降低音量。</p></section></div>
+<div id="choose" hidden><section><button id="return">返回</button><h2>云端旅行</h2><div id="list"></div><p>拼够目标词数即可过关。前三关看中文拼词。第四关起保留首字母，双击补丁花 1 金币看中文。最后一关共 7 盘，按主题横竖拼词。普通关积压越多，打气越慢。满带无可用字母时可在商店免费补缺。换关会重新开局。</p><p class="credits">配乐《<a href="https://peritune.com/blog/2024/07/15/lollipop_lane/" target="_blank" rel="noopener noreferrer">Lollipop Lane</a>》 · PeriTune<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 署名许可</a> · 使用原作循环版，朗读时降低音量。</p></section></div>
 <div id="dock">
  <button type="button" id="meaning" hidden title="再听一遍" aria-live="polite">
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
@@ -232,13 +232,13 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  <h2>金币商店</h2><div class="balance">余额 <b id="cash"></b> 金币</div>
  <button class="item" id="expand"><span>增加一个槽位<small id="sizeNote"></small></span><b id="cost"></b></button>
  <button class="item" id="reveal"><span>随机提示<small id="hintNote"></small></span><b>3 金币</b></button>
- <div class="item"><span>指定换字<small id="swapNote"></small></span><b>2 金币</b></div>
+ <button id="rescue" hidden>免费补缺 · 换掉最左一只</button><div class="item"><span>指定换字<small id="swapNote"></small></span><b>2 金币</b></div>
  <div id="stock"></div><div id="alpha"></div>
  <div id="receipt" role="status"></div>
 </section>
 </div>
 <div id="meter">
- <div id="howfull"><b id="count"></b> / 24 行<span id="score"></span></div>
+ <div id="howfull"><b id="count"></b> / 28 行<span id="score"></span></div>
  <div id="bar"></div>
  <div id="clock"></div>
 </div>
@@ -529,7 +529,7 @@ const STAGES=[
 ]
 const level=Number(location.hash.match(/^#stage-([1-7])$/)?.[1]||1)
 const [stageName,objective,INTERVAL,refillDelay,helpDelay,maxBlanks]=STAGES[level-1]
-const boss=level===7,guided=level<=3,LIMIT=boss?10:24,WARNING=2.25
+const boss=level===7,guided=level<=3,LIMIT=boss?10:28,WARNING=2.25
 const course={"OWL":"猫头鹰","NEST":"鸟巢","EGG":"蛋","BIRD":"鸟","DUCK":"鸭子","TREE":"树","BEE":"蜜蜂","FLY":"飞翔","BUG":"小虫","KITE":"风筝","WING":"翅膀","OIL":"油","WEEK":"星期","BIG":"大的","SKY":"天空","SUN":"太阳","SEA":"大海","RAIN":"雨","SNOW":"雪","WIND":"风","STAR":"星星","AIR":"空气","ICE":"冰","LAKE":"湖泊","ROCK":"岩石","SAND":"沙子","LEAF":"叶子","ROSE":"玫瑰","PEAR":"梨","PEA":"豌豆","BEAN":"豆子","RICE":"米饭","SOUP":"汤","CAKE":"蛋糕","PIE":"馅饼","TEA":"茶","FOOD":"食物","SALT":"盐","CAT":"猫","DOG":"狗","PIG":"猪","COW":"奶牛","GOAT":"山羊","DEER":"鹿","BEAR":"熊","LION":"狮子","WOLF":"狼","RAT":"老鼠","BAT":"蝙蝠","ANT":"蚂蚁","FROG":"青蛙","CRAB":"螃蟹","EYE":"眼睛","EAR":"耳朵","NOSE":"鼻子","LEG":"腿","FOOT":"脚","TAIL":"尾巴","BACK":"背部","RED":"红色","BLUE":"蓝色","PINK":"粉色","GRAY":"灰色","GOLD":"金子","BOOK":"书","PEN":"钢笔","DESK":"书桌","BAG":"包","BALL":"球","TOY":"玩具","BIKE":"自行车","CAR":"汽车","BUS":"公交车","BOAT":"小船","KID":"小孩","BOY":"男孩","GIRL":"女孩","KING":"国王","DAY":"白天","YEAR":"年","RUN":"跑","WALK":"走路","READ":"阅读","SING":"唱歌","EAT":"吃","LOOK":"看","OPEN":"打开","COLD":"寒冷的","FAST":"快的","SLOW":"慢的","TALL":"高的","LONG":"长的","SAD":"伤心的","WET":"湿的","DRY":"干的","DEEP":"深的","OLD":"老的","NEW":"新的","NICE":"美好的","COOL":"凉爽的","GOOD":"好的","SOAP":"肥皂","TENT":"帐篷","DOOR":"门","WALL":"墙","ROOF":"屋顶","PLAY":"玩耍","DRAW":"画画","COOK":"做饭","LATE":"迟到的","COAT":"外套","SOCK":"袜子","BOOT":"靴子","BELT":"腰带","CAP":"帽子","BABY":"婴儿","AUNT":"阿姨","CITY":"城市","ROAD":"道路","PARK":"公园","FOG":"雾","BOWL":"碗","FORK":"叉子","SOFA":"沙发","BELL":"铃铛","PAGE":"书页","FIRE":"火","RING":"戒指","DOLL":"玩偶","SKIN":"皮肤","FACE":"脸","BODY":"身体","KNEE":"膝盖","PARROT":"鹦鹉","GRASS":"草","APPLE":"苹果","GRAPE":"葡萄","BERRY":"浆果","BREAD":"面包","WATER":"水","SUGAR":"糖","CANDY":"糖果","TIGER":"老虎","RABBIT":"兔子","SNAKE":"蛇","PANDA":"熊猫","PENGUIN":"企鹅","GREEN":"绿色","BLACK":"黑色","BROWN":"棕色","PURPLE":"紫色","YELLOW":"黄色","ORANGE":"橙子","PAPER":"纸","TRAIN":"火车","PLANE":"飞机","DANCE":"跳舞","SWING":"秋千","SLEEP":"睡觉","DRINK":"喝","TABLE":"桌子","CLOCK":"时钟","PLATE":"盘子","SPOON":"勺子","GLASS":"玻璃杯","PILLOW":"枕头","TOWEL":"毛巾","FLOOR":"地板","STONE":"石头","LEARN":"学习","WRITE":"写字","CLEAN":"干净的","TIRED":"疲倦的","ANGRY":"生气的","EARLY":"早的","SWEET":"甜的","DRESS":"连衣裙","SKIRT":"短裙","UNCLE":"叔叔","SISTER":"姐妹","PILOT":"飞行员","NURSE":"护士","DOCTOR":"医生","ACTOR":"演员","ARTIST":"艺术家","BAKER":"面包师","CLASS":"班级","FRIEND":"朋友","STREET":"街道","BRIDGE":"桥","GARDEN":"花园","ISLAND":"岛屿","FOREST":"森林","DESERT":"沙漠","OCEAN":"海洋","CLOUD":"云","SALAD":"沙拉","ONION":"洋葱","CARROT":"胡萝卜","POTATO":"土豆","BUTTER":"黄油","COFFEE":"咖啡","COOKIE":"曲奇饼","PEPPER":"胡椒","GARLIC":"大蒜","BANANA":"香蕉","LADDER":"梯子","TICKET":"票","BOTTLE":"瓶子","POCKET":"口袋","SCREEN":"屏幕","CANDLE":"蜡烛","CIRCLE":"圆形","BASKET":"篮子","BUTTON":"纽扣","CASTLE":"城堡","RULER":"尺子","PENCIL":"铅笔","ERASER":"橡皮擦","LETTER":"字母","STORY":"故事","DIARY":"日记","COLOR":"颜色","COUNT":"数数","SPEAK":"说话","LISTEN":"听","WINTER":"冬天","SPRING":"春天","SEASON":"季节","FUTURE":"未来","TODAY":"今天","PARTY":"派对","WORLD":"世界","RAINY":"下雨的","SUNNY":"晴朗的","SNOWY":"下雪的","WINDY":"刮风的","CLOUDY":"多云的","TURTLE":"乌龟","SPIDER":"蜘蛛","DONKEY":"驴","PUPPY":"小狗","KITTEN":"小猫","INSECT":"昆虫","CARPET":"地毯","OFFICE":"办公室","FIFTY":"五十","ANGEL":"天使","POLICE":"警察","WALLET":"钱包","PALACE":"宫殿","LEADER":"领袖","WINDOW":"窗户","FINGER":"手指","ONE":"一","TWO":"二","TEN":"十","FOUR":"四","FUN":"乐趣","BAD":"坏的","BEST":"最好的","DAD":"爸爸","BED":"床","KEY":"钥匙","CUP":"杯子","FAN":"扇子","YES":"是的","OUT":"外面","TOP":"顶部","WIN":"赢","SEE":"看见","SIT":"坐","GET":"得到","PUT":"放","ASK":"问","LET":"让","BUY":"买","PAY":"付款","CRY":"哭","TRY":"尝试","CUT":"切","FAR":"远的","EASY":"容易的","BUSY":"忙的","FEEL":"感觉","RIDE":"骑车","NEED":"需要","WANT":"想要","LIKE":"喜欢","KNOW":"知道","WAIT":"等待","KEEP":"保留","DARK":"黑暗的","KIND":"善良的","FREE":"空闲的","FULL":"满的","TRUE":"真的","LAST":"最后的","NEAR":"近的","LEFT":"左边","LOST":"迷路的","ONLY":"只有","GIFT":"礼物","CARD":"卡片","TEST":"测验","WORD":"单词","LIP":"嘴唇","NECK":"脖子","COPY":"抄写","SEND":"发送","TAKE":"拿走","FIND":"找到","TELL":"告诉","NINE":"九","SONG":"歌曲","LIFE":"生活","BAND":"乐队","BANK":"银行","LINE":"线","LIST":"清单","LUCK":"运气","FLAG":"旗帜","SIDE":"旁边","SON":"儿子","PET":"宠物","ART":"艺术","AFTER":"在…之后","AGAIN":"再一次","AWAY":"离开","ABOUT":"关于","ALONE":"独自","BEGIN":"开始","BETTER":"更好的","BORN":"出生","BRING":"带来","BUILD":"建造","CALL":"打电话","CARRY":"搬运","CLOSE":"关上","COUNTRY":"国家","CROSS":"穿过","DAILY":"每天的","DEAR":"亲爱的","DONE":"完成","DOWN":"向下","EAST":"东方","END":"结尾","FIRST":"第一","FORGET":"忘记","FRONT":"前面","FUNNY":"有趣的","FEW":"少数","FINE":"很好的","GROW":"生长","GREAT":"很棒的","GROUP":"小组","INSIDE":"里面","LATER":"稍后","LESS":"更少的","LITTLE":"小的","LOSE":"输掉","LOW":"低的","LUCKY":"幸运的","OFTEN":"经常","ONCE":"一次","PEOPLE":"人们","PLACE":"地方","PLAN":"计划","POINT":"指向","POOR":"贫穷的","READY":"准备好的","REST":"休息","SAFE":"安全的","SEAT":"座位","SELL":"卖","SOON":"很快","SORRY":"对不起","STAND":"站立","START":"开始","STAY":"停留","STILL":"仍然","STOP":"停止","STUDY":"学习","TALK":"交谈","TURN":"转弯","UNDER":"在…下面","USE":"使用","WAKE":"醒来","WAY":"道路","WEAR":"穿戴","WELL":"健康的","WEST":"西方","WIDE":"宽的","WORK":"工作","WRONG":"错误的","YOUNG":"年轻的","YOUR":"你的","FRUIT":"水果","PEANUT":"花生","BEEF":"牛肉","PORK":"猪肉","PASTA":"意面","STEAK":"牛排","TOAST":"吐司","CORN":"玉米","DINNER":"晚餐","PICNIC":"野餐","SODA":"汽水","COLA":"可乐","SNACK":"零食","TASTE":"味道","BAKERY":"面包店","FRY":"油煎","PAINT":"绘画","GLUE":"胶水","NOTE":"便条","GRADE":"年级","SPELL":"拼写","STORE":"商店","SALE":"出售","COST":"要花费","PRICE":"价格","COIN":"硬币","DOLLAR":"美元","ONLINE":"在线的","STUDENT":"学生","LESSON":"课","ERROR":"错误","IDEA":"主意","CORRECT":"正确的","SCORE":"得分","WINNER":"获胜者","PLAYER":"运动员","SKATE":"滑冰","SKI":"滑雪","POOL":"水池","SPORT":"体育运动","RACE":"比赛","TENNIS":"网球","GOLF":"高尔夫球","PIANO":"钢琴","GUITAR":"吉他","SINGER":"歌手","RADIO":"收音机","SILENT":"安静的","LOUD":"大声的","PLANET":"行星","SPACE":"太空","NATURE":"大自然","WOOD":"木头","PLANT":"植物","FALL":"秋天","DATE":"日期","FRIDAY":"星期五","SUNDAY":"星期日","NOON":"中午","COUSIN":"堂表兄妹","ADULT":"成年人","BOSS":"老板","WORKER":"工人","WRITER":"作家","DANCER":"舞者","GATE":"大门","LOCK":"锁","TOILET":"厕所","CASE":"箱子","POST":"邮寄","PICTURE":"图片","PANTS":"裤子","TRIP":"旅行","TOWN":"小镇","LAND":"陆地","TRACK":"跑道","TRUCK":"卡车","TOWER":"塔","ACROSS":"横穿","AFRAID":"害怕的","ALREADY":"已经","ALWAYS":"总是","ALONG":"沿着","ANYONE":"任何人","ANSWER":"回答","AROUND":"周围","ASLEEP":"睡着的","ATTEND":"参加","BALLOON":"气球","BASIC":"基本的","BECAUSE":"因为","BELOW":"在…下方","BOARD":"板子","BORED":"感到无聊的","BORING":"令人无聊的","BORROW":"借入","BREAK":"打破","BROKEN":"破损的","BUILDING":"建筑物","CANNOT":"不能","CARE":"关心","CAREFUL":"小心的","CENTER":"中心","CLEAR":"清楚的","COLLEGE":"大学","COLORFUL":"多彩的","COOKING":"烹饪","CORNER":"角落","CREATE":"创造","DADDY":"爸爸","DANGER":"危险","DECIDE":"决定","DIRTY":"脏的","DRAGON":"龙","EASILY":"容易地","FEELING":"感受","FIELD":"田野","FINAL":"最后的","FINALLY":"终于","FLOWER":"花","FOLLOW":"跟随","FOOTBALL":"足球","FRIENDLY":"友好的","GLASSES":"眼镜","GOODBYE":"再见","GRANDPA":"爷爷","GROUND":"地面","GUESS":"猜","GUIDE":"导游","INCLUDE":"包括","INTEREST":"兴趣","INTERNET":"互联网","LANGUAGE":"语言","LARGE":"大的","LIBRARY":"图书馆","LOCAL":"当地的","NATURAL":"自然的","NEARLY":"几乎","NOBODY":"没有人","NOTEBOOK":"笔记本","ORDER":"点餐","OUTSIDE":"外面","PARENT":"父亲或母亲","PERSON":"人","PLEASE":"请","POPULAR":"受欢迎的","PRETTY":"漂亮的","PUBLIC":"公共的","REALLY":"真的","REASON":"原因","REPEAT":"重复","RETURN":"返回","RUNNING":"跑步","SECOND":"第二","SINGLE":"单个的","SLOWLY":"慢慢地","SPECIAL":"特别的","SPEND":"花费","STRONG":"强壮的","UNTIL":"直到","USUALLY":"通常","WEEKEND":"周末","APRIL":"四月","AUGUST":"八月","OCTOBER":"十月","WEEKDAY":"工作日","SATURDAY":"星期六","TUESDAY":"星期二","SUNRISE":"日出","SUNSET":"日落","LATELY":"最近","GOLDEN":"金色的","RAINBOW":"彩虹","SNOWBALL":"雪球","DINOSAUR":"恐龙","DUCKLING":"小鸭子","PRINCE":"王子","PRINCESS":"公主","ROCKET":"火箭","ROBOT":"机器人","CARTOON":"动画片","BUBBLE":"泡泡","DANCING":"跳舞","PAINTING":"绘画","PAINTER":"画家","POSTER":"海报","CONCERT":"音乐会","FRIDGE":"冰箱","SUPPER":"晚饭","TEAPOT":"茶壶","CUPCAKE":"纸杯蛋糕","PANCAKE":"煎饼","POPCORN":"爆米花","NOODLES":"面条","DESSERT":"甜点","SEAFOOD":"海鲜","PUDDING":"布丁","BISCUIT":"饼干","FRIES":"薯条","BLANKET":"毯子","SOFT":"柔软的","SWEATER":"毛衣","SWEAT":"汗水","SCARF":"围巾","BLANK":"空白的","PURSE":"零钱包","BACKPACK":"双肩包","KEYBOARD":"键盘","DESKTOP":"桌面","LAPTOP":"笔记本电脑","PASSWORD":"密码","POSTCARD":"明信片","BOOKING":"预订","DRAWING":"绘画","WRITING":"写作","READING":"阅读","LEARNING":"学习","SPEAKING":"说话","SPELLING":"拼写","SINGING":"唱歌","PRACTICE":"练习","STUDYING":"学习","SCIENCE":"科学","BASEBALL":"棒球","SOCCER":"足球","SKATING":"滑冰","SKIING":"滑雪","BICYCLE":"自行车","SUBWAY":"地铁","STATION":"车站","AIRPORT":"机场","AIRPLANE":"飞机","TRAFFIC":"交通","CROSSING":"路口","SAILING":"帆船运动","CAPITAL":"首都","TOURIST":"游客","PASSPORT":"护照","FOREIGN":"外国的","PARKING":"停车","FACTORY":"工厂","WAITER":"服务生","DENTIST":"牙医","GRANDSON":"孙子","TEEN":"青少年","STRANGER":"陌生人","ALLOW":"允许","ACCEPT":"接受","AGREE":"同意","APPLY":"申请","BELONG":"属于","BURN":"燃烧","CLICK":"点击","COLLECT":"收集","DELETE":"删除","FEED":"喂养","FILL":"填满","FIT":"合适","FOLD":"折叠","FORGOT":"忘了","KICK":"踢","KISS":"亲吻","KNOCK":"敲门","LEND":"借给","LIFT":"举起","NOTICE":"注意到","PASS":"经过","PICK":"挑选","PROTECT":"保护","PULL":"拉","REPLY":"回复","ROLL":"滚动","SIGN":"签名","SKIP":"跳过","SWEEP":"扫地","UNLOCK":"解锁","USEFUL":"有用的","BEAUTY":"美丽","CUTE":"可爱的","GLAD":"高兴的","LONELY":"孤单的","PERFECT":"完美的","POLITE":"有礼貌的","PROUD":"自豪的","REAL":"真的","SICK":"生病的","SILLY":"傻乎乎的","SLEEPY":"困倦的","STRANGE":"奇怪的","SURE":"确定的","WEAK":"虚弱的","WORRY":"担心","CLEARLY":"清楚地","LOUDLY":"大声地","SAFETY":"安全","SECRET":"秘密","RULE":"规则","SOUND":"声音","FOCUS":"专注","NEWS":"新闻","NEARBY":"附近的","GOAL":"目标","RESULT":"结果","VAN":"面包车","FIVE":"五","LOVE":"爱","GIVE":"给","HAVE":"有","VERY":"非常","MOVE":"移动","HOME":"家","HAT":"帽子","HOT":"热的","HAND":"手","HEAD":"头","HAIR":"头发","HEN":"母鸡","MAN":"男人","MOM":"妈妈","MAP":"地图","MILK":"牛奶","MOON":"月亮","MEN":"男人们","FARM":"农场","JUMP":"跳跃","JAM":"果酱","JOY":"喜悦","BOX":"盒子","FOX":"狐狸","SIX":"六","ZOO":"动物园","ZERO":"零","QUIZ":"小测验","OVER":"结束","OVEN":"烤箱","WAVE":"海浪","SAVE":"保存","DIVE":"潜水","LIVE":"居住","HILL":"小山","HIGH":"高的","FISH":"鱼","SHOP":"商店","SHOE":"鞋子","HELP":"帮助","HOUR":"小时","HOW":"怎样","WISH":"愿望","SHIP":"船","MEAL":"一餐","NAME":"名字","GAME":"游戏","TIME":"时间","MEET":"见面","MOUSE":"老鼠","MUSIC":"音乐","MONEY":"钱","SMILE":"微笑","JOB":"工作","JOKE":"笑话","JOIN":"加入","TAXI":"出租车","NEXT":"下一个","FIX":"修理","ZEBRA":"斑马","QUEEN":"女王","MIX":"混合","SEVEN":"七","RIVER":"河流","DRIVE":"开车","VOICE":"声音","NEVER":"从不","ABOVE":"在上方","LEAVE":"离开","EVERY":"每个","VIDEO":"视频","HAPPY":"开心的","HOUSE":"房子","PHONE":"电话","LUNCH":"午餐","TEACH":"教","HEAVY":"重的","WHITE":"白色","NIGHT":"夜晚","HORSE":"马","WATCH":"手表","CHAIR":"椅子","BEACH":"海滩","LIGHT":"光","SHIRT":"衬衫","CHILD":"孩子","SMALL":"小的","DREAM":"梦想","MOUTH":"嘴","MONDAY":"星期一","MOTHER":"妈妈","MOVIE":"电影","JUICE":"果汁","JEANS":"牛仔裤","QUIET":"安静的","QUICK":"快的","EXAM":"考试","PIZZA":"披萨","LAZY":"懒惰的","CHECK":"检查","VISIT":"拜访","TRAVEL":"旅行","LOVELY":"可爱的","COVER":"覆盖","GLOVE":"手套","LIVING":"生活的","BRAVE":"勇敢的","LEMON":"柠檬","MONTH":"月份","MORE":"更多的","FATHER":"爸爸","FAMILY":"家庭","SUMMER":"夏天","MONKEY":"猴子","MANGO":"芒果","MORNING":"早晨","SCHOOL":"学校","MATH":"数学","PHOTO":"照片","SHOWER":"淋浴","THANK":"感谢","HEART":"心脏","SHEEP":"绵羊","ENJOY":"享受","JACKET":"夹克","JUNE":"六月","JULY":"七月","TEXT":"文字","RELAX":"放松","SIZE":"尺寸","CRAZY":"疯狂的","EQUAL":"相等的","PRIZE":"奖品","ELBOW":"手肘","DRIVER":"司机","ELEVEN":"十一","TWELVE":"十二","CLEVER":"聪明的","INVITE":"邀请","AVOID":"避免","HOTEL":"酒店","HONEY":"蜂蜜","BROTHER":"兄弟","HEALTH":"健康","SHORT":"短的","TEACHER":"老师","CHANGE":"改变","CHICKEN":"鸡肉","CHOOSE":"选择","MARK":"记号","MARKET":"市场","CAMERA":"相机","MIRROR":"镜子","MOVING":"移动的","YUMMY":"好吃的","MAGIC":"魔法","JUNGLE":"丛林","JUMPING":"跳跃","PUZZLE":"拼图","FREEZE":"结冰","EXTRA":"额外的","BOXING":"拳击","SQUARE":"正方形","EXCITE":"使兴奋","SUBJECT":"科目","FAVORITE":"最喜欢的","VACATION":"假期","EVENING":"傍晚","VILLAGE":"村庄","RECEIVE":"收到","VISITOR":"访客","LEAVES":"树叶","HUNGRY":"饿的","HOLIDAY":"假日","BIRTHDAY":"生日","KITCHEN":"厨房","ATHLETE":"运动员","HOMEWORK":"家庭作业","MACHINE":"机器","ANIMAL":"动物","TOMORROW":"明天","WELCOME":"欢迎","MOVIES":"电影","ELEPHANT":"大象","MONSTER":"怪兽","JANUARY":"一月","QUESTION":"问题","EXAMPLE":"例子","EXCITED":"兴奋的","EXERCISE":"锻炼","AMAZING":"很棒的","QUICKLY":"迅速地","JELLY":"果冻","OBJECT":"物体","UNIQUE":"独特的"},pools=[["CAT","DOG","SKY","OWL","EGG","BEE","FLY","BUG","OIL","BIG","SUN","SEA","AIR","ICE","PEA","PIE","TEA","PIG","COW","RAT","BAT","ANT","EYE","EAR","LEG","RED","PEN","BAG","TOY","CAR","BUS","KID","BOY","DAY","RUN","EAT","SAD","WET","DRY","OLD","NEW","CAP","FOG","ONE","TWO","TEN","FUN","BAD","DAD","BED","KEY","CUP","FAN","YES","OUT","TOP","WIN","SEE","SIT","GET","PUT","ASK","LET","BUY","PAY","CRY","TRY","CUT","FAR","LIP","SON","PET","ART","END","FEW","LOW","USE","WAY","FRY","SKI","FIT","DUCK","WEEK","SNOW","RAIN","STAR","BLUE","BOOK","DESK","GIRL","KING","YEAR","WALK","SING","LOOK","OPEN","COLD","FAST","TALL","LONG","GOOD","DOOR","PLAY","BABY","FACE","FOUR","EASY","NICE","RICE","CAKE","PINK","BODY","PARK","LIKE","BEST","VAN","FIVE","LOVE","GIVE","HAVE","VERY","MOVE","HOME","HAT","HOT","HAND","HEAD","HAIR","HEN","MAN","MOM","MAP","MILK","MOON","MEN","FARM","JUMP","JAM","JOY","BOX","FOX","SIX","ZOO","ZERO","QUIZ"],["KITE","DRAW","ROCK","LEAF","RIDE","FREE","TEST","WANT","TAKE","GIFT","CARD","TELL","SONG","BIRD","BANK","NEST","TREE","WING","WIND","ROSE","BEAN","SOUP","SALT","DEER","LION","WOLF","CRAB","NOSE","FOOT","TAIL","BACK","GRAY","GOLD","BIKE","BOAT","READ","SLOW","DEEP","COOL","SOAP","TENT","WALL","ROOF","LATE","COAT","SOCK","BOOT","BELT","AUNT","ROAD","BOWL","FORK","SOFA","BELL","PAGE","FIRE","RING","DOLL","SKIN","KNEE","BUSY","FEEL","NEED","KNOW","WAIT","KEEP","DARK","KIND","FULL","TRUE","LAST","NEAR","LEFT","LOST","ONLY","NECK","COPY","SEND","FIND","NINE","CLOUD","CLOCK","STORY","BLACK","TABLE","DANCE","SLEEP","SUNNY","TODAY","COLOR","PARTY","CLEAN","DRESS","SKIRT","TIRED","UNCLE","WRITE","ANGEL","SNAKE","WATER","WORLD","PIANO","SORRY","SWEET","RAINY","PUPPY","YOUNG","BROWN","OVER","OVEN","SAVE","DIVE","LIVE","HILL","HIGH","FISH","SHOP","SHOE","HELP","HOUR","HOW","WISH","SHIP","MEAL","NAME","GAME","TIME","MEET","MOUSE","MUSIC","MONEY","SMILE","JOB","JOKE","JOIN","TAXI","NEXT","FIX","ZEBRA","QUEEN","MIX","LAKE"],["LIFE","BAND","LINE","LIST","LUCK","FLAG","SIDE","AWAY","BORN","CALL","DEAR","DONE","DOWN","EAST","FINE","GROW","LESS","LOSE","ONCE","PLAN","POOR","REST","SAFE","SEAT","SELL","SOON","STAY","STOP","TALK","TURN","WAKE","WEAR","WELL","WEST","WIDE","WORK","YOUR","BEEF","PORK","CORN","SODA","COLA","GLUE","NOTE","SALE","COST","COIN","IDEA","POOL","AFTER","AGAIN","ABOUT","UNDER","STUDY","LUCKY","GREAT","SPACE","ROBOT","FIRST","STORE","FUNNY","BEGIN","PLACE","READY","GRAPE","SUGAR","SWING","PLATE","SPOON","GLASS","TOWEL","FLOOR","STONE","ANGRY","EARLY","PILOT","NURSE","ACTOR","BAKER","CLASS","OCEAN","SALAD","ONION","RULER","DIARY","COUNT","SPEAK","SNOWY","WINDY","FIFTY","ALONE","YELLOW","PURPLE","SISTER","DOCTOR","FRIEND","COOKIE","DINNER","WINTER","SPRING","PLANET","SEVEN","RIVER","DRIVE","VOICE","NEVER","ABOVE","LEAVE","EVERY","VIDEO","HAPPY","HOUSE","PHONE","LUNCH","TEACH","HEAVY","WHITE","NIGHT","HORSE","WATCH","CHAIR","BEACH","LIGHT","SHIRT","CHILD","SMALL","DREAM","MOUTH","MONDAY","MOTHER","MOVIE","JUICE","JEANS","QUIET","QUICK","EXAM","PIZZA","LAZY","CHECK"],["RACE","GOLF","LOUD","WOOD","FALL","DATE","NOON","BOSS","GATE","LOCK","CASE","POST","TOWN","LAND","CARE","SOFT","TEEN","BURN","FEED","FILL","FOLD","KICK","KISS","LEND","LIFT","PASS","PICK","PULL","ROLL","SIGN","SKIP","CUTE","GLAD","REAL","SICK","SURE","WEAK","RULE","NEWS","GOAL","BRING","BUILD","CARRY","CLOSE","CROSS","DAILY","FRONT","GROUP","LATER","OFTEN","POINT","STAND","START","STILL","WRONG","PASTA","STEAK","TOAST","SNACK","TASTE","PAINT","GRADE","SPELL","PRICE","ERROR","SCORE","SKATE","RADIO","PLANT","ADULT","PANTS","TRACK","PEOPLE","SUNDAY","FRIDAY","DRAGON","WINDOW","OFFICE","POLICE","LETTER","BOTTLE","DOLLAR","ARTIST","SINGER","WORKER","GUITAR","CLOUDY","STREET","LITTLE","PILLOW","FORGET","ANSWER","ALWAYS","PLEASE","INSIDE","FINGER","BASKET","PARROT","BRIDGE","ISLAND","DESERT","CARROT","VISIT","TRAVEL","LOVELY","COVER","GLOVE","LIVING","BRAVE","LEMON","MONTH","MORE","FATHER","FAMILY","SUMMER","MONKEY","MANGO","MORNING","SCHOOL","MATH","PHOTO","SHOWER","THANK","HEART","SHEEP","ENJOY","JACKET","JUNE","JULY","TEXT","RELAX","SIZE","CRAZY","EQUAL","PRIZE","ELBOW"],["TOWER","ALONG","BASIC","BELOW","BOARD","BORED","BREAK","CLEAR","DADDY","DIRTY","FIELD","FINAL","GUESS","GUIDE","LARGE","LOCAL","ORDER","SPEND","UNTIL","APRIL","FRIES","POTATO","PEPPER","GARLIC","LADDER","POCKET","SCREEN","CANDLE","CIRCLE","BUTTON","CASTLE","ERASER","LISTEN","SEASON","FUTURE","TURTLE","DONKEY","KITTEN","INSECT","CARPET","WALLET","PALACE","LEADER","BETTER","PICNIC","BAKERY","ONLINE","WINNER","SILENT","NATURE","COUSIN","WRITER","DANCER","TOILET","ACROSS","AFRAID","ANYONE","AROUND","ASLEEP","ATTEND","BORING","BORROW","BROKEN","CANNOT","CENTER","CORNER","CREATE","DANGER","DECIDE","EASILY","FOLLOW","GROUND","NEARLY","NOBODY","PARENT","PERSON","RAINBOW","PENGUIN","CARTOON","BALLOON","PICTURE","COOKING","LIBRARY","GOODBYE","GRANDPA","COUNTRY","TUESDAY","SINGING","WEEKEND","TRAFFIC","GLASSES","DRAWING","RUNNING","POPCORN","OCTOBER","PANCAKE","POPULAR","CAREFUL","SPECIAL","STATION","SUNRISE","OUTSIDE","CORRECT","BECAUSE","WEEKDAY","SCIENCE","ALREADY","COLLEGE","DRIVER","ELEVEN","TWELVE","CLEVER","INVITE","AVOID","HOTEL","HONEY","BROTHER","HEALTH","SHORT","TEACHER","CHANGE","CHICKEN","CHOOSE","MARK","MARKET","CAMERA","MIRROR","MOVING","YUMMY","MAGIC","JUNGLE","JUMPING","PUZZLE","FREEZE","EXTRA","BOXING","SQUARE","EXCITE","SUBJECT"],["SWEAT","SCARF","BLANK","PURSE","ALLOW","AGREE","APPLY","CLICK","KNOCK","REPLY","SWEEP","PROUD","SILLY","WORRY","SOUND","FOCUS","PRETTY","PUBLIC","REALLY","REASON","REPEAT","RETURN","SECOND","SINGLE","SLOWLY","STRONG","AUGUST","SUNSET","LATELY","GOLDEN","PRINCE","ROCKET","BUBBLE","POSTER","FRIDGE","SUPPER","TEAPOT","LAPTOP","SOCCER","SKIING","SUBWAY","WAITER","ACCEPT","BELONG","DELETE","FORGOT","NOTICE","UNLOCK","USEFUL","BEAUTY","LONELY","POLITE","SLEEPY","LOUDLY","SAFETY","SECRET","NEARBY","RESULT","FEELING","FINALLY","INCLUDE","NATURAL","USUALLY","DANCING","PAINTER","CONCERT","CUPCAKE","NOODLES","DESSERT","SEAFOOD","PUDDING","BISCUIT","BLANKET","SWEATER","DESKTOP","BOOKING","READING","SAILING","CAPITAL","TOURIST","FOREIGN","PARKING","FACTORY","DENTIST","COLLECT","PROTECT","PERFECT","STRANGE","CLEARLY","BUILDING","COLORFUL","FRIENDLY","INTEREST","INTERNET","LANGUAGE","NOTEBOOK","SATURDAY","SNOWBALL","DINOSAUR","DUCKLING","PRINCESS","PAINTING","BACKPACK","KEYBOARD","PASSWORD","POSTCARD","LEARNING","SPEAKING","SPELLING","PRACTICE","STUDYING","BASEBALL","AIRPLANE","CROSSING","PASSPORT","GRANDSON","STRANGER","FAVORITE","VACATION","EVENING","VILLAGE","RECEIVE","VISITOR","LEAVES","HUNGRY","HOLIDAY","BIRTHDAY","KITCHEN","ATHLETE","HOMEWORK","MACHINE","ANIMAL","TOMORROW","WELCOME","MOVIES","ELEPHANT","MONSTER","JANUARY","QUESTION","EXAMPLE","EXCITED","EXERCISE","AMAZING","QUICKLY","JELLY","OBJECT","UNIQUE"]],puzzles=[[["RABBIT",3,1,0],["SPIDER",1,5,1],["PANDA",2,2,1],["BEAR",5,4,0],["GOAT",6,0,0],["TIGER",4,0,1],["FROG",4,7,1]],[["CANDY",4,1,0],["BANANA",1,2,1],["BERRY",0,5,1],["PEANUT",6,0,0],["PEAR",1,4,0],["APPLE",5,0,1],["ORANGE",0,7,1]],[["PAPER",5,1,0],["STUDENT",1,4,1],["PENCIL",5,1,1],["WRITING",2,1,0],["LESSON",10,1,0],["LEARN",6,6,1],["WORD",0,2,1]],[["FOREST",5,1,0],["FLOWER",5,1,1],["GARDEN",3,3,1],["GRASS",10,0,0],["GREEN",3,3,0],["WAVE",0,6,1],["SAND",5,5,1]],[["FOOTBALL",5,0,0],["TENNIS",5,3,1],["BICYCLE",0,6,1],["PLAYER",3,3,0],["SKATING",1,2,0],["BALL",0,4,1],["SPORT",3,1,1]],[["BUTTER",5,0,0],["COFFEE",0,4,1],["FRUIT",1,2,1],["FOOD",2,4,0],["COOK",0,4,0],["BREAD",5,0,1],["DRINK",2,7,1]],[["TRUCK",5,3,0],["TRAIN",4,4,1],["TICKET",2,7,1],["PLANE",8,1,0],["AIRPORT",2,1,0],["CITY",1,2,1],["TRIP",5,1,1]]]
 const boardThemes=["动物园","小吃摊","教室里","大自然","运动场","小餐馆","去旅行"]
 const recentKey='sky-spelling.history.v2',issued=new Set(),answered=new Set()
@@ -622,7 +622,7 @@ const center=.86,mod=(v,n)=>(v%n+n)%n
 let num=rows.length,slots=num,pitch=tau/slots,rad=num/tau
 const drum=group(scene,0,center),rowNodes=[],things=rows.map(r=>r.map(()=>null))
 let scroll=0,goal=0,vel=0,hand=null,time=0,highlight=null,lastTap=null,solved=null
-let change=null,attention=null,paused=false,ended=null,cleared=0,remaining=INTERVAL,lastScoreAt=-10
+let change=null,attention=null,paused=false,ended=null,cleared=0,remaining=pumpDelay(1),lastScoreAt=-10
 const rowY=i=>i+(!change||i<change.i?0:(change.gap-1)*(i===change.i?.5:1))
 const front=i=>Math.atan2(sin((rowY(i)-scroll)*pitch),cos((rowY(i)-scroll)*pitch))
 const canTurn=()=>!boss&&!paused&&!ended&&!roundOver&&!hand&&num>1
@@ -655,6 +655,7 @@ function refreshShop(){
  $('wallet').title=coins+' 枚金币'
  if(store.hidden)return
  $('cash').textContent=coins
+ $('rescue').hidden=!stranded()
  const price=prices[capacity-base]
  $('expand').disabled=!price||coins<price
  $('sizeNote').textContent='当前 '+capacity+' 个槽位，最多 12 个'
@@ -688,6 +689,16 @@ function hintOptions(){
 function leaveStore(){
  store.hidden=true;paused=false;syncMusic();then=0;trade=null;$('buy').blur()
 }
+function stranded(){
+ const need=demand()
+ return need.length>0&&q.every(b=>b.ch&&!need.includes(b.ch))
+}
+$('rescue').onclick=()=>{
+ if(store.hidden||!stranded())return
+ const ch=demand()[0]
+ scene.remove(q[0]);entry(ch,0).born=time;pick=0;mark.visible=true
+ leaveStore();status('已免费补入 '+ch)
+}
 function swap(ch){
  if(store.hidden||trade===null||coins<2||!q[trade].ch||ch===q[trade].ch)return
  const j=trade
@@ -715,7 +726,7 @@ $('reveal').onclick=()=>{
 $('leave').onclick=leaveStore
 $('buy').onclick=()=>{
  if(locked()||hand||feed||roundOver){if(!paused&&!ended)status('等小鸟站稳后再打开商店');return}
- clearHeld();paused=true;syncMusic();then=0;vel=0;goal=Math.round(scroll);trade=pick;lastTap=null
+ paused=true;syncMusic();then=0;vel=0;goal=Math.round(scroll);trade=pick;lastTap=null
  store.hidden=false;$('receipt').textContent='商店打开时，乌鸦暂停打气。';refreshShop()
 }
 
@@ -887,7 +898,7 @@ $('more').onclick=openMenu
 STAGES.forEach(([name,n,s],i)=>{
  const btn=document.createElement('button')
  btn.classList.toggle('active',level===i+1)
- btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+s+' 秒</small>'
+ btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(i===6?s:Math.round(s*.55*10)/10)+' 秒起</small>'
  btn.onclick=()=>{if(level===i+1&&!ended)closeMenu();else go(i+1)}
  $('list').appendChild(btn)
 })
@@ -1090,7 +1101,7 @@ gas.material.onBeforeCompile=sh=>{
 for(let i=0;i<num;i++)rowNodes.push(group(drum))
 function alignRows(count){
  slots=Math.max(8,count);pitch=tau/slots
- rad=1.065+.115*count
+ rad=1.065+.115*Math.min(count,8)+.092*Math.max(0,count-8)
  gas.scale.y=gas.scale.z=rad/baseRadius
  $('dock').style.setProperty('--rowOffset','calc('+Math.max(2.56,rad-.40)+' * var(--unit))') 
  rowNodes.forEach((p,i)=>{
@@ -1105,7 +1116,7 @@ function nearestRow(){
  return j
 }
 function resizeRows(i,adding,replacing=false){
- clearHeld();const anchor=nearestRow()
+ const anchor=nearestRow()
  // Keep a swipe or wheel target in the same revolution as the anchored row.
  const wrap=Math.round((scroll-anchor)/slots)*slots
  scroll-=wrap;goal-=wrap
@@ -1296,8 +1307,12 @@ function supplyTick(){
  const k=q.findIndex(b=>!b.ch&&b.due<=time)
  if(k<0)return
  const empty=q[k],stock=q.map(b=>b.ch).filter(Boolean)
- const helpful=time>=empty.assistAt||empty.roll<[0,.72,.63,.53,.44,.36,.27,.21][level]
- const next=chooseLetter(stock,demand(),helpful)
+ const needs=demand(),missing=missingLetters(needs,stock)
+ const load=boss?pressure+1:num
+ const chance=[0,.72,.63,.53,.44,.36,.27,.21][level]
+ const helpful=time>=empty.assistAt||empty.roll<chance+(1-chance)*Math.min(1,(load-1)/7)
+ const urgent=load>=8||!stock.some(ch=>needs.includes(ch))
+ const next=missing.length&&(urgent||helpful)?missing[0]:chooseLetter(stock,needs,helpful)
  if(!next)return
  scene.remove(empty)
  if(pick===null){
@@ -1308,7 +1323,7 @@ function supplyTick(){
 }
 function vacancy(){
  const empty=group(scene,-5.89,bY(),2.54)
- empty.ch='';empty.due=time+refillDelay;empty.assistAt=time+helpDelay;empty.roll=Math.random()
+ empty.ch='';empty.due=time+refillDelay*(1-.48*clamp((boss?pressure:num-1)/10,0,1));empty.assistAt=time+helpDelay;empty.roll=Math.random()
  return empty
 }
 function refill(k){
@@ -1338,28 +1353,6 @@ function launch(v,k,drag=false){
  refill(k);lastTap=null
  return true
 }
-let held=null
-function clearHeld(){
- if(!held)return
- held=null;hover.visible=false;guide.textContent=guideText;hint=false
-}
-function sourceOfHeld(){
- if(!held)return null
- const {cell,row,k,b}=held
- if(cell)return !cell.locked&&cell.b===b?{cell}:null
- const i=rows.indexOf(row)
- if(i<0||things[i][k]!==b||solved?.i===i||waitingRows.includes(row)||change?.i===i)return null
- return {row,i,k}
-}
-function showHeld(){
- if(!held)return
- const src=sourceOfHeld()
- if(!src){clearHeld();return}
- const p=src.cell?v3(src.cell.x,src.cell.y,4.6):aim(src.i,src.k)
- hover.position.set(p.x,p.y,5)
- hover.scale.set(src.cell?.69:gapX(src.i)*.96,src.cell?.66:.85,1)
- hover.visible=!!src.cell||Math.abs(front(src.i))<1.25
-}
 function clearSource(src){
  if(src.cell)writeCell(src.cell,'_')
  else{put(src.i,src.k,'_');surface()}
@@ -1369,36 +1362,15 @@ function toBelt(ch,k,origin){
  flights.push({b,origin,reverse:true,angle:0,start:time,size:.87,duration:reduce ? .055 : .185})
 }
 function takeBack(src,b){
- const k=q.findIndex(o=>!o.ch)
  pick=null;mark.visible=false;lastTap=null
- if(k<0){
-  // Leave both letters in place until the player identifies a destination.
-  held={...src,b};showHeld()
-  guide.textContent='已满 · 点空格移动，或点传送带上的鸟交换';hint=false
-  return
- }
- const origin=b.getWorldPosition(v3(0,0,0))
- scene.remove(q[k]);toBelt(b.ch,k,origin);clearSource(src)
- status('已取回')
-}
-function moveHeld(v){
- const src=sourceOfHeld()
- if(!src){clearHeld();return}
- const {b}=held
- if(v.q!==undefined){
-  const other=q[v.q]
-  if(!other.ch||flights.some(f=>f.b===other))return
-  if(other.ch===b.ch){clearHeld();return}
-  const origin=b.getWorldPosition(v3(0,0,0))
-  clearHeld();clearSource(src);endGrip(other);other.home=null
-  flights.push({...src,b:other,origin:other.position.clone(),angle:other.rotation.z,size:other.scale.x,start:time,duration:reduce ? .055 : .198})
-  toBelt(b.ch,v.q,origin);status('已交换')
- }else if(available(v)){
-  const origin=b.getWorldPosition(v3(0,0,0))
-  clearHeld();clearSource(src)
-  const moving=bird(scene,b.ch);moving.position.copy(origin)
-  flights.push({b:moving,cell:v.cell,row:rows[v.i],k:v.k,origin,angle:0,size:.87,start:time,duration:reduce ? .055 : .185})
- }else clearHeld()
+ const origin=b.getWorldPosition(v3(0,0,0)),ch=b.ch
+ const gap=q.findIndex(o=>!o.ch)
+ const [out]=q.splice(Math.max(0,gap),1)
+ endGrip(out);scene.remove(out)
+ clearSource(src)
+ toBelt(ch,capacity-1,origin)
+ feed={start:time,reverse:true,from:q.map(o=>o.position.x)}
+ status(gap<0?'已取回 '+ch+' · 最左侧 '+out.ch+' 离队':'已取回 '+ch)
 }
 function drop(i,k){
  if(rows[i][k]==='_'||solved?.i===i||change?.i===i||waitingRows.includes(rows[i]))return
@@ -1619,7 +1591,7 @@ function locate(e,forDrop=false){const x=(e.clientX-innerWidth/2)/scale,y=(inner
 function tap(e,idx){
  if(paused||ended||roundOver)return
  let v=idx===undefined?locate(e):{q:idx}
- if(held){moveHeld(v);return}
+ 
  if(v.q!==undefined){if(!q[v.q].ch||flights.some(f=>f.b===q[v.q])){status('下一只小鸟正在路上');return}pick=pick===v.q?null:v.q;mark.visible=pick!==null;if(pick!==null)status('点空格，让它飞过去');lastTap=null;return}
  if(boss){gridTap(v.cell);return}
  if(v.clue!==undefined){
@@ -1647,7 +1619,7 @@ stage.onpointerdown=e=>{
  e.preventDefault()
  const v=locate(e),b=q[v.q]
  hand={ptr:e.pointerId,x:e.clientX,y:e.clientY,start:scroll,last:e.clientY,t:performance.now(),speed:0,move:false,belt:v.q!==undefined,idx:v.q,bird:b,
-  rollable:v.q===undefined&&v.clue===undefined&&onDrum(e)&&!held,
+  rollable:v.q===undefined&&v.clue===undefined&&onDrum(e),
   down:v,threshold:Math.max(e.pointerType==='touch'?8:4,v.q===undefined&&pick!==null?.19*scale:0)}
  if(v.clue===undefined)lastPatch=null
  if(v.q!==undefined)lastTap=null
@@ -1659,7 +1631,7 @@ stage.onpointerdown=e=>{
   Object.assign(hand,{tx:x,ty:y,vx:0,vy:0,roll:0,omega:0,gx:clamp((x-beltCenter(v.q))/bSize(),-.465,.465),gy:clamp((y-(b.home?bY():b.position.y))/bSize(),-.435,.43)})
  }
  if(v.i!==undefined)hand.row=rows[v.i]
- if(!held&&pick!==null&&available(v))showTarget(v)
+ if(pick!==null&&available(v))showTarget(v)
  stage.setPointerCapture(e.pointerId)
  if(hand.rollable){clearTimeout(stage.s);goal=scroll;vel=0}
 }
@@ -1670,7 +1642,7 @@ stage.onpointermove=e=>{
  if(h.belt){
   if(!h.preview||flights.some(f=>f.b===h.bird)){h.cancelTap=true;return}
   if(!h.drag&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>Math.max(h.threshold*.8,.052*scale)){
-   clearHeld();h.drag=true;h.startTime=time;h.startSize=bSize();beginGrip(h,h.bird)
+   h.drag=true;h.startTime=time;h.startSize=bSize();beginGrip(h,h.bird)
    mark.visible=false;pick=null;lastTap=null;stage.style.cursor='grabbing'
   }
   if(h.drag){h.cx=e.clientX;h.cy=e.clientY;swing(0)}
@@ -1681,7 +1653,7 @@ stage.onpointermove=e=>{
  if(!h.rollable)return
  const d=(e.clientY-h.y)/scale
  if(dy>h.threshold&&dy>dx*1.15)h.move=true
- if(h.move){clearHeld();stage.style.cursor='grabbing';const t=performance.now();h.speed=mix(h.speed,(e.clientY-h.last)*1000/scale/Math.max(11,t-h.t),.58);h.last=e.clientY;h.t=t;scroll=h.start+d;lastTap=null}
+ if(h.move){stage.style.cursor='grabbing';const t=performance.now();h.speed=mix(h.speed,(e.clientY-h.last)*1000/scale/Math.max(11,t-h.t),.58);h.last=e.clientY;h.t=t;scroll=h.start+d;lastTap=null}
 }
 stage.onpointerup=e=>{
  if(hand?.ptr!==e.pointerId)return
@@ -1703,13 +1675,13 @@ stage.onpointerup=e=>{
 stage.onpointercancel=stage.onlostpointercapture=e=>{if(hand?.ptr===e.pointerId){const rolling=hand.move;releaseBird();if(rolling){goal=Math.round(scroll);vel=0}}}
 window.addEventListener('blur',releaseBird)
 
-stage.addEventListener('wheel',e=>{e.preventDefault();if(!canTurn()||!onDrum(e)||beltZone((e.clientX-innerWidth/2)/scale,(innerHeight/2-e.clientY)/scale))return;clearHeld();const amount=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?80:1)
+stage.addEventListener('wheel',e=>{e.preventDefault();if(!canTurn()||!onDrum(e)||beltZone((e.clientX-innerWidth/2)/scale,(innerHeight/2-e.clientY)/scale))return;const amount=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?80:1)
  const turn=-clamp(amount/64,-1,1)
  goal+=turn
  if(num>=slots||(goal>=0&&goal<num))vel=clamp(vel+turn*13,-24,24)
  clearTimeout(stage.s);stage.s=setTimeout(()=>goal=Math.round(goal),65)},{passive:false})
-onkeydown=e=>{if(hand?.belt){if(e.key==='Escape')releaseBird();return}if(held&&e.key==='Escape'){clearHeld();return}if(!store.hidden){if(e.key==='Escape')leaveStore();return}if(!$('choose').hidden){if(e.key==='Escape')closeMenu();return}if(e.code==='Space'&&e.target===document.body){e.preventDefault();pausePlay();return}if(!hand&&!paused&&!ended&&e.key==='Escape'){pick=null;mark.visible=false}
- if(canTurn()){if(e.key==='ArrowUp'||e.key==='ArrowDown'){clearTimeout(stage.s);clearHeld();e.preventDefault()}if(e.key==='ArrowUp')goal--;if(e.key==='ArrowDown')goal++}}
+onkeydown=e=>{if(hand?.belt){if(e.key==='Escape')releaseBird();return}if(!store.hidden){if(e.key==='Escape')leaveStore();return}if(!$('choose').hidden){if(e.key==='Escape')closeMenu();return}if(e.code==='Space'&&e.target===document.body){e.preventDefault();pausePlay();return}if(!hand&&!paused&&!ended&&e.key==='Escape'){pick=null;mark.visible=false}
+ if(canTurn()){if(e.key==='ArrowUp'||e.key==='ArrowDown'){clearTimeout(stage.s);e.preventDefault()}if(e.key==='ArrowUp')goal--;if(e.key==='ArrowDown')goal++}}
 // A crow on a little cloud. It grips the piston at the two ends of its crossbar.
 const crowRig=group(scene,4.04,4.48,3.9)
 const shades=new Map()
@@ -2105,6 +2077,11 @@ function renderMeter(){
  if(change)message=change.replacing?'下一词':change.adding?'打气  +1 行':'拼对了  −1 行'
  hudText(clock,message)
 }
+function pumpDelay(n){
+ if(boss)return INTERVAL
+ const t=clamp((n-1)/(LIMIT-1),0,1)
+ return Math.round(INTERVAL*(.55+.95*t+.85*t**5)*10)/10
+}
 function tickPressure(dt){
  if(ended)return
  remaining=cleared>=objective?INTERVAL:Math.max(0,remaining-dt)
@@ -2114,7 +2091,7 @@ function tickPressure(dt){
   // Keep all array indices stable throughout a flight or a removal.
   releaseBird();vel=0;stage.style.cursor='grab'
   if(num>=LIMIT){result(false);return}
-  remaining=INTERVAL
+  remaining=pumpDelay(num+1)
   resizeRows(nearestRow()+1,true)
  }
  animateCrow();renderMeter()
@@ -2125,7 +2102,7 @@ function showPanel(title,description,label){
 }
 function pausePlay(){
  if(ended)return
- clearHeld();releaseBird();paused=!paused;syncMusic();vel=0;then=0;goal=Math.round(scroll)
+ releaseBird();paused=!paused;syncMusic();vel=0;then=0;goal=Math.round(scroll)
  if(paused)showPanel('暂停','气球和乌鸦都在等你','继续拼词')
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
@@ -2134,7 +2111,7 @@ resume.onclick=()=>{if(!ended)pausePlay();else go(ended.win?level%7+1:level)}
 document.addEventListener('visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
 const falling=[]
 function result(win){
- clearHeld();$('patchRail').hidden=true;ended={win,start:time};syncMusic()
+ $('patchRail').hidden=true;ended={win,start:time};syncMusic()
  if(win){
   medals|=1<<(level-1)
   try{localStorage.setItem(completedKey,medals)}catch{}
@@ -2282,8 +2259,8 @@ function loop(now){
  }
  belt.position.y=-5.45-beltOffset;let frac=feed?clamp((time-feed.start)/.28,0,1):1
  if(feed){
- let x=soft(frac);checks.position.x=(x*7)%1*.26
- spinRollers(-x*PI*3)
+ let x=soft(frac);const direction=feed.reverse?-1:1;checks.position.x=direction*(x*7)%1*.26
+ spinRollers(-direction*x*PI*3)
  q.forEach((b,j)=>{if(!flights.some(f=>f.b===b))b.position.x=mix(feed.from[j],bX(j),x)})
  if(frac===1)feed=null
  }
@@ -2303,7 +2280,7 @@ function loop(now){
  live(b,scaleB);b.rotation.z=up?.078*sin(time*6):feed&&k<=feed.k?-.155*sin(frac*tau):.017*sin(time*1.7+b.phase)
  if(up)mark.position.set(b.position.x,-4.94-beltOffset,2.67)
  })
- swing(dt);moveFlights();showHeld();updateSkin()
+ swing(dt);moveFlights();updateSkin()
  renderer.render(scene,cam)
 }
 requestAnimationFrame(loop)
