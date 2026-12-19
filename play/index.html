@@ -198,6 +198,15 @@ body.storm #modes{top:calc(50% - 5.22 * var(--unit));left:50%}
  body.storm #shop{flex-direction:column}
  body.storm #task{max-width:14vw}
 }
+body.wideFlight #meter{left:2%;top:4%;margin:0}
+body.wideFlight #modes{left:50%;top:3%;font-size:clamp(11px,1.2vw,18px)}
+body.wideFlight #pause{left:32%;top:3%;margin:0}
+body.wideFlight #dock{top:calc(50% + 4.89 * var(--unit));width:95%;transform:translate(-50%,-50%)}
+body.wideFlight #dock #meaning{max-width:24%}
+body.wideFlight #shop{flex-direction:column}
+body.wideFlight #dock #task{max-width:18vw}
+body.wideFlight #guide{bottom:1%!important}
+@media(max-height:450px){body.wideFlight #guide{font-size:10px}body.wideFlight #pause{left:27%}body.wideFlight #modes{top:1.2%}}
 </style>
 <body><section id="intro"><picture><source media="(orientation:portrait)" srcset="./tall.jpg"><img src="./wide.jpg" fetchpriority="high" alt="Coco拼写大冒险"></picture><button id="startGame" disabled>加载中…</button></section><!--
 ECDICT • https://github.com/skywind3000/ECDICT
@@ -346,7 +355,7 @@ const v3=(x,y,z=0)=>new T.Vector3(x,y,z)
 let W,H,scale,beltOffset=0;
 function size(){
  let w=innerWidth,h=innerHeight;scale=Math.min(w/12.84,h/14.84);
- W=w/scale;H=h/scale;Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2600000/(w*h))));renderer.setSize(w,h,false);beltOffset=location.hash==="#stage-7"&&document.body.classList.contains("storm")?innerWidth/innerHeight>=1.5?.85:clamp((H-14.84)*.43,0,5.2):clamp((H-13.84)*.67,0,1.45);guide.style.bottom=Math.max(1.8,(.5-(6.12+beltOffset)/H)*100-22/h*100)+'%';
+ W=w/scale;H=h/scale;Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2600000/(w*h))));renderer.setSize(w,h,false);beltOffset=document.body.classList.contains("storm")?innerWidth/innerHeight>=1.5?.85:clamp((H-14.84)*.43,0,5.2):w/h>=1.5?.86:clamp((H-13.84)*.67,0,1.45);guide.style.bottom=Math.max(1.8,(.5-(6.12+beltOffset)/H)*100-22/h*100)+'%';
  document.body.style.setProperty('--beltTop',(3.035+beltOffset)*scale+'px');document.body.style.setProperty('--unit',scale+'px');document.body.style.setProperty('--extra',(.31*beltOffset*scale)+'px')
  skyPaint(w,h)
 }
@@ -777,7 +786,9 @@ if(boss)board=newBoard()
 
 const center=.86,mod=(v,n)=>(v%n+n)%n
 let num=rows.length,slots=num,pitch=tau/slots,rad=num/tau
-const drum=group(scene,0,center),rowNodes=[],things=rows.map(r=>r.map(()=>null))
+let zoomX=1,zoomY=1
+const drumRoot=group(scene,0,center)
+const drum=group(drumRoot),rowNodes=[],things=rows.map(r=>r.map(()=>null))
 let scroll=0,goal=0,vel=0,hand=null,time=0,highlight=null,lastTap=null,solved=null
 let change=null,attention=null,paused=!history.state?.cocoContinue,ended=null,cleared=0,remaining=pumpDelay(1),lastScoreAt=-10
 const rowY=i=>i+(!change||i<change.i?0:(change.gap-1)*(i===change.i?.5:1))
@@ -1071,6 +1082,7 @@ let lastPatch=null,focusLine=null,focusUntil=0
 const readable=w=>guided||revealed.has(w)
 function gridFit(i){
  const n=rows[i].length
+ if(H>16&&W<14&&n<=6)return [.4,Math.min(1.17,7.45/n)]
  return n>8?[.87,8.14/n]:n===8?[.74,.98]:n===7?[.23,1]:[0,1]
 }
 const gridStart=i=>gridFit(i)[0],gapX=i=>gridFit(i)[1]
@@ -1259,7 +1271,7 @@ function animateRows(){
  const delta=shift-m.shift
  scroll+=delta;goal+=delta;m.shift=shift
  if(hand?.rollable)hand.start+=delta
- alignRows(num-1+m.gap)
+ alignRows(num-1+m.gap);fitRoller()
  if(t===1){
   if(m.adding){
 
@@ -1271,14 +1283,14 @@ function animateRows(){
    // The quota counts solved words, even when extra rows are still on the roller.
    if(cleared>=objective){
     change=null;vel=0;scroll=goal=num?clamp(Math.round(scroll),0,num-1):0
-    alignRows(num);surface();result(true);return
+    alignRows(num);fitRoller();surface();result(true);return
    }
    if(!num){
     change=null;scroll=goal=0
     resizeRows(0,true,true);return
    }
   }
-  change=null;alignRows(num)
+  change=null;alignRows(num);fitRoller()
  }
  if(t===0||t===1)surface()
 }
@@ -1291,7 +1303,7 @@ function put(i,k,c){
 }
 rows.forEach((row,i)=>row.forEach((c,k)=>put(i,k,c)))
 surface()
-const pinGroup=group(scene,0,center);
+const pinGroup=group(drumRoot);
 function spool(p,x,y,z,r,len,col){let obj=mesh(p,new T.CylinderGeometry(r,r,len,40),col,x,y,z);obj.rotation.z=PI/2;return obj}
 for(let s of [-1,1]){
  spool(pinGroup,s*5.72,0,0,.226,.21,'#edc98f');spool(pinGroup,s*5.84,0,0,.153,.11,'#a94734')
@@ -1496,7 +1508,7 @@ function drop(i,k){
 }
 function aim(i,k){
  const a=front(i),x=pad(i,k),r=radiusAt(x)+.12
- return v3(x,drum.position.y+r*sin(a),r*cos(a))
+ return v3(x*zoomX,drumRoot.position.y+zoomY*r*sin(a),zoomY*r*cos(a))
 }
 function moveFlights(){
  for(const f of [...flights]){
@@ -1523,7 +1535,7 @@ function moveFlights(){
   }
   b.rotation.x=reverse?0:-a*s;b.rotation.y*=1-s
   b.rotation.z=f.angle*(1-s)+(.26*dir*sin(t*tau)+.062*sin(PI*3*t))*(reduce?0:1)
-  const size=reverse?bSize():cell?birdSize:.94
+  const size=reverse?bSize():cell?birdSize:Math.min(.94,.91*pitch*rad)*Math.min(zoomX,zoomY)
   const amount=reduce?s:reverse?soft(t):.35*soft(t)+.65*snap
   live(b,mix(f.size,size,amount))
   if(!reduce){b.scale.y*=1+.075*sin(tau*t);b.scale.x*=1-.047*sin(tau*t)}
@@ -1633,7 +1645,7 @@ function showTarget(v){
  hover.visible=available(v)
  if(hover.visible){
   const p=v.cell?v3(v.cell.x,v.cell.y,4.6):aim(v.i,v.k)
-  hover.position.set(p.x,p.y,5);hover.scale.set(v.cell?cloudPitch*.88:gapX(v.i)*.96,v.cell?cloudStep*.83:.85,1)
+  hover.position.set(p.x,p.y,5);hover.scale.set(v.cell?cloudPitch*.88:zoomX*gapX(v.i)*.96,v.cell?cloudStep*.83:zoomY*Math.min(.85,pitch*rad*.91),1)
  }
 }
 // Carry the last pose into the catch. Release each end at its own natural frequency.
@@ -1686,14 +1698,15 @@ function beltZone(x,y){
 }
 function onDrum(e){
  const x=(e.clientX-innerWidth*.5)/scale,y=(innerHeight*.5-e.clientY)/scale
- return !boss&&num>1&&Math.abs(x)<5.66&&Math.abs(y-drum.position.y)<radiusAt(x)+.06
+ return !boss&&num>1&&Math.abs(x)<5.66*zoomX&&Math.abs(y-drumRoot.position.y)<(radiusAt(x/zoomX)+.06)*zoomY
 }
 
-function locate(e,forDrop=false){const x=(e.clientX-innerWidth/2)/scale,y=(innerHeight/2-e.clientY)/scale
+function locate(e,forDrop=false){let x=(e.clientX-innerWidth/2)/scale,y=(innerHeight/2-e.clientY)/scale
  const zone=!forDrop&&beltZone(x,y)
  if(zone)return zone
  if(boss)return gridHit(x,y)
- let a=Math.asin(clamp((y-drum.position.y)/(radiusAt(x)+.11),-1,1))
+ x/=zoomX;y=(y-drumRoot.position.y)/zoomY
+ let a=Math.asin(clamp(y/(radiusAt(x)+.11),-1,1))
  let r=Math.round(scroll+a/pitch),i=mod(r,slots)
  if(change){
   i=nearestRow()
@@ -1702,9 +1715,9 @@ function locate(e,forDrop=false){const x=(e.clientX-innerWidth/2)/scale,y=(inner
  }
  if(!rows[i])return {ok:false}
  const box=clueBox(i)
- if(x<box.edge&&x>=box.x-box.width/2-.15&&Math.abs(front(i))<1.15&&Math.abs(y-drum.position.y)<rad+.12)return {clue:i}
+ if(x<box.edge&&x>=box.x-box.width/2-.15&&Math.abs(front(i))<1.15&&Math.abs(y)<rad+.12)return {clue:i}
  let k=Math.floor((x-gridStart(i))/gapX(i)+rows[i].length/2)
- return {x,y,i,k,r,ok:k>=0&&k<rows[i].length&&Math.abs(y-center)<rad+.05}
+ return {x,y,i,k,r,ok:k>=0&&k<rows[i].length&&Math.abs(y)<rad+.05}
 }
 function tap(e,idx){
  if(paused||ended||roundOver)return
@@ -1769,9 +1782,9 @@ stage.onpointermove=e=>{
  const dx=Math.abs(e.clientX-h.x),dy=Math.abs(e.clientY-h.y)
  if(Math.max(dx,dy)>h.threshold){h.cancelTap=true;hover.visible=false;lastPatch=null;lastTap=null}
  if(!h.rollable)return
- const d=(e.clientY-h.y)/scale
+ const d=(e.clientY-h.y)/scale/zoomY
  if(dy>h.threshold&&dy>dx*1.15)h.move=true
- if(h.move){stage.style.cursor='grabbing';const t=performance.now();h.speed=mix(h.speed,(e.clientY-h.last)*1000/scale/Math.max(11,t-h.t),.58);h.last=e.clientY;h.t=t;scroll=h.start+d;lastTap=null}
+ if(h.move){stage.style.cursor='grabbing';const t=performance.now();h.speed=mix(h.speed,(e.clientY-h.last)*1000/scale/zoomY/Math.max(11,t-h.t),.58);h.last=e.clientY;h.t=t;scroll=h.start+d;lastTap=null}
 }
 stage.onpointerup=e=>{
  if(hand?.ptr!==e.pointerId)return
@@ -1822,6 +1835,30 @@ ball(cloud,-.41,.175,.45,.62,.066,.23,'#efe2ce')
 ball(cloud,.69,.167,.53,.50,.055,.17,'#f2deca')
 pack(cloud)
 
+let rollerY=center
+function fitRoller(){
+ if(boss)return
+ const wide=innerWidth/innerHeight>=1.5
+ const phone=wide&&innerHeight<=650
+ document.body.classList.toggle('wideFlight',wide)
+ rollerY=wide?1.08:center
+ // Keep the entire roller isotropic. Only the framing changes as the cylinder fills.
+ const frameWidth=wide?Math.min(W*(phone?.75:.71)/11.84,2.22):Math.min(1.23,(W-.55)/11.84)
+ const frameHeight=wide?4.26:3.50+Math.min(1,Math.max(0,H-15)*.12)
+ const fit=frameHeight/(rad+.08)
+ const zoom=Math.min(frameWidth,fit)
+ zoomX=zoomY=zoom
+ drumRoot.scale.setScalar(zoom)
+ drumRoot.position.y=rollerY
+ crowRig.position.set(4.04*zoomX,wide?4.72:4.48+clamp((H-16)*.17,0,1.63),3.9)
+ hose.scale.x=crowRig.position.x/4.04
+ hose.scale.y=(crowRig.position.y-center)/(4.48-center);hose.position.y=center*(1-hose.scale.y)
+ if(!wide)$('dock').style.setProperty('--rowOffset','calc('+Math.max(2.56,rad*zoomY-.4)+' * var(--unit))')
+}
+fitRoller();addEventListener('resize',()=>{
+ fitRoller()
+ if(!boss){surface();things.forEach((line,i)=>line.forEach((o,k)=>{if(o){const x=pad(i,k);o.position.x=x;o.rotation.y=.052*x+.00244*x**3}}))}
+})
 const baron=buildBaron()
 function buildBaron(){
  const night='#24203e',plume='#353052',coal='#17152b',shine='#51486e'
@@ -2069,7 +2106,7 @@ function animateCrow(){
  pulses.forEach((bead,i)=>{
   const u=(t+(t<-.31 ? .583 : .181))/.169-.088*i
   bead.visible=!boss&&!ended&&!reduce&&u>=0&&u<=1
-  if(bead.visible)bead.position.copy(hosePath.getPointAt(u))
+  if(bead.visible)bead.position.copy(hosePath.getPointAt(u)).multiply(hose.scale).add(hose.position)
  })
 }
 
@@ -2078,35 +2115,73 @@ const meter=$('meter'),clock=$('clock'),panel=$('panel'),resume=panel.querySelec
 const bars=Array.from({length:LIMIT},()=>$('bar').appendChild(document.createElement('i')))
 // Intersections are a single cell shared by both entries.
 const grid=group(scene,0,0,4.28)
-// Each slot is a cluster of lit billows, with a pale crest and a blue underside.
-function cloudForm(){
- const root=new T.Group
- const puffs=[
- [0,-.12,.01,.48,.275,.112],
- [-.342,-.062,.026,.159,.207,.12],
- [.329,-.08,.035,.176,.212,.126],
- [-.196,.055,.03,.193,.205,.129],
- [.201,.084,.046,.191,.201,.136],
- [-.046,.141,.057,.24,.259,.156],
- [-.241,-.182,.062,.19,.158,.10],
- [.19,-.181,.067,.196,.179,.101],
- [-.02,-.167,.087,.253,.217,.111]]
- const orb=new T.SphereGeometry(1,22,14)
- for(const [x,y,z,w,h,d] of puffs){
-  const o=new T.Mesh(orb);o.scale.set(w,h,d);o.position.set(x,y,z)
-  o.rgb=0xffffff;root.add(o)
+// Shared edges are drawn only once. The translucent mist extends past the tile faces.
+const tileGeo=boss?new T.PlaneGeometry(1.005,1.005):null
+function cloudWell(top,bottom,edge){
+ const [map,c]=makeMap(192,192)
+ const g=c.createLinearGradient(0,0,36,190)
+ g.addColorStop(0,top);g.addColorStop(1,bottom)
+ c.beginPath();c.roundRect(0,0,192,192,38);c.clip()
+ c.fillStyle=g;c.fillRect(0,0,192,192)
+ const rand=rng(122)
+ for(let j=0;j<450;j++){
+  const x=rand()*192,y=rand()*192
+  const glow=c.createRadialGradient(x,y,0,x,y,rand()*35+4)
+  glow.addColorStop(0,'#ffffff10');glow.addColorStop(1,'#ffffff00')
+  c.fillStyle=glow;c.fillRect(x-40,y-40,80,80)
  }
- const g=bake(root),p=g.attributes.position,col=g.attributes.color
- const low=new T.Color('#88bff7'),high=new T.Color('#fffefd'),shade=new T.Color()
- for(let i=0;i<p.count;i++){
-  const y=p.getY(i),z=p.getZ(i)
-  shade.copy(low).lerp(high,clamp(.46+y*1.13+z*1.5,0,1))
-  col.setXYZ(i,shade.r,shade.g,shade.b)
- }
- return g
+ c.shadowColor=edge;c.shadowBlur=18;c.shadowOffsetY=10
+ c.lineWidth=15;c.strokeStyle=edge;c.stroke()
+ return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
 }
-const tileGeo=boss?cloudForm():null
-const tileMat=['#ffffff','#ffcb40','#addbf1','#87e1ac','#ff9077'].map(c=>material(c,{vertexColors:true}))
+const tileMat=boss?[
+ cloudWell('#7394ce','#c3ddff','#425e98'),cloudWell('#ffab45','#ffe59e','#e9762c'),
+ cloudWell('#668aca','#b0c8ef','#405e99'),cloudWell('#40b3a7','#adf3c5','#398967'),cloudWell('#ed796f','#ffc4ac','#b7435d')
+]:[]
+let rimCloud
+function weaveClouds(){
+ if(rimCloud){grid.remove(rimCloud);rimCloud.material.map.dispose();rimCloud.material.dispose();rimCloud.geometry.dispose()}
+ const cells=[...board.cells.values()],xs=cells.map(c=>c.x),ys=cells.map(c=>c.y)
+ const l=Math.min(...xs)-cloudPitch*.73,r=Math.max(...xs)+cloudPitch*.73
+ const t=Math.max(...ys)+cloudStep*.73,b=Math.min(...ys)-cloudStep*.73
+ const u=115/Math.max(cloudPitch,cloudStep)
+ const [map,c]=makeMap(Math.ceil((r-l)*u),Math.ceil((t-b)*u))
+ const edges=new Map(),rand=rng(712)
+ for(const cell of cells){
+  const x=(cell.x-l)*u,y=(t-cell.y)*u,w=cloudPitch*u*.5,h=cloudStep*u*.5
+  for(const k of [-1,1]){
+   edges.set('h'+Math.round(x)+':'+Math.round(y+k*h),[x-w,y+k*h,w*2,0])
+   edges.set('v'+Math.round(x+k*w)+':'+Math.round(y),[x+k*w,y-h,0,h*2])
+  }
+ }
+ const radius=Math.min(cloudPitch,cloudStep)*u*.058
+ // Fill the inner corners with soft vapour and a little warm reflected light.
+ for(const cell of cells){
+  const x=(cell.x-l)*u,y=(t-cell.y)*u,w=cloudPitch*u,h=cloudStep*u
+  c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,Math.min(w,h)*.18)
+  c.shadowColor='#ffc5a4';c.shadowBlur=radius
+  c.lineWidth=radius*.98;c.strokeStyle='#ffe1cbd9';c.stroke()
+ }
+ c.shadowBlur=0
+ c.lineCap='round'
+ for(const [width,color] of [[3.8,'#fff0ee44'],[1.75,'#ffd9cb'],[.9,'#fff5dd']]){
+  c.strokeStyle=color;c.lineWidth=width*radius;c.beginPath()
+  for(const [x,y,dx,dy] of edges.values()){c.moveTo(x,y);c.lineTo(x+dx,y+dy)}
+  c.stroke()
+ }
+ for(const [x,y,dx,dy] of edges.values()){
+  const n=Math.ceil((dx+dy)/radius*4)
+  for(let i=0;i<n;i++){
+   const p=i/n,off=(rand()+rand()-1)*radius*1.63
+   const a=x+dx*p+(dy?off:0),v=y+dy*p+(dx?off:0),s=radius*(.32+rand()*.89)
+   const g=c.createRadialGradient(a-s*.18,v-s*.3,0,a,v,s)
+   g.addColorStop(0,'#fffcebf5');g.addColorStop(.48,'#ffe5d6db');g.addColorStop(.79,'#ffc9be84');g.addColorStop(1,'#ffced000')
+   c.fillStyle=g;c.fillRect(a-s,v-s,s*2,s*2)
+  }
+ }
+ rimCloud=mesh(grid,new T.PlaneGeometry(r-l,t-b),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}), (l+r)/2,(t+b)/2,.07)
+ rimCloud.renderOrder=2
+}
 let cloudPitch=1,cloudStep=1,birdSize=.8
 function layoutClouds(){
  const cells=Array.from(board.cells.values())
@@ -2120,16 +2195,17 @@ function layoutClouds(){
  cloudStep=(ceiling-floor)/(bottom-top+1)
  cloudPitch=Math.min(width/(right-left+1),cloudStep*1.48)
  cloudStep=Math.min(cloudStep,cloudPitch*1.15)
- birdSize=Math.min(cloudPitch*.83,cloudStep*.86)
+ birdSize=Math.min(cloudPitch*.84,cloudStep*.85)
  crowRig.position.y=4.28+rise
  document.body.style.setProperty('--rise',rise*scale+'px')
  for(const c of cells){
   c.x=(c.key%11-(left+right)/2)*cloudPitch
   c.y=(ceiling+floor)/2+((bottom+top)/2-Math.floor(c.key/11))*cloudStep
   c.tile.position.set(c.x,c.y,0)
-  c.tile.scale.set(cloudPitch*.934,Math.min(cloudPitch*1.04,cloudStep*.98),.88)
+  c.tile.scale.set(cloudPitch,cloudStep,1)
   if(c.b){c.b.position.set(c.x,c.y,.35);c.b.scale.setScalar(birdSize)}
  }
+ weaveClouds()
 }
 function tint(c){
  const ix=c.locked?3:c.error>time?4:c.lines.length>1?1:c.ch==='_'?0:2
@@ -2201,46 +2277,102 @@ function scoreGrid(c){
 // Clouds slide behind the crossword, leaving both letters and hit targets intact.
 let stormView=0
 const banks=[],bolts=[]
+// Generate branching forks only on a new strike. Glow stays behind the playable cells.
+function lightning(side){
+ const [map,ctx]=makeMap(384,768)
+ map.generateMipmaps=false;map.minFilter=T.LinearFilter
+ const bolt=mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,0,-.6)
+ bolt.renderOrder=-1;bolt.visible=false
+ bolt.side=side
+ const rand=rng(3485+side)
+ bolt.draw=()=>{
+  ctx.clearRect(0,0,384,768)
+  const x=100+rand()*100
+  const glow=ctx.createRadialGradient(x,189,5,x,189,195)
+  glow.addColorStop(0,'#d9adffba');glow.addColorStop(.47,'#8053df69');glow.addColorStop(1,'#6831fc00')
+  ctx.fillStyle=glow;ctx.fillRect(0,0,384,400)
+  function fork(a,b,c,d,n){
+   if(!n)return [[a,b]]
+   const r=(rand()-.5)*Math.hypot(c-a,d-b)*.49
+   const m=(a+c)/2+r,y=(b+d)/2+(rand()-.5)*(d-b)*.18
+   return [...fork(a,b,m,y,n-1),...fork(m,y,c,d,n-1)]
+  }
+  function trace(points,weight){
+   ctx.beginPath()
+   for(const [a,b] of points)ctx.lineTo(a,b)
+   ctx.lineJoin='round';ctx.lineCap='round'
+   for(const [width,shade,blur] of [[14,'#8855ff44',27],[6,'#ffae8abb',12],[2.8,'#fffce7',5]]){
+    ctx.lineWidth=width*weight;ctx.strokeStyle=shade;ctx.shadowColor=shade;ctx.shadowBlur=blur;ctx.stroke()
+   }
+   ctx.shadowBlur=0
+  }
+  const path=[...fork(x,55,219,343,5),...fork(219,343,112+110*rand(),719,5)]
+  for(let j=0;j<6;j++){
+   const [a,b]=path[6+j*8]
+   trace(fork(a,b,a+(j%2?1:-1)*(54+rand()*85),b+70+rand()*90,4),.26+.24*rand())
+  }
+  trace(path,1)
+  ctx.globalCompositeOperation='destination-in'
+  const fade=ctx.createLinearGradient(0,0,0,768)
+  for(const [p,col] of [[0,'transparent'],[.17,'white'],[.7,'white'],[.95,'transparent']])fade.addColorStop(p,col)
+  ctx.fillStyle=fade;ctx.fillRect(0,0,384,768);ctx.globalCompositeOperation='source-over'
+  map.needsUpdate=true
+ }
+ return bolt
+}
+function flashStorm(){
+ for(const o of bolts){
+  if(roundOver||ended){o.visible=false;continue}
+  const final=pressure===LIMIT
+  const side=o.side
+  const span=final?1.72:pressure>=7?2.85:pressure>=4?4:INTERVAL
+  const phase=INTERVAL-remaining+(side>0?span*.47:0)
+  const at=(phase+WARNING*.28)%span
+  const seq=pressure+':'+Math.floor((phase+WARNING*.28)/span)
+  const active=final||pressure>=4||remaining<.62
+  if(!active||reduce&&!final){o.visible=false;continue}
+  if(o.seq!==seq&&(!reduce||!o.seq)){o.seq=seq;o.draw()}
+  const pulse=at<.09?at/.09:Math.exp(-4.9*(at-.09))
+  o.material.opacity=reduce?.46:Math.min(1,(final?.22:0)+pulse*(.69+.31*stormView))
+  o.visible=o.material.opacity>.035
+  const w=Math.min(8.3,W*.42)
+  o.scale.set(-side*w,w*2,1)
+  o.position.x=side*W*(.426-.102*stormView)
+  o.position.y=H*(side<0?.168:.066)+.58*Math.sin(pressure*2)
+ }
+}
 function buildStorm(){
  document.body.classList.add('storm');size();arrange()
- const cloudGeo=new T.SphereGeometry(1,26,18)
+ const vapor=new T.TextureLoader().load('./storm.png')
+ vapor.colorSpace=T.SRGBColorSpace
+ const cloudMat=new T.MeshBasicMaterial({map:vapor,transparent:true,depthWrite:false,side:T.DoubleSide})
+ const cloudGeo=new T.PlaneGeometry(1,1)
  drum.visible=pinGroup.visible=hose.visible=false
  crowRig.position.set(4.47,4.22,4)
  crowRig.scale.setScalar(1.12)
- const rand=rng(213)
- const veil=mesh(scene,new T.PlaneGeometry(80,80),new T.MeshBasicMaterial({color:0x20174b,transparent:true,opacity:0,depthWrite:false}),0,0,-5)
+ const veil=mesh(scene,new T.PlaneGeometry(100,100),new T.MeshBasicMaterial({color:0x151c55,transparent:true,opacity:0,depthWrite:false}),0,0,-5)
+ veil.renderOrder=-5
  for(const side of [-1,1]){
-  const bank=group(scene)
+  const bank=mesh(scene,cloudGeo,cloudMat,0,0,-2)
+  bank.renderOrder=side<0?-4:-3
   banks.push({bank,side,veil})
-  for(let i=0;i<3;i++)for(let j=-8;j<=8;j++){
-   const x=side*(i*3.1+rand()*1.3),y=j*1.75+rand(),z=-2+i*.62
-   ball(bank,x,y,z,2.55+rand(),1.65+rand(),1.34,['#696192','#45416f','#27254b'][i])
-   ball(bank,x-side*1.68,y+.58,z+.38,1.26,1.23,.81,['#8480b1','#5b5587','#38315d'][i])
-  }
-  for(const puff of bank.children)puff.geometry=cloudGeo
-  pack(bank)
-  const bolt=group(scene,0,0,2)
-  for(let i=0;i<10;i++){
-   const xyz=j=>v3(side*(6.12+(j%2?.12:-.12)+.10*sin(j*7)),4.8-j*.78,0)
-   mesh(bolt,new T.TubeGeometry(new T.LineCurve3(xyz(i),xyz(i+1)),1,.044,5),0xfff0a5)
-  }
-  pack(bolt);bolts.push(bolt);bolt.visible=false
+  bolts.push(lightning(side))
  }
 }
 function weather(dt){
  const danger=(pressure+1-remaining/INTERVAL)/(LIMIT+1)
  stormView=mix(stormView,roundOver?0:danger,reduce?1:1-Math.exp(-dt*4))
  for(const {bank,side,veil} of banks){
-  bank.position.x=side*(Math.max(W/2+1.5,10.4)*(1-stormView)+3.4*stormView)
-  bank.position.y=reduce?0:.34*sin(time*.84+side)
-  veil.material.opacity=.07+.69*stormView
+  const w=Math.max(H*.59,W*.84)
+  const h=Math.max(H*1.22,w*1.52)
+  const drift=reduce?0:Math.sin(.47*time+side)*.018
+  const inward=(.045+.455*stormView+drift)*W
+  bank.scale.set(-side*w,h,1)
+  bank.position.x=side*(W*.5+w*.195-inward)
+  bank.position.y=side*(h-H)*.29+(reduce?0:.26*sin(.37*time+side))
+  veil.material.opacity=.43+.54*stormView
  }
- bolts.forEach((o,i)=>{
-  o.visible=!roundOver&&(pressure===LIMIT||remaining<.55)
-  o.scale.y=pressure===LIMIT?1+Math.max(0,H-15)*.09:.27
-  o.position.y=4.8*(1-o.scale.y)+clamp((H-15)*.46,0,5.8)
-  o.position.x=(i?1:-1)*(innerWidth/innerHeight>=1.5?Math.min(W*.29,8.3)-6.12:0)+(reduce?0:.07*sin(23*time+i))
- })
+ flashStorm()
 }
 function bossFrame(dt){
  if(queuedWord&&time>=queuedWord.at){lastWord=queuedWord.word;$('en').textContent=lastWord;$('zh').textContent=meanings[lastWord];speak(lastWord);queuedWord=null}
@@ -2479,16 +2611,16 @@ function loop(now){
  }
  supplyTick()
  if(hint&&time>hint){guide.textContent=guideText;hint=false}
- drum.rotation.x=scroll*pitch;pinGroup.position.y=drum.position.y=center+(reduce?0:.045*sin(time*1.43))
+ drum.rotation.x=scroll*pitch;drumRoot.position.y=rollerY+(reduce?0:.045*sin(time*1.43))
  for(let i=0;i<num;i++){
  let a=front(i);rowNodes[i].visible=Math.abs(a)<1.56
  if(!rowNodes[i].visible)continue
  things[i].forEach((b,k)=>{
  if(!b)return
- let s=.925*clamp(1.03+(radiusAt(pad(i,k))-rad)*.22,.87,1);if(solved?.i===i)s*=clamp(1.23-5.25*(time-solved.start)+.06*sin(k),.01,1)
+ let s=Math.min(.925*clamp(1.03+(radiusAt(pad(i,k))-rad)*.22,.87,1),.91*pitch*radiusAt(pad(i,k)));if(solved?.i===i)s*=clamp(1.23-5.25*(time-solved.start)+.06*sin(k),.01,1)
  if(change?.i===i)s*=Math.max(.001,change.adding?change.gap:.001)
  if(num>=LIMIT-2&&!reduce){b.position.y=.045*Math.max(0,sin(time*12+3*k+b.phase));b.rotation.x=.09*sin(time*18+b.phase)}else{b.position.y=b.rotation.x=0}
- live(b,s);b.scale.x*=gapX(i);b.scale.z*=1-.91*soft(clamp((Math.abs(a)-1.06)/.505,0,1));b.position.z=radiusAt(pad(i,k))-rad+.119*clamp((1.48-Math.abs(a))/.28,0,1)-.175*soft(clamp((Math.abs(a)-1.34)/.22,0,1));b.scale.y*=1-.17*soft(clamp((Math.abs(a)-.74)/.55,0,1));b.rotation.z=reduce?0:.015*sin(time*1.3+b.phase)+clamp(vel,-4,4)*.016
+ live(b,s);b.scale.x*=Math.min(1,gapX(i));b.scale.z*=1-.91*soft(clamp((Math.abs(a)-1.06)/.505,0,1));b.position.z=radiusAt(pad(i,k))-rad+.119*clamp((1.48-Math.abs(a))/.28,0,1)-.175*soft(clamp((Math.abs(a)-1.34)/.22,0,1));b.scale.y*=1-.17*soft(clamp((Math.abs(a)-.74)/.55,0,1));b.rotation.z=reduce?0:.015*sin(time*1.3+b.phase)+clamp(vel,-4,4)*.016
  })
  }
  if(solved&&!change&&time-solved.start>=.235){
