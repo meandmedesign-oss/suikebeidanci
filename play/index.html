@@ -571,7 +571,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  <h2>金币商店</h2><div class="balance">本局余额 <b id="cash"></b> 金币</div>
  <button class="item" id="expand"><span>增加一个槽位<small id="sizeNote"></small></span><b id="cost"></b></button>
  <button class="item" id="reveal"><span>随机提示<small id="hintNote"></small></span><b>3 金币</b></button>
- <button id="rescue" hidden>免费补缺 · 换掉最左一只</button><div class="item"><span>指定换字<small id="swapNote"></small></span><b>2 金币</b></div>
+ <button id="rescue" hidden>免费换一格</button><div class="item"><span>指定换字<small id="swapNote"></small></span><b>2 金币</b></div>
  <div id="stock"></div><div id="alpha"></div>
  <div id="receipt" role="status"></div>
 </section>
@@ -585,7 +585,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <dialog id="lesson" aria-labelledby="lessonTitle"><img src="./coco.png" alt="Coco"><h2 id="lessonTitle"></h2><p id="lessonText"></p><button id="skipTip">跳过教学</button><button id="nextTip"></button></dialog>
 <div id="panel" hidden><img src="./coco.png" alt="Coco"><h1></h1><p></p><button type="button"></button><button type="button" id="listen" hidden></button><button id="more">选择关卡</button></div>
 
-<button id="freeSwap" hidden>没有可用字母 · 免费换最左一格</button><button id="soundCue" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 8h5l6-5v18l-6-5H2z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>轻触开启声音</button>
+<button id="freeSwap" hidden>免费换一格</button><button id="soundCue" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 8h5l6-5v18l-6-5H2z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>轻触开启声音</button>
 <div id="guide" role="status">上下拨动<span>·</span>选小鸟，点空格<span>·</span>双击取回</div>
 <div id="oops" hidden>请用支持 WebGL 的浏览器打开这份 3D 预览。</div>
 <script src="./three.min.js"></script>
@@ -2900,23 +2900,21 @@ studyVerbs.forEach((line,i)=>line.split(' ').forEach(entry=>{
 }))
 const STAGES=exam?studyGroups.map((group,i)=>[
  ['第一列','第二列','第三列','第四列','动词与补充一','动词与补充二','动词与补充三'][i],group.size,18,1.1,2.4,3
-]):candy?[["黄油曲奇",20,16,1.05,2.3,1],["奶油花园",25,14,1.32,2.83,2],["可可瀑布",30,12,1.59,3.36,2],["彩虹软糖",35,11,1.86,3.8899999999999997,2],["马卡龙塔",40,10,2.13,4.42,3],["泡泡车间",45,9,2.4000000000000004,4.95,3],["焦糖棋盘",20,8,2.67,5.48,3]]:ocean?[
- ['珊瑚浅湾',20,16,1.05,2.3,1],
- ['海草摇篮',25,14,1.35,2.9,2],
- ['海龟水道',30,12,1.65,3.5,2],
- ['沉船寻宝',35,11,1.95,4.1,2],
- ['发光水母',40,10,2.25,4.7,3],
- ['深海暗流',45,9,2.55,5.3,3],
- ['章鱼墨阵',bossGoal,8,2.85,5.9,3]
-]:[
- ['初识云端',20,16,1.05,2.3,1],
- ['顺风飞行',25,14,1.35,2.9,2],
- ['穿过云层',30,12,1.65,3.5,2],
- ['逆风航线',35,11,1.95,4.1,2],
- ['暴风前夜',40,10,2.25,4.7,3],
- ['天际追逐',45,9,2.55,5.3,3],
- ['风暴云阵',bossGoal,8,2.85,5.9,3]
-]
+]):[
+ // Target words, pump interval, delivery delay, free-trade delay, maximum gaps.
+ [20,16,1.05,2.0,1],
+ [23,15,1.15,2.1,2],
+ [26,14,1.25,2.2,2],
+ [29,13.5,1.35,2.3,2],
+ [32,13,1.40,2.4,3],
+ [35,12,1.50,2.5,3],
+ [bossGoal,9,1.60,2.5,3]
+].map((values,i)=>{
+ const labels=candy?['黄油曲奇','奶油花园','可可瀑布','彩虹软糖','马卡龙塔','泡泡车间','焦糖棋盘']:
+  ocean?['珊瑚浅湾','海草摇篮','海龟水道','沉船寻宝','发光水母','深海暗流','章鱼墨阵']:
+  ['初识云端','顺风飞行','穿过云层','逆风航线','暴风前夜','天际追逐','风暴云阵']
+ return [labels[i],...values]
+})
 const completedKey=candy?sugarKey:exam?examKey:ocean?seaKey:skyKey
 let medals=exam||trial?0:(history.state?.cocoContinue?history.state.medals:history.state?.[candy?'sugarMedals':ocean?'seaMedals':'skyMedals'])&127
 if(!trial)try{medals|=(Number(localStorage.getItem(completedKey))||0)&127}catch{}
@@ -2976,8 +2974,15 @@ function shuffle(a){
  }
  return a
 }
-function maskWord(w,highlightV=false){
- const blanks=Math.min(maxBlanks,Math.floor(w.length/2))
+function maskWord(w,highlightV=false,index=0){
+ // Introduce one extra gap at a time without changing the vocabulary.
+ let limit=maxBlanks
+ if(!exam){
+  if(level===2&&index%3===0)limit=1
+  if(level===5&&(index<6||index%4!==3))limit=2
+  if(level===6&&(index<4||index%2===0))limit=2
+ }
+ const blanks=Math.min(limit,Math.floor(w.length/2))
  const start=guided?0:1
  const candidates=Array.from({length:w.length-start},(_,i)=>i+start)
  const v=highlightV?w.indexOf('V',start):-1
@@ -3075,7 +3080,7 @@ function lessonDeck(){
  }
  return list
 }
-const deck=lessonDeck().map((w,i)=>[w,maskWord(w,i<6)])
+const deck=lessonDeck().map((w,i)=>[w,maskWord(w,i<6,i)])
 let nextCard=0
 function takeCard(){
  while(nextCard<deck.length){
@@ -3143,7 +3148,7 @@ function refreshShop(){
  $('wallet').title=coins+' 枚金币'
  if(store.hidden)return
  $('cash').textContent=coins
- $('rescue').hidden=!stranded()
+ showTrade($('rescue'))
  const price=capacity<12?prices[capacity-freeSlots]:0
  $('expand').disabled=!price||coins<price
  $('sizeNote').textContent='当前 '+capacity+' 个槽位，最多 12 个'
@@ -3177,24 +3182,57 @@ function hintOptions(){
 function leaveStore(){
  store.hidden=true;paused=false;playMetrics.sync();syncMusic();then=0;trade=null;$('buy').blur()
 }
-function stranded(){
- const need=demand()
- return need.length>0&&q.every(b=>b.ch&&!need.includes(b.ch))
+// A full belt cannot receive a scheduled delivery. Offer a voluntary
+// exchange even if a letter could be used on the back of the drum.
+function freeTrade(){
+ if(q.length!==capacity||q.some(b=>!b.ch))return null
+ const stock=q.map(b=>b.ch)
+ const all=demand()
+ const focus=focusNeeds(stock)
+ const need=focus.length?focus:all
+ const missing=missingLetters(need,stock)
+ if(!missing.length)return null
+ if(time-lastDelivery<helpDelay&&stock.some(ch=>all.includes(ch)))return null
+ const counts=(letters,ch)=>letters.filter(c=>c===ch).length
+ let slot=-1,best=Infinity
+ for(let i=0;i<q.length;i++){
+  const ch=stock[i],count=counts(stock,ch)
+  if(i===pick||q[i].bought||count<=counts(need,ch))continue
+  // Drop unused letters first, then surplus copies, then distant needs.
+  const used=counts(all,ch)
+  const cost=!used?0:used<count?1:2+1/(all.indexOf(ch)+1)
+  if(cost<best){slot=i;best=cost}
+ }
+ return slot<0?null:{slot,missing}
+}
+function showTrade(button){
+ const offer=freeTrade()
+ button.hidden=!offer
+ if(offer){
+  button.slotBird=q[offer.slot]
+  const text='免费补缺 · 换掉第 '+(offer.slot+1)+' 格的 '+button.slotBird.ch
+  if(button.textContent!==text)button.textContent=text
+ }
 }
 $('rescue').onclick=()=>{if(!store.hidden)freeSwap(true)}
-$('freeSwap').onclick=()=>{if(!paused&&!ended&&!hand&&!flights.length&&!feed&&!change&&!solved)freeSwap(false)}
+$('freeSwap').onclick=()=>{if(!paused&&!ended&&!hand&&!flights.length&&!feed&&!change&&!solved&&!roundOver)freeSwap(false)}
 function freeSwap(inShop){
- if(!stranded())return
- const ch=shuffle(demand())[0]
- scene.remove(q[0]);entry(ch,0).born=time;pick=0;mark.visible=true
- $('freeSwap').hidden=true
+ const button=$(inShop?'rescue':'freeSwap')
+ const offer=freeTrade()
+ if(!offer||button.slotBird!==q[offer.slot]){showTrade(button);return}
+ const j=offer.slot,ch=draw(offer.missing)
+ endGrip(q[j]);scene.remove(q[j]);entry(ch,j).born=time
+ pick=j;mark.visible=true
+ button.hidden=true;button.slotBird=null
  if(inShop)leaveStore()
- status('已免费补入 '+ch)
+ status('已免费补入 '+ch+'，点空格放入')
 }
+
 function swap(ch){
  if(store.hidden||trade===null||coins<2||!q[trade].ch||ch===q[trade].ch)return
  const j=trade
- coins-=2;endGrip(q[j]);scene.remove(q[j]);entry(ch,j).born=time;pick=j;mark.visible=true
+ coins-=2;endGrip(q[j]);scene.remove(q[j])
+ const bought=entry(ch,j);bought.born=time;bought.bought=true;pick=j;mark.visible=true
  refreshShop();leaveStore();status('已换成 '+ch+'，点空格放入')
 }
 $('expand').onclick=()=>{
@@ -3600,10 +3638,10 @@ function closeMenu(){
 $('which').onclick=openMenu
 $('return').onclick=closeMenu
 $('more').onclick=openMenu
-STAGES.forEach(([name,n,s],i)=>{
+STAGES.forEach(([name,n],i)=>{
  const btn=document.createElement('button')
  btn.classList.toggle('active',level===i+1)
- btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(!exam&&i===6?s:Math.round(s*(ocean||candy?.55+.95*2/27+.85*(2/27)**5:.55)*10)/10)+' 秒起</small>'
+ btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+pumpDelay(3,i+1)+' 秒起</small>'
  btn.disabled=i+1>highest()
  btn.dataset.info=btn.querySelector('small').textContent
  if(btn.disabled)btn.querySelector('small').textContent='通关第 '+i+' 关解锁'
@@ -4575,9 +4613,9 @@ function beltShadows(){
 }
 
 const updateContacts=ocean||candy?beltShadows():null
-const q=[]
-let pick=null,feed=null,hint=false
-function entry(ch,k){let p=bird(scene,ch);p.position.set(bX(k),bY(),2.54);q[k]=p;return p}
+const q=[],recentExtras=[]
+let pick=null,feed=null,hint=false,lastDelivery=0,nextTradeCheck=0
+function entry(ch,k){lastDelivery=time;let p=bird(scene,ch);p.position.set(bX(k),bY(),2.54);q[k]=p;return p}
 ;dealStart().forEach(entry)
 const mark=mesh(scene,new T.TorusGeometry(.65,.035,9,64),'#ffe87b');mark.rotation.x=-.22;mark.visible=false
 function arrange(){
@@ -4631,36 +4669,80 @@ function upcoming(){
  }
  return candidates
 }
-// Sample the whole board. A rotation must never steer the next letter.
+// Count what can actually be played on one line. A single E covers only
+// one of two E gaps. Shared crossword squares count once in global stock.
+function focusNeeds(stock){
+ if(!boss){
+  if(!rows.length)return []
+  const i=nearestRow(),row=rows[i],word=words[i]
+  const need=row.flatMap((ch,k)=>ch==='_'?[word[k]]:[])
+  // A free spelling may have diverged from the lesson word. When a
+  // single gap remains, support that spelling if the game will accept it.
+  if(need.length===1&&!guided&&(row.some((c,k)=>c!=='_'&&c!==word[k])||answered.has(word))&&!readable(word)){
+   const pattern=row.join('')
+   const options=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(c=>accepts(i,pattern.replace('_',c)))
+   if(options.length)return [options.find(c=>stock.includes(c))||draw(options)]
+  }
+  return need
+ }
+ let best=[],score=Infinity
+ for(const line of board.lines){
+  if(line.done)continue
+  const need=line.cells.filter(c=>c.ch==='_').map(c=>c.answer)
+  const missing=missingLetters(need,stock).length
+  if(missing&&missing<score){score=missing;best=need}
+ }
+ return best
+}
+function draw(letters){
+ return letters[Math.floor(Math.random()*letters.length)]
+}
 function chooseLetter(stock,needs,opening=false){
  const missing=missingLetters(needs,stock)
- const useful=needs.length-missing.length
  const pool=[...new Set(missing)]
- const future=upcoming()
  const vowels=stock.filter(isVowel).length
  const low=vowels<vowelTarget()
- const fresh=letters=>letters.filter(c=>!stock.includes(c))
- const draw=letters=>letters[Math.floor(Math.random()*letters.length)]
- const scarce=pool.length>0&&useful<Math.min(Math.ceil(needs.length*.55),Math.round(capacity*.43))&&needs.length>=3
- const must=needs.length&&useful===0&&stock.length===capacity-1
- const bias=opening?.25:Math.min(.57,.16+pool.length*.04)
- const vowelPool=pool.filter(isVowel)
- if(low&&vowelPool.length&&(!vowels||scarce||must))return draw(fresh(vowelPool))||draw(vowelPool)
- if(!must&&low&&!vowelPool.length&&stock.length>=capacity-vowelTarget()+vowels)return draw(fresh([...'AEIOU']))
- if(must||scarce||Math.random()<bias){
-  const choices=low&&vowelPool.length?vowelPool:pool
-  const c=draw(fresh(choices))||draw(choices)
-  if(c)return c
+ const fresh=list=>list.filter(c=>!stock.includes(c))
+ if(!opening){
+  const focus=focusNeeds(stock)
+  const short=missingLetters(focus,stock)
+  // Finish a one-gap line before applying the vowel quota or drawing from
+  // later rows. Otherwise prefer a playable move without giving the order.
+  if(short.length===1&&(focus.length===1||!guided||boss))return short[0]
+  if(short.length&&(short.length===focus.length||Math.random()<.62))return draw(short)
  }
- const spare=fresh([...new Set(future)]).filter(c=>isVowel(c)===low&&!pool.includes(c))
- const generic=fresh([...(low?'AEIOU':'STRNLDCMPBGFVWHKY')]).filter(c=>!pool.includes(c))
- return draw(spare)||draw(generic)||draw(pool)||draw(fresh([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']))
+ const needVowels=low&&capacity-stock.length<=vowelTarget()-vowels
+ const useful=needs.length-missing.length
+ const choices=low&&pool.some(isVowel)?pool.filter(isVowel):pool
+ if(pool.length&&(!needVowels||choices.some(isVowel)||(!opening&&!useful))){
+  const target=opening?Math.min(Math.ceil(needs.length*.55),Math.round(capacity*.43)):Math.min(needs.length,Math.ceil(capacity*.55))
+  if(useful<target||Math.random()<(opening?.26:.78)){
+   return draw(fresh(choices))||draw(choices)
+  }
+ }
+ // Diversify spares. Never give a duplicate just because a later card
+ // contains that letter, or let a vowel quota starve a needed consonant.
+ const spares=list=>fresh([...new Set(list)]).filter(c=>isVowel(c)===low&&!pool.includes(c))
+ const future=spares(upcoming()),common=spares([...(low?'AEIOU':'STRNLDCMPBGFVWHKY')])
+ const newToBelt=c=>!recentExtras.includes(c)
+ const extra=draw(future.filter(newToBelt))||draw(common.filter(newToBelt))||
+             draw(future)||draw(common)||draw(fresh(choices))||draw(choices)||draw(fresh([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']))
+ recentExtras.push(extra)
+ if(recentExtras.length>5)recentExtras.shift()
+ return extra
 }
 function dealStart(){
  const needs=demand(),out=[]
+ // Shuffle a playable word into the opening rack without exposing which
+ // row it belongs to. Leave room for vowels and other plausible choices.
+ if(!boss&&!exam){
+  const candidates=rows.map((row,i)=>row.flatMap((ch,k)=>ch==='_'?[words[i][k]]:[]))
+  out.push(...draw(candidates))
+ }
  while(out.length<capacity)out.push(chooseLetter(out,needs,true))
  return shuffle(out)
 }
+
 function supplyTick(){
  if(ended||roundOver||flights.length||feed||solved||change||hand)return
  const k=q.findIndex(b=>!b.ch&&b.due<=time)
@@ -6632,11 +6714,15 @@ function renderMeter(){
  if(change)message=change.replacing?'下一词':change.adding?(candy?'泡泡变大  +1 行':ocean?'气鼓了  +1 行':'打气  +1 行'):ocean?'消消气  −1 行':'拼对了  −1 行'
  hudText(clock,(time<villain.angry?'加速中 · ':'')+message)
 }
-function pumpDelay(n){
- if(boss)return INTERVAL
- if(!candy&&!ocean&&n<=7)return [3,3,3.2,3.6,4,4.8,5.7,6.6][n]
- const t=clamp((n-1)/(LIMIT-1),0,1)
- return Math.round(INTERVAL*(.55+.95*t+.85*t**5)*10)/10
+function pumpDelay(n,stage=level){
+ const interval=STAGES[stage-1][2]
+ if(!exam&&stage===7)return interval
+ if(!candy&&!ocean&&n<=7){
+  const base=[3,3,3.2,3.6,4,4.8,5.7,6.6][n]
+  return base+(exam?0:stage>=4?1:0)
+ }
+ const t=clamp((n-1)/27,0,1)
+ return Math.round(interval*(.55+.95*t+.85*t**5)*10)/10
 }
 function tickPressure(dt){
  if(ended)return
@@ -6941,7 +7027,8 @@ function drawFrame(dt){
   if(Math.abs(goal-scroll)<.0001&&Math.abs(vel)<.003){scroll=goal;vel=0}
  }
  supplyTick()
- if(!hand)$('freeSwap').hidden=paused||!!(feed||change||solved||flights.length||roundOver)||!stranded()
+ if(hand||feed||change||solved||flights.length||roundOver||paused)$('freeSwap').hidden=true
+ else if(time>=nextTradeCheck){showTrade($('freeSwap'));nextTradeCheck=time+.14}
  if(hint&&time>hint){guide.textContent=guideText;hint=false}
  drum.rotation.x=scroll*pitch;drumRoot.position.y=floatingY()
  posePuffer?.();poseBubbles?.()
