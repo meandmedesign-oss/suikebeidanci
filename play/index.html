@@ -316,6 +316,11 @@ body.wideFlight #guide{bottom:1%!important}
 @media(orientation:portrait){#travelCaption{bottom:max(8%,env(safe-area-inset-bottom));font-size:clamp(15px,3.2vw,22px)}#travelCaption strong{font-size:clamp(30px,7.5vw,46px)}}
 @media(prefers-reduced-motion:reduce){#travelCaption i{animation:none}}
 
+#soundCue{position:fixed;bottom:max(1%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2;cursor:pointer;display:flex;align-items:center;gap:.48em;white-space:nowrap;border:2px solid #fff3c9;border-radius:2em;padding:.46em 1em;background:#126862;color:white;font-family:inherit;font-size:clamp(13px,1.8vh,17px);font-weight:700;line-height:1.3;box-shadow:0 2px 0 #63342050}
+#soundCue svg{height:1.22em;width:1.22em}
+#soundCue:not([hidden])~#guide{visibility:hidden}
+#freeSwap:not([hidden])~#soundCue{display:none}
+@media(max-height:520px){#soundCue{font-size:12px;padding:.21em .86em;bottom:2px}}
 #freeSwap{position:fixed;z-index:2;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;border-radius:24px;padding:.48em 1em;background:#ffdf80;color:#18394a;font-weight:800;box-shadow:0 2px 0 #b57934}
 body:has(#freeSwap:not([hidden])) #guide{visibility:hidden}
 #rush{font-size:.82em;color:#853f1c}
@@ -580,7 +585,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <dialog id="lesson" aria-labelledby="lessonTitle"><img src="./coco.png" alt="Coco"><h2 id="lessonTitle"></h2><p id="lessonText"></p><button id="skipTip">跳过教学</button><button id="nextTip"></button></dialog>
 <div id="panel" hidden><img src="./coco.png" alt="Coco"><h1></h1><p></p><button type="button"></button><button type="button" id="listen" hidden></button><button id="more">选择关卡</button></div>
 
-<button id="freeSwap" hidden>没有可用字母 · 免费换最左一格</button><div id="guide" role="status">上下拨动<span>·</span>选小鸟，点空格<span>·</span>双击取回</div>
+<button id="freeSwap" hidden>没有可用字母 · 免费换最左一格</button><button id="soundCue" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 8h5l6-5v18l-6-5H2z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>轻触开启声音</button>
+<div id="guide" role="status">上下拨动<span>·</span>选小鸟，点空格<span>·</span>双击取回</div>
 <div id="oops" hidden>请用支持 WebGL 的浏览器打开这份 3D 预览。</div>
 <script src="./three.min.js"></script>
 <script>
@@ -1977,48 +1983,53 @@ function seaSpecies(ch){
 
 
 // Edible glyphs. Paths define the readable spine, not the decorations.
-// Each cross-section carries its own baked crust, filling and glaze colours.
+// Dessert characters. Treat the stroke as one shape at the smallest play size.
 function sweetSpecies(ch){
  const key='sweet:'+ch
  if(geomCache[key])return geomCache[key]
  const art={
- A:['-30,-30 0,30 30,-30|-19,-9 19,-9',0,25,'e59a39','ff7a92'],
- B:['-23,-30 -23,30|-23,30 7,30 23,24 24,10 10,1 -20,1|-18,1 9,1 26,-9 25,-23 12,-30 -23,-30',-16,26,'a15a2b','ffdca2'],
+ A:['-30,-30 0,31 30,-30|-18,-12 18,-12',0,25,'d28623','f3ae40'],
+ B:['-23,-30 -23,30|-23,30 7,30 23,24 24,10 10,1 -20,1|-18,1 9,1 26,-9 25,-23 12,-30 -23,-30',-16,26,'be305b','ef6382'],
  C:['22,22 4,30 -19,23 -29,1 -21,-21 0,-30 23,-22',-1,28,'d8882e','703017'],
- D:['-23,-30 -23,30|-23,30 2,30 22,20 29,0 22,-20 2,-30 -23,-30',-14,28,'df8025','fff1c5'],
+ D:['-23,-30 -23,30|-23,30 2,30 22,20 29,0 22,-20 2,-30 -23,-30',-14,28,'a94f29','db844b'],
  E:['-23,30 -23,-30|-23,30 24,30|-23,0 15,0|-23,-30 24,-30',-9,30,'563023','ffdcac'],
- F:['-22,-30 -22,30|-22,30 26,30|-22,0 14,0',-7,29,'ffb541','fa5368'],
- G:['21,23 2,30 -20,22 -30,0 -20,-23 3,-30 26,-22|26,-22 26,-2 7,-2',-3,29,'e59b46','8d4bae'],
- H:['-25,30 -25,-30|25,30 25,-30|-25,0 25,0',0,1,'efad61','e73668'],
- I:['-21,30 21,30|0,30 0,-30|-21,-30 21,-30',0,29,'b0753e','673023'],
- J:['-9,30 21,30|20,30 20,-11 13,-26 -4,-30 -20,-25 -26,-14',9,29,'f8c68a','ff766e'],
- K:['-24,30 -24,-30|-24,-4 24,30|-5,6 24,-30',-21,24,'63301f','ed9953'],
- L:['-21,30 -21,-30|-21,-30 25,-30',-21,23,'e69539','7e3219'],
+ F:['-22,-30 -22,30|-22,30 26,30|-22,0 14,0',-7,29,'c42952','ed5274'],
+ G:['21,23 2,30 -20,22 -30,0 -20,-23 3,-30 26,-22|26,-22 26,-4 6,-4',-3,29,'71339e','9e59c6'],
+ H:['-25,30 -25,-30|25,30 25,-30|-25,0 25,0',0,1,'b46a2b','ed9e48'],
+ I:['-21,30 21,30|0,30 0,-30|-21,-30 21,-30',0,29,'84401e','ae5c33'],
+ J:['-9,30 21,30|20,30 20,-11 13,-26 -4,-30 -20,-25 -26,-14',9,29,'c24735','f17b57'],
+ K:['-24,30 -24,-30|-24,-4 24,30|-5,6 24,-30',-21,24,'63301f','9b542e'],
+ L:['-21,30 -21,-30|-21,-30 25,-30',-21,23,'9d431d','c5682e'],
  M:['-31,-30 -31,30 0,-4 31,30 31,-30',-27,25,'d67826','ffce65'],
- N:['-26,-30 -26,30 26,-30 26,30',-21,24,'884128','fac678'],
- O:['0,31 22,23 29,0 21,-23 0,-31 -21,-23 -29,0 -22,23 0,31',0,29,'cf752d','6a2d22'],
- P:['-23,30 -23,-30|-23,30 6,30 23,25 26,10 17,-1 1,-4 -23,-4',-12,29,'ee416b','ffefc1'],
- Q:['0,30 20,21 27,0 20,-21 0,-28 -20,-21 -27,0 -20,21 0,30|10,-14 31,-33',0,28,'9250bf','ffb9de'],
- R:['-23,30 -23,-30|-23,30 9,30 25,16 17,2 -1,-3 -23,-3|0,-3 27,-30',-11,27,'de3654','ffb248'],
- S:['22,24 6,31 -15,29 -26,15 -15,3 14,-4 26,-16 16,-29 -5,-31 -23,-23',2,30,'008387','8ce5af'],
- T:['-28,30 28,30|0,30 0,-30',0,29,'fa5842','fff2b2'],
- U:['-25,30 -25,-9 -18,-25 0,-30 18,-25 25,-9 25,30',-25,24,'db3349','fff4df'],
- V:['-28,30 0,-30 28,30',-23,24,'e49932','ed5095'],
- W:['-35,30 -20,-29 0,6 20,-29 35,30',0,6,'a860ac','ffb8d5'],
- X:['-26,30 26,-30|26,30 -26,-30',0,2,'cc6389','ffdfd8'],
- Y:['-27,30 0,0 27,30|0,0 0,-30',0,3,'39a68a','fcdb9e'],
- Z:['-25,30 25,30 -25,-30 25,-30',8,29,'a44976','ffd7ed']
+ N:['-26,-30 -26,30 26,-30 26,30',-21,24,'954623','c97c43'],
+ O:['0,31 22,23 29,0 21,-23 0,-31 -21,-23 -29,0 -22,23 0,31',0,29,'753626','994631'],
+ P:['-23,30 -23,-30|-23,30 6,30 23,25 26,10 17,-1 1,-4 -23,-4',-12,29,'ba2846','ec495f'],
+ Q:['0,30 20,21 27,0 20,-21 0,-28 -20,-21 -27,0 -20,21 0,30|10,-14 31,-33',0,28,'7536ac','a264ca'],
+ R:['-23,30 -23,-30|-23,30 9,30 26,17 18,0 0,-2 -23,-2|0,-2 27,-30',-11,27,'c31c44','eb4561'],
+ S:['22,24 6,31 -15,29 -26,15 -15,3 14,-4 26,-16 16,-29 -5,-31 -23,-23',2,30,'006c74','0d9b98'],
+ T:['-28,30 28,30|0,30 0,-30',0,29,'cc3719','f45e39'],
+ U:['-25,30 -25,-9 -18,-25 0,-30 18,-25 25,-9 25,30',-25,24,'ab164d','d23c65'],
+ V:['-28,30 0,-30 28,30',-23,24,'c5740e','e69b28'],
+ W:['-35,30 -20,-29 0,6 20,-29 35,30',0,6,'993d83','c95a9b'],
+ X:['-26,30 26,-30|26,30 -26,-30',0,2,'7244a1','9b6bc6'],
+ Y:['-27,30 0,0 27,30|0,0 0,-30',0,3,'067957','22aa7b'],
+ Z:['-25,30 25,30 -25,-30 25,-30',8,29,'96305f','c45884']
  }
  const [path,hx,hy,base,icing]=art[ch],i=ch.charCodeAt(0)-65
  const rand=rng(440+i),body=new T.Group,parts=[],point=v3(hx*.01,hy*.01,.169)
  const crust='#'+base,glaze='#'+icing,brown='#4b2119',sugar='#fff2ce'
- const sprinkles=['#f73856','#88ebe1','#fff7d5','#ffc72c','#ac1755']
+ const original='CME'.includes(ch)
+ // Flavoured fondant, filling and crumbs all come from the base hue.
+ const tint=(col,value)=>new T.Color(col).lerp(new T.Color('#fff2cd'),value)
+ const pearl=tint(glaze,.37),crumb=tint(glaze,.18)
+ const jam=new T.Color(crust).multiplyScalar(.48)
+ const sprinkles=[crumb,pearl,jam,crumb]
  const colors=new Map()
  function colour(x){if(!colors.has(x))colors.set(x,new T.Color(x));return colors.get(x)}
  function ell(g,x,y,z,a,b,c,col,rot=0){
   const o=new T.Mesh(globe);o.scale.set(a,b,c);o.position.set(x,y,z);o.rotation.z=rot;o.rgb=col;g.add(o);return o
  }
- const anchors=[],tubes=[],radius='MWB'.includes(ch)?.093:'OCSGQ'.includes(ch)?.114:.105
+ const anchors=[],tubes=[],radius='BR'.includes(ch)?.085:'MWAGP'.includes(ch)?.093:'CSOQ'.includes(ch)?.114:.101
  for(const line of path.split('|')){
   const pts=line.split(' ').map(s=>{const [x,y]=s.split(',').map(Number);return v3(x*.01,y*.01,0)})
   const loop=pts[0].equals(pts.at(-1))
@@ -2031,46 +2042,67 @@ function sweetSpecies(ch){
   for(let j=0;j<pos.count;j++){
    let x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j),t=Math.floor(j/19)/steps
    const core=curve.getPointAt(t)
-   const front=z/radius,angle=Math.atan2(z,(x-core.x)+(y-core.y)*.6)
+   const front=z/radius
    const rough=sin(88*x+12*y)*sin(y*79-z*22)+.5*sin(135*y+x*12)
    const puff=1+rough*(i<5?.048:i<15?.018:.008)
    pos.setXYZ(j,core.x+(x-core.x)*puff,core.y+(y-core.y)*puff,z*puff*.96)
    let col=crust
-   if(i<5){
-    if('BDE'.includes(ch)&&Math.abs(z)<.039)col=glaze
-    if(ch==='A'&&y>.105+.034*sin(38*x))col=glaze
-    if(ch==='B'&&front>.24+.13*sin(t*41))col='#ff868c'
-    if(ch==='D'&&front>.37+.17*cos(t*52))col='#fff2ce'
-    if(ch==='E'&&front>.79&&sin(t*54)>0)col='#87513b'
-   }else if(i<10){
-    col=y>.18+.033*sin(34*x)?glaze:Math.abs(y+.064)<.03||Math.abs(y-.068)<.025?sugar:Math.abs(y)<.028?glaze:crust
-   }else if(i<15){
-    if(ch==='O'||ch==='L')col=front>.26+.18*sin(52*t)?glaze:crust
-    else if(ch==='N')col=sin(53*(x+y))>.67||sin(53*(x-y))>.67?crust:glaze
-    else if(ch==='M')col=sin(85*z+3*t)>.42?glaze:crust
-    else col=sin(t*curve.getLength()*29)<-.72?brown:crust
-   }else if(ch==='R'){
-    col=['#db245b','#ff9747','#ffe148','#259a7e','#9257b7'][Math.floor((t*4.95+1)%5)]
-   }else if('VWY'.includes(ch))col=Math.abs(z)<.033?sugar:front>.78&&sin(t*14.)>-.45?glaze:crust
-   else col=sin(31*t*curve.getLength()+angle+1.2)>.12?glaze:crust
-   let rgb=colour(col),v=1+rough*.052+(rand()-.5)*(i<5?.32:.072)
+   // Use lengthwise glaze so highlights follow the letter even around bends.
+   if(ch==='E'){
+    if(Math.abs(z)<.039)col=glaze
+    if(front>.79&&sin(t*54)>0)col='#87513b'
+   }else if(ch==='M'){
+    col=sin(85*z+3*t)>.42?glaze:crust
+   }else if(ch==='C'){
+    col=crust
+   }else if('ABD'.includes(ch)){
+    if(Math.abs(front)<.24)col=crumb
+    if(front>.34+.14*sin(28*t))col=glaze
+   }else if('FGHIJ'.includes(ch)){
+    // Cake layers use a narrow, warm-toned filling instead of white stripes.
+    col=front>.41?glaze:front>.11?crumb:crust
+    if(y>.22+.034*sin(31*x))col=crust
+   }else if(ch==='N'){
+    const waffle=Math.max(sin(44*(x+y)),sin(44*(x-y)))
+    col=waffle>.64?crust:glaze
+   }else if('KLO'.includes(ch)){
+    col=front>.18+.15*sin(26*t)?glaze:crust
+    if(ch==='K'&&sin(t*curve.getLength()*24)<-.89)col=crust
+   }else{
+    // Fruit chews have a coloured shell and a narrow raised swirl of the same flavour.
+    const ridge=.68+.073*sin(14*t+2*i)
+    col=front>ridge?glaze:crust
+    if(ch==='S'||ch==='R')col=front>.44+.12*sin(13*t)?glaze:crust
+   }
+   const rgb=colour(col),v=1+rough*(original?.052:.029)+(rand()-.5)*(i<5?.32:.072)
    paint.push(rgb.r*v,rgb.g*v,rgb.b*v)
   }
   geo.setAttribute('color',new T.Float32BufferAttribute(paint,3));tubes.push(geo)
-  if(!loop)for(const p of [pts[0],pts.at(-1)]){
-   const end=(i>=5&&i<10&&p.y>.17)||'OLVWY'.includes(ch)||ch==='A'&&p.y>.18?glaze:crust
-   ell(body,p.x,p.y,0,radius,radius,radius*.96,end)
+  if(!loop){
+   const ends=original||smooth?[pts[0],pts.at(-1)]:pts
+   for(const p of ends){
+    const end=original||'FGHIJ'.includes(ch)&&p.y>.22?crust:glaze
+    ell(body,p.x,p.y,0,radius,radius,radius*.96,end)
+   }
   }
   const count=Math.ceil(curve.getLength()*(i<5?16:11))
   for(let k=0;k<count;k++){
    const p=curve.getPointAt((k+.5)/count),x=p.x+.079*(rand()-.5),y=p.y+.08*(rand()-.5)
    if(Math.abs(x-point.x)<.143&&Math.abs(y-point.y)<.119)continue
-   if(i<5){
-    const chip='BCD'.includes(ch)&&k%2===0
+   if(ch==='C'||ch==='E'){
+    const chip=ch==='C'&&k%2===0
     const r=chip?.029+rand()*.016:.009+rand()*.009
     ell(body,x,y,radius*.91,r,r*.93,r*.68,chip?brown:k%2?'#af6224':'#f8c977',rand()*4)
-   }else if('AFGHIJOLVWY'.includes(ch))ell(body,x,y,radius*.98,.018,.038,.018,sprinkles[(i+k)%5],rand()*PI)
-   else if(k%3===0)ell(body,x,y,radius,.013,.03,.013,i===10?'#aa6a43':sugar,rand()*PI)
+   }else if(ch==='M'){
+    if(k%3===0)ell(body,x,y,radius,.013,.03,.013,sugar,rand()*PI)
+   }else if('ABD'.includes(ch)){
+    const r=k%5===1?.024:.013
+    ell(body,x,y,radius*.94,r,r*.92,r*.57,k%4===1?jam:crumb,rand()*PI)
+   }else if('RS'.includes(ch)){
+    if(k%6===2)ell(body,x,y,radius*.95,.013,.032,.011,crumb,rand()*.6-.3)
+   }else if(k%3===0){
+    ell(body,x,y,radius*.95,.014,.031,.013,sprinkles[(i+k)%4],rand()*PI)
+   }
   }
  }
  // Each recipe has a distinct topping and silhouette. Dress the front of the
@@ -2078,7 +2110,7 @@ function sweetSpecies(ch){
  function icingDot(x,y,r,fruit){
   for(let j=0;j<7;j++){
    const a=j*tau/7
-   ell(body,x+r*.55*cos(a),y+r*.55*sin(a),.109,.45*r,.65*r,.052,sugar,a-.27)
+   ell(body,x+r*.55*cos(a),y+r*.55*sin(a),.098,.45*r,.65*r,.045,pearl,a-.27)
   }
   ell(body,x,y,.146,r*.5,r*.48,.046,fruit)
   ell(body,x-r*.16,y+r*.18,.184,.011,.012,.009,'#fff')
@@ -2089,7 +2121,7 @@ function sweetSpecies(ch){
    ell(body,x+dx,y+dy,.127,.063,.082,.044,color,a+k*.3)
    ell(body,x+dx*.89,y+dy*.89,.165,.035,.009,.012,sugar,a+k*.36)
   }
-  ell(body,x,y,.156,.038,.046,.041,'#ffb723')
+  ell(body,x,y,.156,.038,.046,.041,original?'#ffb723':pearl)
  }
  function chocolate(x,y,a){
   for(let k=0;k<2;k++){
@@ -2098,28 +2130,30 @@ function sweetSpecies(ch){
    ell(body,x+cos(a)*shift-.014,y+sin(a)*shift+.021,.161,.008,.033,.008,'#ffe099',a)
   }
  }
- if(ch==='A')icingDot(-.214,-.158,.083,'#f33c61')
- if(ch==='B'){icingDot(.185,.231,.082,'#cb204e');icingDot(.20,-.194,.079,'#fa8e23')}
+ if(ch==='A')icingDot(-.214,-.158,.069,jam)
+ if(ch==='B')icingDot(.195,-.226,.064,jam)
  if(ch==='C')candyBow(-.235,.163,.63,'#e93858')
  if(ch==='D')chocolate(.208,-.18,.75)
  if(ch==='E')for(const y of [-.296,.002,.297])ell(body,y?.213:.124,y,.115,.049,.066,.031,'#fff3cc')
  if('FGHIJ'.includes(ch)){
   const x={F:.206,G:.202,H:.25,I:-.152,J:-.176}[ch]
   const y={F:.286,G:-.06,H:-.23,I:-.295,J:-.242}[ch]
-  icingDot(x,y,.091,ch==='G'?'#6c2685':'#e91b41')
+  icingDot(x,y,.073,jam)
  }
  if('KLMN'.includes(ch)){
   const x=ch==='M'?.306:ch==='N'?.258:.15
   chocolate(x,ch==='L'?-.295:ch==='K'?-.185:.16,ch==='K'?-.97:ch==='L'?0:1.57)
  }
- if(ch==='O')icingDot(.227,.177,.086,'#df2c4a')
- if('PQRST'.includes(ch)){
-  const x=({P:.211,Q:-.218,R:.221,S:-.205,T:.194})[ch],y=({P:.133,Q:-.181,R:-.238,S:.159,T:.293})[ch]
-  candyBow(x,y,Math.PI*.15,'SQT'.includes(ch)?'#f34280':'#09a881')
+ if(ch==='O')icingDot(.227,.177,.082,jam)
+ if('PQT'.includes(ch)){
+  const x=({P:.211,Q:-.218,T:.194})[ch],y=({P:.133,Q:-.181,T:.293})[ch]
+  candyBow(x,y,Math.PI*.15,crust)
  }
- if(ch==='U'||ch==='V')icingDot(ch==='U'?.25:.242,.24,.095,'#fb3564')
- if(ch==='W'||ch==='Y')candyBow(-.316,.219,.25,'#ea346b')
- if(ch==='X'||ch==='Z')for(let k=0;k<3;k++)ell(body,-.253+k*.043,.299-.04*k,.114,.035,.038,.024,sprinkles[k])
+ if(ch==='R')icingDot(.19,-.214,.058,jam)
+ if(ch==='S')icingDot(-.162,-.279,.064,crust)
+ if(ch==='U'||ch==='V')icingDot(ch==='U'?.25:.242,.24,.076,jam)
+ if(ch==='W'||ch==='Y')candyBow(-.282,.231,.25,crust)
+ if(ch==='X'||ch==='Z')for(let k=0;k<3;k++)ell(body,-.253+k*.043,.299-.04*k,.114,.03,.03,.02,sprinkles[k])
  const baked=bake(body)
  const positions=[],indices=[],weights=[],normals=[],colorsOut=[],faces=[]
  for(const g of [baked,...tubes]){
@@ -2185,9 +2219,13 @@ function sweetSpecies(ch){
  ell(top,0,-.021,0,.042,.018,.016,brown)
  ell(jaw,0,-.031,.012,.025,.013,.012,'#ff8184')
  if('FGHIJ'.includes(ch)){
-  for(let j=0;j<4;j++)ell(whip,.019*sin(j*3),.127+.029*j,-.102,.136-j*.024,.038,.092-j*.014,sugar)
-  ell(whip,.016,.235,-.108,.058,.064,.063,ch==='G'?'#513687':'#e33341')
-  ell(whip,.045,.299,-.104,.031,.013,.024,'#579347',.55)
+  for(let j=0;j<3;j++)ell(whip,.015*sin(j*3),.110+.025*j,-.096,.109-j*.024,.034,.083-j*.014,pearl)
+  ell(whip,.016,.202,-.108,.047,.047,.054,jam)
+ }
+ if(!original){
+  for(const g of [eyes,iris,cap,top,jaw])for(const obj of g.children){
+   obj.position.x*=.90;obj.position.y*=.90;obj.scale.multiplyScalar(.90)
+  }
  }
  return geomCache[key]={hull,parts,headData:[{point,dir:1,front:true,hinge:point.clone().add(v3(0,-.065,.003)),look:bake(eyes),irises:bake(iris),cap:bake(cap),upper:bake(top),lower:bake(jaw),crest:whip.children.length?bake(whip):null}]}
 }
@@ -2764,7 +2802,24 @@ return geomCache[ch]={hull,parts,headData}
 const rimMat=new T.MeshBasicMaterial({color:0xfff9df,side:T.BackSide})
 rimMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed = position + normal * 0.016;')}
 
-const characterMat=ocean?bMat.clone():bMat
+const characterMat=ocean||candy?bMat.clone():bMat
+if(candy){
+ characterMat.roughness=.53
+ characterMat.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   // A soft strip of light across the rounded sugar glaze, clear on either
+   // side of the drum. Preserve the shaded outer edge of the silhouette.
+   vec3 n=normalize(normal);
+   float shine=pow(max(0.,dot(n,normalize(vec3(-.36,.54,.85)))),20.);
+   float rim=pow(1.-abs(n.z),1.7);
+   vec3 lit=mix(outgoingLight,diffuseColor.rgb,.28);
+   lit*=vec3(1.04,1.12,1.21)*(1.-.41*rim);
+   lit+=vec3(1.,.85,.74)*.134*shine;
+   outgoingLight=lit;
+   #include <opaque_fragment>`)
+ }
+ characterMat.customProgramCacheKey=()=>'sweet-glaze'
+}
 if(ocean){
  characterMat.roughness=.54
  characterMat.onBeforeCompile=shader=>{
@@ -3299,10 +3354,17 @@ function lowerMusic(id){
  // Some system voices never fire an end event.
  quietTimer=setTimeout(()=>restoreMusic(id),3200)
 }
+// A cold trial link can open before the browser permits audio. Only show
+// the cue while blocked. Ordinary play gestures still unlock the same player.
+const soundCue=$('soundCue')
+function showSoundCue(){
+ if(!leaving&&!paused&&!ended&&!document.hidden&&musicOn&&musicStarted)soundCue.hidden=false
+}
 function syncMusic(){
  if(leaving)return
  syncEffects()
  if(!musicOn||!musicStarted||document.hidden||paused||ended){
+  soundCue.hidden=true
   bgmAudio?.pause()
   return
  }
@@ -3325,9 +3387,14 @@ function syncMusic(){
  }
  if(!bgmAudio.paused)return
  adjustMusic()
- bgmAudio.play().catch(e=>{
+ bgmAudio.play().then(()=>{
   if(leaving)return
-  if(e.name!=='AbortError'&&e.name!=='NotAllowedError')status('背景音乐暂时无法播放')
+  if(!bgmGain||ac.state==='running')soundCue.hidden=true
+  else showSoundCue()
+ }).catch(e=>{
+  if(leaving)return
+  if(e.name==='NotAllowedError'){if(bgmAudio.paused)showSoundCue()}
+  else if(e.name!=='AbortError')status('背景音乐暂时无法播放')
  })
 }
 musicLabel()
@@ -3337,6 +3404,10 @@ function beginMusic(e){
  musicStarted=true
  if(!ac||ac.state!=='running')unlock()
  syncMusic()
+}
+soundCue.onclick=e=>{
+ if(!e.isTrusted||!musicOn)return
+ unlock();syncMusic()
 }
 listen(document,'pointerdown',beginMusic,true)
 listen(document,'pointerup',beginMusic,true)
@@ -3364,7 +3435,9 @@ function prepare(word){
 function unlock(){
  try{
   if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)()
-  if(ac.state!=='running')ac.resume().catch(()=>{})
+  if(ac.state!=='running')ac.resume().then(()=>{
+   if(!leaving&&ac.state==='running'&&bgmAudio&&!bgmAudio.paused)soundCue.hidden=true
+  }).catch(()=>{})
   for(const w of words)prepare(w)
  }catch{}
 }
@@ -3434,7 +3507,7 @@ async function speak(word){
     // Some browsers require the first physical gesture on a fresh deep link.
     // A pending cue is invalidated by a different clue, pause, exit or turn.
     restoreMusic(id)
-    status('轻触开启声音')
+    if(musicOn)showSoundCue();else status('轻触听单词')
     listen(ac,'statechange',()=>{
      if(ac.state==='running'&&speechId===id&&!paused&&!ended&&word===words[nearestRow()])speak(word)
     },{once:true})
@@ -3659,21 +3732,13 @@ function paintPufferSkin(atlas){
 function pinkSkin(rows){
  const r=rng(9124)
  ctx.fillStyle='#f15488';ctx.fillRect(-6,-16,12,32)
- for(let i=0;i<190;i++){
-  const x=r()*12-6,y=(r()-.5)*rows,sz=.012+r()**5*.114
-  ctx.lineWidth=.009;ctx.strokeStyle='rgba(255,224,213,.47)'
-  ctx.beginPath();ctx.ellipse(x,y,sz,sz*.83,0,0,tau);ctx.stroke()
-  ctx.fillStyle='rgba(255,239,204,.63)'
-  ctx.beginPath();ctx.arc(x-sz*.4,y+sz*.49,sz*.24,0,tau);ctx.fill()
- }
- for(let k=0;k<36;k++){
-  const y=rows*(r()-.5)
-  ctx.beginPath()
-  for(let i=0;i<=80;i++){
-   const x=i*.15-6
-   ctx.lineTo(x,y+.135*sin(x*1.37+k)+.065*cos(x*3.17-y))
-  }
-  ctx.lineWidth=.009+r()*.033;ctx.strokeStyle='rgba(255,189,204,.135)';ctx.stroke()
+ // A few trapped air beads on the flanks, away from the reading area.
+ for(let i=0;i<Math.ceil(rows*2.4);i++){
+  const x=(i%2?1:-1)*(4.62+r()*.83),y=(r()-.5)*rows,sz=.019+r()**3*.075
+  ctx.lineWidth=.012;ctx.strokeStyle='rgba(255,226,239,.55)'
+  ctx.beginPath();ctx.arc(x,y,sz,0,tau);ctx.stroke()
+  ctx.fillStyle='rgba(255,248,239,.90)'
+  ctx.beginPath();ctx.arc(x-sz*.38,y+sz*.42,sz*.28,0,tau);ctx.fill()
  }
 }
 function candyWell(x,y,missing){
@@ -3683,8 +3748,8 @@ function candyWell(x,y,missing){
  fill(.988,.938,-.018,.191,'#9d345c')
  fill(.973,.922,.004,.17,'#ffe5af')
  const g=ctx.createLinearGradient(x,y-.416,x,y+.44)
- g.addColorStop(0,missing?'#a13452':'#ebb578')
- g.addColorStop(.31,missing?'#be4964':'#ffdfae')
+ g.addColorStop(0,missing?'#932345':'#ffd69b')
+ g.addColorStop(.31,missing?'#b73759':'#ffeeca')
  g.addColorStop(1,missing?'#6d2145':'#fff4cf')
  fill(.935,.87,.008,.157,g)
  if(missing){
@@ -3703,7 +3768,10 @@ if(candyRoom){
   currentRoom=url
   const img=new Image()
   img.onload=()=>{
-   if(!leaving&&url===currentRoom){candyRoom.image=img;candyRoom.needsUpdate=true}
+   if(leaving||url!==currentRoom)return
+   // Portrait and landscape reflections have different texture dimensions.
+   if(candyRoom.image)candyRoom.dispose()
+   candyRoom.image=img;candyRoom.needsUpdate=true
   }
   img.src=url.slice(4,-1).replace(/^["']|["']$/g,'')
  }
@@ -3714,38 +3782,53 @@ function gumLighting(sh){
  Object.assign(sh.uniforms,{factoryView:{value:candyRoom},roomSize:gumWindow,gumTime:stretchTime})
  sh.fragmentShader='uniform sampler2D factoryView; uniform vec2 roomSize; uniform float gumTime;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
  vec3 n=normalize(normal);
- // Sample separated layers of warm transmission, warped room reflections
- // and pink film. Glints widen at grazing angles on the rolled shoulders.
+ // The painted trays and clues stay opaque, independent of the film.
  float mask=smoothstep(.018,.118,diffuseColor.b-diffuseColor.g*.79)*smoothstep(.51,.76,diffuseColor.r);
  vec2 p=-vViewPosition.xy;
- float u=vMapUv.x*12.-6.;
- float phase=sin(1.63*u+vMapUv.y*11.+.45*gumTime);
- float y=n.y+.029*phase+.012*sin(p.x*3.35-p.y*2.04);
- float rim=1.-clamp(n.z,0.,1.);
- vec2 bend=p/roomSize;
- vec2 filmUV=vec2(.5)+bend*(1.-.33*rim)-n.xy*vec2(.11,.16);
- vec2 roomUV=vec2(.5)+bend*vec2(1.36,.65)+vec2(.19*n.x,-.37*y);
+ float x=(vMapUv.x-.5)*12./5.74;
+ float facing=clamp(n.z,0.,1.);
+ float edge=1.-facing;
+ float y=n.y;
+ float breathe=sin(.85*gumTime+3.*x)*.006;
+ // Light travels through both surfaces of the inflated gum. The view
+ // compresses toward the middle, with a warmer reflection along the shoulders.
+ vec2 filmUV=.5+p/roomSize*(.80-.27*edge)-n.xy*vec2(.105,.14);
+ vec2 roomUV=.5+vec2(.34*x+.25*n.x,-.46*y+.09*x);
  vec3 trans=texture2D(factoryView,filmUV).rgb;
- vec3 refl=texture2D(factoryView,roomUV).rgb;
- float thin=.5+.5*sin(3.9*u+14.*y+1.8*phase);
- float resin=clamp(.087+.48*rim+.081*thin+.075*phase,.1,.98);
- vec3 gum=trans*vec3(.53,.36,.47)+vec3(.029,.001,.033);
- gum=mix(gum,vec3(.96,.034,.244),resin*.77);
- gum+=refl*vec3(.86,.64,.58)*(.13+.52*rim+.21*thin);
- gum+=vec3(.192,.048,.11)*(.63+.55*y+.67*phase)*rim;
- float fold=exp(-440.*pow(abs(n.z-.265-.029*phase),2.));
- float edge=exp(-1220.*pow(abs(n.z-.115),2.));
- float back=exp(-230.*pow(abs(y+.855-.025*sin(u*3.)),2.));
- float gloss=exp(-1320.*pow(abs(y-.874),2.))*(.11+.76*exp(-.29*pow(abs(u+2.5),2.)));
- float side=exp(-80.*pow(abs(n.x+.49),2.)-35.*pow(abs(y-.312),2.));
- vec2 grid=vec2(u*1.32+y*1.39+n.x*1.46,y*4.2-u*.31);
- vec2 pane=smoothstep(vec2(.0),vec2(.09),.435-abs(fract(grid)-.5));
- float sun=pane.x*pane.y*exp(-45.*pow(abs(y-.519-n.x*.18),2.)-.9*pow(abs(u+4.83),2.));
- gum+=vec3(1.,.28,.43)*(1.1*fold+.69*back+.83*edge);
- gum+=vec3(1.,.85,.7)*(1.1*sun+.77*side+gloss+.237*back);
- float spark=smoothstep(.185,.42,diffuseColor.g);
- gum+=spark*vec3(.65,.38,.49);
- outgoingLight=mix(outgoingLight,gum,mask);
+ vec3 ref=texture2D(factoryView,roomUV).rgb;
+ float fresnel=pow(edge,1.7);
+ vec3 gum=vec3(.80,.042,.18)+vec3(.14,.064,.112)*y;
+ gum+=trans*vec3(.51,.48,.57)*(.60+.46*facing);
+ gum+=ref*vec3(.35,.42,.46)*(.18+.67*edge);
+ gum=mix(gum,vec3(.92,.021,.194),smoothstep(.35,.89,edge)*.64);
+ gum+=vec3(.49,.27,.42)*fresnel;
+ float pool=y+.56+.13*x*x;
+ gum=mix(gum,vec3(.68,.012,.16),.48*exp(-7.5*pool*pool));
+ gum+=vec3(.15,.064,.055)*smoothstep(.15,.72,y);
+ gum+=vec3(.16,.028,.08)*exp(-29.*(facing-.45)*(facing-.45));
+ // Two curved reflected softboxes and a little light from the worktop.
+ vec2 hn=vec2(n.x,n.y+breathe);
+ vec2 key=vec2(-.46,.624);
+ vec2 d=hn-key;
+ vec2 uv=vec2(.69*d.x+.72*d.y,-.72*d.x+.69*d.y);
+ float spec=dot(uv*vec2(3.6,14.5),uv*vec2(3.6,14.5));
+ float glint=(1.-smoothstep(.35,1.38,spec))*.87+exp(-spec*.42)*.34;
+ vec2 dotUV=(hn-vec2(-.645,.294))*vec2(18.,16.);
+ glint+=1.31*(1.-smoothstep(.4,1.2,dot(dotUV,dotUV)));
+ float arc=y-.892+.067*x*x+.044*x+breathe;
+ float top=exp(-2280.*arc*arc)*smoothstep(-.91,-.72,x)*(1.-smoothstep(-.39,.03,x));
+ float cut=y-.92+.075*x*x;
+ float second=exp(-2040.*cut*cut)*smoothstep(.18,.39,x)*(1.-smoothstep(.56,.78,x));
+ float bottom=y+.895-.11*x*x;
+ float bounce=exp(-285.*bottom*bottom)*(.33+.65*smoothstep(-.22,.67,x));
+ float crescent=exp(-275.*(facing-.315)*(facing-.315));
+ float seam=1.-smoothstep(.02,.145,facing);
+ gum+=vec3(.98,.95,1.)*(glint+top*.70+second*.57);
+ gum+=vec3(1.,.265,.32)*bounce+vec3(.33,.036,.087)*exp(-32.*(y+.8)*(y+.8));
+ gum+=vec3(.69,.41,.51)*seam+mix(vec3(.98,.48,.51),vec3(.56,.57,1.),.5+.5*x)*crescent*(.22+.46*x*x);
+ gum+=vec3(.84,.48,.53)*smoothstep(.46,.63,diffuseColor.g);
+ vec3 tray=mix(outgoingLight,diffuseColor.rgb,.36+.24*max(0.,-y));
+ outgoingLight=mix(tray,gum,mask);
  #include <opaque_fragment>`)
 }
 function waferBlock(){
@@ -3885,7 +3968,12 @@ function reefShape(x){
  const end=x<0?Math.max(0,(-x-2.25)/3.78):Math.max(0,(x-1.18)/3.96)
  return (baseRadius+.066-.012*x*x)*Math.sqrt(Math.max(0,1-end*end))
 }
-const gumShape=x=>(baseRadius-.173*cos(x*.89)+.025*sin(2.7*x)-.003*x*x)*Math.sqrt(Math.max(0,1-Math.max(0,(Math.abs(x)-4.02)/1.72)**2))
+// Monotonic profile from the crown to each pole. The same radius drives
+// the mesh, lettering, nozzle and hit tests as the bubble inflates.
+function gumShape(x){
+ const q=(x/5.74)**2
+ return baseRadius*1.065*Math.sqrt(Math.max(0,1-.29*q-.71*q**4))
+}
 const shape=candy?gumShape:ocean?reefShape:x=>baseRadius+.066-.026*x*x-.00061*x**4
 const radiusAt=x=>shape(x)*rad/baseRadius;
 const curve=new T.BufferGeometry(),pos=[],uv=[],indices=[],segs=112,lon=154;
@@ -3910,6 +3998,7 @@ curve.setIndex(indices);curve.setAttribute('position',new T.Float32BufferAttribu
 const catchShadow=new T.Vector4()
 const gas=mesh(drum,curve,material(0xffffff,{map:skin,roughness:ocean?.98:.71,bumpMap:grain,bumpScale:.009}));gas.receiveShadow=true
 if(candy){
+ gas.material.bumpScale=0
  gas.material.roughness=.36
  gas.renderOrder=-2
 }
@@ -5373,16 +5462,17 @@ function makeOctopus(parent){
 
 
 let rollerY=center
+const floatingY=()=>rollerY+(reduce?0:.045*sin(time*1.43))
 function fitRoller(){
  if(boss)return
  const wide=innerWidth/innerHeight>=1.5
  const phone=wide&&innerHeight<=650
  document.body.classList.toggle('wideFlight',wide)
- rollerY=wide?1.08:center
+ rollerY=wide?(candy?.62:1.08):center
  // Keep the entire roller isotropic. Only the framing changes as the cylinder fills.
  const frameWidth=wide?Math.min(W*(phone?.75:.71)/11.84,2.22):Math.min(1.23,(W-.55)/11.84)
  const frameHeight=candy?(wide?3.71:3.22):wide?4.26:3.50+Math.min(1,Math.max(0,H-15)*.12)
- const fit=frameHeight/(rad+.08)
+ const fit=frameHeight/((candy?radiusAt(0):rad)+.08)
  const space=Math.min(1.26,(W-.22)/12.52)
  const zoom=ocean?1+(space-1)*clamp((3.77-rad)/1.93,0,1):Math.min(frameWidth,fit)
  zoomX=zoomY=zoom
@@ -5391,7 +5481,7 @@ function fitRoller(){
  crowRig.position.set(4.04*zoomX,wide?4.72:4.48+clamp((H-16)*.17,0,1.63),3.9)
  hose.scale.x=crowRig.position.x/4.04
  hose.scale.y=(crowRig.position.y-center)/(4.48-center);hose.position.y=center*(1-hose.scale.y)
- if(!wide)$('dock').style.setProperty('--rowOffset','calc('+Math.max(2.56,rad*zoomY-.4)+' * var(--unit))')
+ if(!wide)$('dock').style.setProperty('--rowOffset','calc('+Math.max(2.56,(candy?radiusAt(0):rad)*zoomY-.4)+' * var(--unit))')
 }
 fitRoller();listen(window,'resize',()=>{
  fitRoller()
@@ -5533,27 +5623,80 @@ function buildChef(){
   m.quaternion.setFromUnitVectors(v3(0,1),b.clone().sub(a).normalize())
  }
  const pipeRoot=group(scene),pulse=ball(pipeRoot,0,0,0,.119,.119,.119,'#ffdb68')
- let pipe,pipePath,prev=''
- const swivel=group(pipeRoot)
- const gumLip=new T.LatheGeometry([[.56,-.09],[.432,-.029],[.268,.023],[.186,.085],[.14,.163],[.118,.217]].map(p=>new T.Vector2(...p)),36)
- const throat=mesh(swivel,gumLip,material('#fb6484',{transparent:true,opacity:.77,side:T.DoubleSide,roughness:.32}))
- throat.scale.z=.67
- ball(swivel,0,.03,0,.16,.23,.144,'#ed627d')
- ball(swivel,0,.173,0,.167,.075,.17,brass);pack(swivel)
- // A fixed neck above the rotating skin, independent of the letter rack.
+ // The nozzle is stationary in screen space while letters rotate underneath.
+ // Grow its skirt directly from the actual curved surface at every azimuth.
+ const swivel=group(pipeRoot),around=36,levels=14
+ const skinGeo=new T.BufferGeometry(),lipPos=new T.BufferAttribute(new Float32Array((levels+1)*around*3),3)
+ const triangles=[],lipColors=[]
+ const rose=new T.Color('#ff598c'),lightPink=new T.Color('#ffb1ca')
+ for(let j=0;j<=levels;j++)for(let k=0;k<around;k++){
+  const t=j/levels,col=lightPink.clone().lerp(rose,soft(t))
+  lipColors.push(col.r,col.g,col.b,soft(Math.min(1,t*3.4)))
+  if(j===levels)continue
+  const i=j*around+k,b=j*around+(k+1)%around
+  triangles.push(i,i+around,b,b,i+around,b+around)
+ }
+ skinGeo.setAttribute('position',lipPos)
+ skinGeo.setAttribute('color',new T.Float32BufferAttribute(lipColors,4))
+ skinGeo.setIndex(triangles)
+ const throat=mesh(swivel,skinGeo,material(0xffffff,{vertexColors:true,transparent:true,roughness:.28,depthWrite:false}))
+ throat.frustumCulled=false
+ const ferrule=group(swivel)
+ const lipMetal=material('#dc8839',{roughness:.31,metalness:.28})
+ mesh(ferrule,new T.LatheGeometry([[.113,-.082],[.137,-.066],[.143,-.035],[.140,-.012],[.115,.012],[.102,.119],[.085,.137]].map(p=>new T.Vector2(...p)),32),lipMetal)
+ mesh(ferrule,new T.TorusGeometry(.135,.023,8,32),'#ffd778',0,-.024,0).rotation.x=PI/2
+ mesh(ferrule,new T.TorusGeometry(.103,.016,8,32),'#ffca6b',0,.088,0).rotation.x=PI/2
+ // One flexible copper hose. Deform the existing buffers instead of rebuilding
+ // geometry every time the pump rocks, the bubble floats or another row opens.
+ const pipePath=new T.CubicBezierCurve3(v3(),v3(0,-1,0),v3(1,-1,0),v3(1,-2,0))
+ const steps=26,sides=12,pipeGeo=new T.TubeGeometry(pipePath,steps,.078,sides,false)
+ const pipe=mesh(pipeRoot,pipeGeo,material('#bd642e',{roughness:.37,metalness:.22}))
+ pipe.frustumCulled=false
+ const point=v3(),axis=v3(),side=v3(),front=v3(),norm=v3()
+ let lastRadius=-1,lastZoom=-1
  function plumbing(){
   if(boss||ended){pipeRoot.visible=false;return}
-  const x=crowRig.position.x-1.053,y=crowRig.position.y+.04,z=.2
-  const tip=v3(4.37*zoomX,rollerY+radiusAt(4.37)*zoomY,z)
-  swivel.position.copy(tip)
-  throat.scale.x=.97*zoomX
-  const stamp=[x,y,tip.x,tip.y.toFixed(2)].join(':')
-  if(prev===stamp)return
-  prev=stamp
-  pipePath=new T.CatmullRomCurve3([v3(x,y,3.67),v3(x-.18,y-.28,1.18),v3(tip.x-.18,tip.y+.51,.18),tip])
-  if(pipe){pipe.geometry.dispose();pipe.geometry=new T.TubeGeometry(pipePath,22,.069,9,false)}
-  else pipe=mesh(pipeRoot,new T.TubeGeometry(pipePath,22,.069,9,false),material('#c57835',{roughness:.4,metalness:.25}))
+  const station=4.60,r=radiusAt(station)*zoomY
+  swivel.position.set(station*zoomX,floatingY()+r,0)
+  if(lastRadius!==r||lastZoom!==zoomX){
+   lastRadius=r;lastZoom=zoomX
+   const height=.43*Math.min(1.22,zoomY)
+   ferrule.position.y=height
+   for(let j=0;j<=levels;j++)for(let k=0;k<around;k++){
+    const t=j/levels,a=k*tau/around
+    const width=.116+(.67*zoomX-.116)*(1-t)**2.65
+    const dx=width*cos(a),z=width*sin(a)
+    const surface=radiusAt(station+dx/zoomX)*zoomY
+    const root=Math.sqrt(Math.max(0,surface*surface-z*z))-r
+    // Begin just inside the shell and roll into the brass collar tangentially.
+    const y=mix(root-.024,0,soft(t))+height*t*t
+    lipPos.setXYZ(j*around+k,dx,y,z)
+   }
+   lipPos.needsUpdate=true
+   skinGeo.computeVertexNormals()
+  }
+  const {v0,v1,v2,v3:end}=pipePath
+  v0.set(-.34,-.135,0);pump.localToWorld(v0)
+  end.copy(swivel.position);end.y+=ferrule.position.y+.035
+  const reach=clamp((v0.y-end.y)*.57,.17,.93)
+  v1.copy(v0);v1.x-=.12;v1.y-=reach;v1.z*=.48
+  v2.copy(end);v2.y+=reach
+  const {position,normal}=pipeGeo.attributes
+  for(let i=0;i<=steps;i++){
+   const t=i/steps
+   pipePath.getPoint(t,point);pipePath.getTangent(t,axis)
+   side.set(-axis.y,axis.x,0).normalize()
+   front.crossVectors(axis,side)
+   for(let j=0;j<=sides;j++){
+    const a=j*tau/sides,idx=i*(sides+1)+j
+    norm.copy(side).multiplyScalar(-cos(a)).addScaledVector(front,sin(a))
+    normal.setXYZ(idx,norm.x,norm.y,norm.z)
+    position.setXYZ(idx,point.x+.078*norm.x,point.y+.078*norm.y,point.z+.078*norm.z)
+   }
+  }
+  position.needsUpdate=normal.needsUpdate=true
  }
+
  const sprinkle=group(scene)
  const sugarBits=Array.from({length:32},(_,j)=>{
   let o=ball(sprinkle,0,0,0,1,1,1,['#ecac55','#994628','#ffce6a','#ffd992'][j%4])
@@ -5601,7 +5744,7 @@ function buildChef(){
   }
   plumbing()
   pulse.visible=!boss&&wind>.5&&push<1
-  if(pulse.visible&&pipePath)pulse.position.copy(pipePath.getPoint(push))
+  if(pulse.visible)pulse.position.copy(pipePath.getPoint(push))
   if(active&&remaining<.22&&last>=.22)cue('sugar',.53)
   last=remaining
   for(const o of sugarBits)if(o.visible){
@@ -6800,7 +6943,7 @@ function drawFrame(dt){
  supplyTick()
  if(!hand)$('freeSwap').hidden=paused||!!(feed||change||solved||flights.length||roundOver)||!stranded()
  if(hint&&time>hint){guide.textContent=guideText;hint=false}
- drum.rotation.x=scroll*pitch;drumRoot.position.y=rollerY+(reduce?0:.045*sin(time*1.43))
+ drum.rotation.x=scroll*pitch;drumRoot.position.y=floatingY()
  posePuffer?.();poseBubbles?.()
  for(let i=0;i<num;i++){
  let a=front(i);rowNodes[i].visible=Math.abs(a)<1.56
