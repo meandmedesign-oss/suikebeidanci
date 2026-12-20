@@ -320,6 +320,40 @@ body.wideFlight #guide{bottom:1%!important}
 body:has(#freeSwap:not([hidden])) #guide{visibility:hidden}
 #rush{font-size:.82em;color:#853f1c}
 .lastChance:after{content:'';position:fixed;inset:0;box-shadow:inset 0 0 9vmin #ff4939ac;pointer-events:none}
+#worldLoader[data-world="3"]{--shade:102 39 36;--gold:#ffe698;background:linear-gradient(#e98d56,#924531)}
+#worldLoader[data-world="3"] img{object-fit:contain;object-position:center 38%}
+body.candy{background:#e7af7e}
+body.candy #sky{background:center center / 100% 100% no-repeat;filter:saturate(.92)}
+body.candy #meter{background:#fff8e9ed;color:#643621;border-radius:1em;box-shadow:0 3px 0 #77412149;padding:.42em .67em}
+body.candy #bar i{background:#e7ceb5}
+body.candy #bar i.on{background:#ec5870}
+body.candy #meter.danger #clock{color:#ac1935}
+body.candy #which,body.candy #buy{background:#11685f;color:#fffced;box-shadow:0 3px #093f3e;border-color:#ffdd9f}
+body.candy #guide{font-weight:750;color:#64331e;text-shadow:0 1px 4px white,0 0 7px #fff}
+body.candy #dock{color:#572b22}
+body.candy :is(#meaning,#wallet){background:#fff6e5ed;box-shadow:0 3px 0 #98492455;border-radius:1em;padding:.34em .62em}
+body.candy #dock #task{background:#fff6e5ed;box-shadow:0 3px 0 #98492455;border-radius:1em;padding:.34em .62em}
+body.candy #shop{gap:.48em}
+body.candy #meter{pointer-events:none}
+body.candy #pause{background:#fff5cf}
+body.candy #choose>section{background:#fff2dc}
+body.candy #list button.active{border-color:#e9864d;background:#ffe3ba}
+body.candy #task{color:#734129}
+body.candy #rush{display:none}
+body.candy #cloudPlan{color:#863b2f}
+#atlas #world3.open:before{content:"";display:block;position:absolute;bottom:12%;width:107%;height:69%;background:center/contain no-repeat var(--sweetIsland);filter:drop-shadow(0 .32em .22em #3e609370)}
+#atlas #world3.open span{background:linear-gradient(#fff3c4,#ffac77)}
+#atlas #world3.open b{background:#ae354e}
+#atlas.sweets #world3.open:before{animation:islandArrive .68s ease-out both}
+@media(orientation:portrait){body.candy #sky{background-size:auto 100%}#atlas #world3.open:before{height:51%;width:72%;bottom:12%}}
+
+#atlas.sweets #world3.open{top:82%}
+@media(orientation:portrait){#atlas.sweets #world3.open{top:54.7%;height:17%}#atlas.sweets #world3.open:before{height:77%;bottom:19%;width:78%}}
+body.candy.storm #dock #task{max-width:9.2em}
+@media(min-aspect-ratio:3/2){body.candy.storm #dock #task{max-width:15vw}}
+@media(prefers-reduced-motion:reduce){#atlas.sweets #world3.open:before{animation:none}}
+:root{--sweetIsland:url("./candy-isle.webp")}
+@media(orientation:portrait){body.candy #sky{background-image:url("./factory-tall.webp")!important;background-size:100% 100%}}
 
 #metricsSettings {
  position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
@@ -350,13 +384,19 @@ const examKey='coco.six.v1'
 const skyKey='sky-spelling.cleared.v1',seaKey='reef-spelling.cleared.v1'
 const canDive=()=>!!((readMedals(skyKey)|(history.state?.skyMedals||0))&64)
 const ocean=location.hash.startsWith('#reef-')&&canDive()
-const resumeLevel=exam||ocean||!!history.state?.cocoContinue
+const sugarKey='candy-spelling.cleared.v1'
+const canBake=()=>!!((readMedals(seaKey)|(history.state?.seaMedals||0))&64)
+const candyPreview=new URLSearchParams(location.search).get('trial')==='candy'&&(!location.hash||location.hash.startsWith('#candy-'))
+const candy=candyPreview||location.hash.startsWith('#candy-')&&canBake()
+const island=candy?2:ocean?1:0
+const resumeLevel=exam||ocean||candy||!!history.state?.cocoContinue
 const travel=(()=>{
  const screen=document.getElementById('worldLoader'),art=document.getElementById('travelArt')
  const backdrop=document.getElementById('travelBackdrop').getContext('2d')
  const portrait=matchMedia('(max-aspect-ratio:999/1000)')
  const illustrations={
   1:['./load-sky.webp','./load-sky-tall.webp'],
+  3:['./load-candy.webp','./load-candy-tall.webp'],
   2:['./load-reef.webp','./load-reef-tall.webp']
  }
  const retry=document.getElementById('travelRetry')
@@ -380,9 +420,9 @@ const travel=(()=>{
   backdrop?.drawImage(art,0,0,48,48)
   screen.classList.add('ready')
  }
- function show(reef){
-  screen.dataset.world=reef?'2':'1'
-  document.getElementById('travelWorld').textContent=reef?'深海奇遇':'云端旅行'
+ function show(reef,sweets=false){
+  screen.dataset.world=sweets?'3':reef?'2':'1'
+  document.getElementById('travelWorld').textContent=sweets?'糖果工厂':reef?'深海奇遇':'云端旅行'
   screen.hidden=false
   clearTimeout(slow)
   retry.hidden=true
@@ -404,7 +444,7 @@ const travel=(()=>{
   next()
  }
  portrait.addEventListener('change',selectArt)
- show(ocean)
+ show(ocean,candy)
  return {show,finish,fail,get active(){return !screen.hidden}}
 })()
 </script>
@@ -538,7 +578,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <div id="oops" hidden>请用支持 WebGL 的浏览器打开这份 3D 预览。</div>
 <script src="./three.min.js"></script>
 <script>
-if(/^#(?:stage|reef)-[456]$/.test(location.hash))document.write('<script src="./words.js"><\/script>')
+if(/^#(?:stage|reef|candy)-[456]$/.test(location.hash))document.write('<script src="./words.js"><\/script>')
 </script>
 <script>
 "use strict";
@@ -549,6 +589,14 @@ if(ocean){
  stage.setAttribute('aria-label','深海奇遇。上下滑动河豚肚子换行，点选或拖动海洋字母入格，双击取回。')
  $('choose').querySelector('h2').textContent='深海奇遇'
  $('choose').querySelector('p').textContent='上下拨动河豚换行。章鱼用海草惹怒河豚，它气鼓鼓地涨大一圈就会多出一行。拼对单词消行，让它消消气！前三关看中文，第四关起双击补丁花 1 金币看中文。首领战共 20 词，分 2 盘，每盘 10 词。每拼对 2 词或喷墨 2 次，就会长出新贝壳。满带缺字时可在商店免费补缺。'
+}
+if(candy){
+ document.body.classList.add('candy')
+ document.title='糖果工厂 · Coco拼写大冒险'
+ $('sky').style.backgroundImage='url("./factory.webp")'
+ stage.setAttribute('aria-label','糖果工厂。上下拨动泡泡糖滚轮，拖动甜品字母拼词。')
+ $('choose').querySelector('h2').textContent='糖果工厂'+(candyPreview?' · 试玩':'')
+ $('choose').querySelector('p').textContent='浣熊压下拉杆，泡泡糖就多一行。趁它抬爪时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战拼对单词能消除焦糖，共两盘 20 个词。'+(candyPreview?'试玩不改变正式进度。':'')
 }
 if(!window.THREE)travel.fail('游戏加载失败，请检查网络连接')
 const T=THREE,PI=Math.PI,tau=2*PI, sin=Math.sin,cos=Math.cos, clamp=(v,a,b)=>Math.max(a,Math.min(v,b)), mix=(a,b,v)=>a+(b-a)*v;
@@ -899,7 +947,7 @@ function size(){
  let w=innerWidth,h=innerHeight;scale=Math.min(w/12.84,h/14.84);
  W=w/scale;H=h/scale;Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2600000/(w*h))));renderer.setSize(w,h,false);beltOffset=document.body.classList.contains("storm")?innerWidth/innerHeight>=1.5?.85:clamp((H-14.84)*.43,0,5.2):w/h>=1.5?.86:clamp((H-13.84)*.67,0,1.45);guide.style.bottom=Math.max(1.8,(.5-(6.12+beltOffset)/H)*100-22/h*100)+'%';
  document.body.style.setProperty('--beltTop',(3.035+beltOffset)*scale+'px');document.body.style.setProperty('--unit',scale+'px');document.body.style.setProperty('--extra',(.31*beltOffset*scale)+'px')
- if(ocean)lagoonPaint(w,h);else skyPaint(w,h)
+ if(ocean)lagoonPaint(w,h);else if(!candy)skyPaint(w,h)
 }
 size();addEventListener('resize',size);
 const ready=rng(17);
@@ -1232,7 +1280,160 @@ function seaSpecies(ch){
  return geomCache[key]={hull,parts,headData}
 }
 
+// Edible glyphs. Paths define the readable spine, not the decorations.
+// Each cross-section carries its own baked crust, filling and glaze colours.
+function sweetSpecies(ch){
+ const key='sweet:'+ch
+ if(geomCache[key])return geomCache[key]
+ const art={
+ A:['-30,-30 0,30 30,-30|-19,-9 19,-9',0,25,'e59a39','ff7a92'],
+ B:['-23,-30 -23,30|-23,30 7,30 23,24 24,10 10,1 -20,1|-18,1 9,1 26,-9 25,-23 12,-30 -23,-30',-16,26,'a15a2b','ffdca2'],
+ C:['22,22 4,30 -19,23 -29,1 -21,-21 0,-30 23,-22',-1,28,'d8882e','703017'],
+ D:['-23,-30 -23,30|-23,30 2,30 22,20 29,0 22,-20 2,-30 -23,-30',-14,28,'df8025','fff1c5'],
+ E:['-23,30 -23,-30|-23,30 24,30|-23,0 15,0|-23,-30 24,-30',-9,30,'563023','ffdcac'],
+ F:['-22,-30 -22,30|-22,30 26,30|-22,0 14,0',-7,29,'ffb541','fa5368'],
+ G:['21,23 2,30 -20,22 -30,0 -20,-23 3,-30 26,-22|26,-22 26,-2 7,-2',-3,29,'e59b46','8d4bae'],
+ H:['-25,30 -25,-30|25,30 25,-30|-25,0 25,0',0,1,'efad61','e73668'],
+ I:['-21,30 21,30|0,30 0,-30|-21,-30 21,-30',0,29,'b0753e','673023'],
+ J:['-9,30 21,30|20,30 20,-11 13,-26 -4,-30 -20,-25 -26,-14',9,29,'f8c68a','ff766e'],
+ K:['-24,30 -24,-30|-24,-4 24,30|-5,6 24,-30',-21,24,'63301f','ed9953'],
+ L:['-21,30 -21,-30|-21,-30 25,-30',-21,23,'e69539','7e3219'],
+ M:['-31,-30 -31,30 0,-4 31,30 31,-30',-27,25,'d67826','ffce65'],
+ N:['-26,-30 -26,30 26,-30 26,30',-21,24,'884128','fac678'],
+ O:['0,31 22,23 29,0 21,-23 0,-31 -21,-23 -29,0 -22,23 0,31',0,29,'cf752d','6a2d22'],
+ P:['-23,30 -23,-30|-23,30 6,30 23,25 26,10 17,-1 1,-4 -23,-4',-12,29,'ee416b','ffefc1'],
+ Q:['0,30 20,21 27,0 20,-21 0,-28 -20,-21 -27,0 -20,21 0,30|10,-14 31,-33',0,28,'9250bf','ffb9de'],
+ R:['-23,30 -23,-30|-23,30 9,30 25,16 17,2 -1,-3 -23,-3|0,-3 27,-30',-11,27,'de3654','ffb248'],
+ S:['22,24 6,31 -15,29 -26,15 -15,3 14,-4 26,-16 16,-29 -5,-31 -23,-23',2,30,'008387','8ce5af'],
+ T:['-28,30 28,30|0,30 0,-30',0,29,'fa5842','fff2b2'],
+ U:['-25,30 -25,-9 -18,-25 0,-30 18,-25 25,-9 25,30',-25,24,'db3349','fff4df'],
+ V:['-28,30 0,-30 28,30',-23,24,'e49932','ed5095'],
+ W:['-35,30 -20,-29 0,6 20,-29 35,30',0,6,'a860ac','ffb8d5'],
+ X:['-26,30 26,-30|26,30 -26,-30',0,2,'cc6389','ffdfd8'],
+ Y:['-27,30 0,0 27,30|0,0 0,-30',0,3,'39a68a','fcdb9e'],
+ Z:['-25,30 25,30 -25,-30 25,-30',8,29,'a44976','ffd7ed']
+ }
+ const [path,hx,hy,base,icing]=art[ch],i=ch.charCodeAt(0)-65
+ const rand=rng(440+i),body=new T.Group,parts=[],point=v3(hx*.01,hy*.01,.144)
+ const crust='#'+base,glaze='#'+icing,brown='#4b2119',sugar='#fff2ce'
+ const sprinkles=['#f73856','#88ebe1','#fff7d5','#ffc72c','#ac1755']
+ const colors=new Map()
+ function colour(x){if(!colors.has(x))colors.set(x,new T.Color(x));return colors.get(x)}
+ function ell(g,x,y,z,a,b,c,col,rot=0){
+  const o=new T.Mesh(globe);o.scale.set(a,b,c);o.position.set(x,y,z);o.rotation.z=rot;o.rgb=col;g.add(o);return o
+ }
+ const anchors=[],tubes=[],radius='MWB'.includes(ch)?.093:'OCSGQ'.includes(ch)?.114:.105
+ for(const line of path.split('|')){
+  const pts=line.split(' ').map(s=>{const [x,y]=s.split(',').map(Number);return v3(x*.01,y*.01,0)})
+  const loop=pts[0].equals(pts.at(-1))
+  if(loop)pts.pop()
+  const smooth=pts.length>3
+  const curve=new T.CatmullRomCurve3(pts,loop,'catmullrom',smooth?.55:.045)
+  const steps=Math.max(12,Math.ceil(curve.getLength()*35)),geo=new T.TubeGeometry(curve,steps,radius,18,loop)
+  anchors.push(...curve.getSpacedPoints(steps))
+  const pos=geo.attributes.position,paint=[]
+  for(let j=0;j<pos.count;j++){
+   let x=pos.getX(j),y=pos.getY(j),z=pos.getZ(j),t=Math.floor(j/19)/steps
+   const core=curve.getPointAt(t)
+   const front=z/radius,angle=Math.atan2(z,(x-core.x)+(y-core.y)*.6)
+   const rough=sin(88*x+12*y)*sin(y*79-z*22)+.5*sin(135*y+x*12)
+   const puff=1+rough*(i<5?.048:i<15?.018:.008)
+   pos.setXYZ(j,core.x+(x-core.x)*puff,core.y+(y-core.y)*puff,z*puff*.96)
+   let col=crust
+   if(i<5){
+    if('BDE'.includes(ch)&&Math.abs(z)<.039)col=glaze
+    if(ch==='A'&&y>.155+.024*sin(33*x))col=glaze
+    if(ch==='E'&&front>.79&&sin(t*54)>0)col='#87513b'
+   }else if(i<10){
+    col=y>.18+.033*sin(34*x)?glaze:Math.abs(y+.064)<.03||Math.abs(y-.068)<.025?sugar:Math.abs(y)<.028?glaze:crust
+   }else if(i<15){
+    if(ch==='O'||ch==='L')col=front>.26+.18*sin(52*t)?glaze:crust
+    else if(ch==='N')col=sin(53*(x+y))>.67||sin(53*(x-y))>.67?crust:glaze
+    else if(ch==='M')col=sin(85*z+3*t)>.42?glaze:crust
+    else col=sin(t*curve.getLength()*29)<-.72?brown:crust
+   }else if(ch==='R'){
+    col=['#db245b','#ff9747','#ffe148','#259a7e','#9257b7'][Math.floor((t*4.95+1)%5)]
+   }else if('VWY'.includes(ch))col=front>.28?glaze:crust
+   else col=sin(31*t*curve.getLength()+angle+1.2)>.12?glaze:crust
+   let rgb=colour(col),v=1+rough*.052+(rand()-.5)*(i<5?.32:.072)
+   paint.push(rgb.r*v,rgb.g*v,rgb.b*v)
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(paint,3));tubes.push(geo)
+  if(!loop)for(const p of [pts[0],pts.at(-1)]){
+   const end=(i>=5&&i<10&&p.y>.17)||'OLVWY'.includes(ch)||ch==='A'&&p.y>.18?glaze:crust
+   ell(body,p.x,p.y,0,radius,radius,radius*.96,end)
+  }
+  const count=Math.ceil(curve.getLength()*(i<5?16:11))
+  for(let k=0;k<count;k++){
+   const p=curve.getPointAt((k+.5)/count),x=p.x+.079*(rand()-.5),y=p.y+.08*(rand()-.5)
+   if(Math.abs(x-point.x)<.143&&Math.abs(y-point.y)<.119)continue
+   if(i<5){
+    const chip='BCD'.includes(ch)&&k%2===0
+    const r=chip?.023+rand()*.015:.009+rand()*.009
+    ell(body,x,y,radius*.91,r,r*.93,r*.68,chip?brown:k%2?'#af6224':'#f8c977',rand()*4)
+   }else if('FGHJOLVY'.includes(ch))ell(body,x,y,radius*.98,.011,.029,.012,sprinkles[k%5],rand()*PI)
+   else if(k%3===0)ell(body,x,y,radius,.009,.024,.008,i===10?'#aa6a43':sugar,rand()*PI)
+  }
+ }
+ const baked=bake(body)
+ const positions=[],indices=[],weights=[],normals=[],colorsOut=[],faces=[]
+ for(const g of [baked,...tubes]){
+  const first=positions.length/3
+  for(const index of g.index.array)faces.push(first+index)
+  positions.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);colorsOut.push(...g.attributes.color.array)
+  g.dispose()
+ }
+ const hull=new T.BufferGeometry()
+ hull.setIndex(faces)
+ for(const [k,v] of [['position',positions],['normal',normals],['color',colorsOut]])hull.setAttribute(k,new T.Float32BufferAttribute(v,3))
+ const p=hull.attributes.position
+ for(let j=0;j<p.count;j++){
+  const x=clamp(p.getX(j)/.46+1,0,2),y=clamp(p.getY(j)/.46+1,0,2)
+  const ix=Math.min(1,Math.floor(x)),iy=Math.min(1,Math.floor(y)),u=x-ix,v=y-iy,k=iy*3+ix
+  indices.push(k,k+1,k+3,k+4);weights.push((1-u)*(1-v),u*(1-v),(1-u)*v,u*v)
+ }
+ hull.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4))
+ hull.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
+ // Choose a real contact point on each curved stroke.
+ function anchor(x,y,w){
+  let nearest,d=Infinity
+  for(const v of anchors){
+   const dist=(v.x-x)**2+w*(v.y-y)**2
+   if(dist<d){nearest=v;d=dist}
+  }
+  return nearest
+ }
+ const eyes=new T.Group,iris=new T.Group,cap=new T.Group,top=new T.Group,jaw=new T.Group,whip=new T.Group
+ for(const side of [-1,1]){
+  const x=side*.052
+  ell(eyes,x,0,0,.055,.064,.041,'#fffbee')
+  ell(iris,x-side*.009,0,.03,.032,.046,.024,'#381a19')
+  ell(iris,x-side*.009-.01,.018,.051,.011,.013,.007,'#fff')
+  ell(cap,x,.068,-.008,.04,.011,.013,brown,side*(i%3-1)*.32)
+  ell(cap,side*.105,-.047,-.036,.026,.014,.022,'#ee6856')
+  const leg=new T.Group,arm=new T.Group
+  ell(leg,0,-.032,0,.02,.052,.02,brown)
+  ell(leg,.014*side,-.071,.021,.055,.032,.052,i%2?brown:'#9c4b25')
+  const foot=anchor(side*.205,-.342,8)
+  const sx=foot.x+('FPTVY'.includes(ch)?.044:.012)*side
+  parts.push({geometry:bake(leg),pivot:v3(sx,Math.min(-.34,foot.y-.055),.012),side,type:'foot'})
+  ell(arm,side*.031,-.018,0,.055,.02,.025,brown,-.55*side)
+  ell(arm,side*.073,-.062,.007,.034,.043,.032,crust)
+  const elbow=anchor(side*.42,'CSZ'.includes(ch)?-.14:-.057,2.2)
+  parts.push({geometry:bake(arm),pivot:v3(elbow.x+side*.067,elbow.y,.028),side,type:'wing'})
+ }
+ ell(top,0,0,0,.035,.012,.012,brown)
+ ell(jaw,0,-.009,0,.023,.012,.01,'#ff8184')
+ if('AFGHIJ'.includes(ch)){
+  for(let j=0;j<4;j++)ell(whip,.012*sin(j*3),.101+.023*j,-.094,.116-j*.021,.029,.083-j*.014,sugar)
+  ell(whip,.016,.193,-.098,.048,.055,.054,ch==='G'?'#513687':'#e33341')
+  ell(whip,.038,.244,-.09,.031,.013,.024,'#579347',.55)
+ }
+ return geomCache[key]={hull,parts,headData:[{point,dir:1,front:true,hinge:point.clone().add(v3(0,-.065,.003)),look:bake(eyes),irises:bake(iris),cap:bake(cap),upper:bake(top),lower:bake(jaw),crest:whip.children.length?bake(whip):null}]}
+}
+
 function species(ch){
+ if(candy)return sweetSpecies(ch)
  if(ocean)return seaSpecies(ch)
  if(geomCache[ch])return geomCache[ch]
  const whole=new T.Group,eyes=new T.Group,caps=new T.Group,crest=new T.Group
@@ -1486,7 +1687,7 @@ function bird(root,ch){
   const upper=mesh(neck,d.upper,bMat),jaw=mesh(neck,d.lower,bMat)
   upper.position.subVectors(d.hinge,d.point);jaw.position.copy(upper.position)
   const plume=d.crest?mesh(neck,d.crest,bMat):null
-  if(!ocean&&'HP'.includes(ch))mesh(neck,specsRing,specsMat,.01,.004,.103)
+  if(!candy&&!ocean&&'HP'.includes(ch))mesh(neck,specsRing,specsMat,.01,.004,.103)
   return {...d,neck,eyes,pupils,upper,jaw,plume,watchX:0,watchY:0}
  })
  b.blink=0;b.nextLook=0;b.gaze=0;b.motionAt=-1
@@ -1494,7 +1695,7 @@ function bird(root,ch){
 }
 
 // Clear targets, pump intervals and delivery timing.
-const puzzleBank=ocean?[[["OCTOPUS",4,0,1],["TURTLE",6,0,0],["SEAL",10,0,0],["OTTER",4,0,0],["LOBSTER",0,2,1],["EEL",8,3,1],["RESCUE",8,2,0],["DUCK",7,6,1],["BIRD",2,2,0],["DEEP",6,7,1]],[["TOWEL",3,6,1],["SUMMER",6,2,0],["COCONUT",3,0,0],["BEACH",0,0,1],["SAND",1,4,1],["SUN",6,2,1],["BALL",0,0,0],["WIND",8,0,0],["SWEET",1,4,0],["TRIP",1,8,1]],[["ISLAND",0,2,1],["WEST",1,0,0],["TRAVEL",3,0,0],["WATER",1,0,1],["SAILOR",0,5,1],["RIDE",5,0,0],["EAST",5,3,1],["BOAT",8,0,0],["SHIP",0,5,0],["STOP",7,3,0],["ROAD",5,5,0]],[["ROCK",0,4,1],["OCEAN",2,3,0],["WAVE",1,6,1],["DEEP",4,5,0],["DIVE",4,5,1],["BUBBLE",7,0,0],["POOL",4,8,1],["BLUE",5,1,1],["LAKE",7,4,1],["RIVER",0,0,0],["STONE",10,0,0]],[["GRAPE",5,6,1],["BERRY",6,3,0],["BREAD",6,3,1],["ORANGE",9,1,0],["JUICE",2,4,1],["LEMON",6,1,1],["BISCUIT",3,0,0],["PEAR",7,0,0],["FRUIT",0,1,1],["FOOD",0,1,0],["PIE",8,6,0],["TEA",7,8,1]],[["MOON",1,2,1],["SUNSET",4,0,0],["LIGHT",0,5,1],["SNOW",2,0,0],["STAR",4,0,1],["SPACE",4,3,1],["EVENING",8,1,0],["CLOUD",0,4,0],["DARK",6,2,0],["DREAM",0,8,1],["NIGHT",6,7,1],["LATE",10,5,0]],[["FIND",7,4,1],["FLAG",7,4,0],["PIRATE",4,6,1],["WIN",9,2,0],["CROWN",6,2,1],["RING",5,5,0],["KING",2,8,1],["LOOK",2,5,0],["GOLD",0,5,1],["BAG",0,3,0],["LOCK",6,0,0],["BOOT",0,3,1],["LOST",6,0,1]]]:[[["PANDA",6,2,1],["MONKEY",8,0,0],["RABBIT",10,1,0],["PENGUIN",6,2,0],["DOG",4,5,1],["SPIDER",4,2,0],["TIGER",0,7,1],["FROG",2,4,0],["ELEPHANT",0,0,0],["LION",0,1,1]],[["BERRY",2,1,1],["GRAPE",5,0,0],["BANANA",2,1,0],["ORANGE",0,4,1],["CANDY",1,6,1],["LEMON",0,1,0],["PEANUT",5,3,1],["APPLE",7,3,0],["PEAR",7,5,1],["SUGAR",9,2,0]],[["PAPER",0,6,1],["STUDENT",3,2,0],["LESSON",1,2,1],["WRITING",0,8,1],["STUDY",1,4,1],["STORY",5,0,0],["SCHOOL",5,0,1],["LEARN",10,0,0],["BAG",6,6,0],["ART",6,7,1],["WRITE",8,4,0]],[["FOREST",1,7,1],["GRASS",5,4,0],["FLOWER",0,5,1],["HILL",1,2,0],["RIVER",0,3,1],["GREEN",5,4,1],["GARDEN",8,0,0],["WAVE",7,1,1],["TREE",3,0,0],["WATER",1,0,1],["LEAF",10,0,0]],[["BICYCLE",0,6,1],["SKATING",1,2,0],["BALL",5,4,0],["RACE",0,4,1],["SPORT",1,2,1],["GOAL",1,8,1],["BIKE",5,4,1],["TENNIS",8,3,0],["FAST",6,8,1],["PARK",4,0,0],["PLAYER",4,0,1],["RUN",9,0,0]],[["COOK",0,8,1],["DRINK",3,4,0],["FRUIT",0,6,1],["BUTTER",1,1,0],["DINNER",3,4,1],["BREAD",8,3,0],["LUNCH",0,2,1],["BEAN",6,6,1],["SPOON",6,0,0],["PLATE",6,1,1],["GLASS",2,0,1],["TEA",10,0,0]],[["TRAIN",2,7,1],["AIRPORT",2,1,0],["TRUCK",1,3,1],["PLANE",0,1,1],["BEACH",4,0,0],["STOP",0,5,1],["TRIP",5,5,0],["TICKET",5,5,1],["BRIDGE",9,0,0],["TAXI",6,2,1],["SEA",0,5,0],["ROAD",7,0,0],["TOWN",10,5,0]]]
+const puzzleBank=candy?[[["CANDIES",2,4,1],["CHIP",2,4,0],["SLICE",0,6,1],["TREAT",7,2,0],["FROST",0,3,0],["MINT",4,2,1],["BUN",6,0,0],["BARS",6,0,1],["TART",7,6,1],["NUT",10,4,0]],[["STEAM",2,4,1],["CASH",5,3,0],["MELT",3,1,0],["PIPE",0,2,1],["TIN",1,1,0],["HOP",5,6,1],["STIR",2,4,0],["MENU",3,1,1],["SPIN",7,5,0],["SIFT",7,5,1]]]:ocean?[[["OCTOPUS",4,0,1],["TURTLE",6,0,0],["SEAL",10,0,0],["OTTER",4,0,0],["LOBSTER",0,2,1],["EEL",8,3,1],["RESCUE",8,2,0],["DUCK",7,6,1],["BIRD",2,2,0],["DEEP",6,7,1]],[["TOWEL",3,6,1],["SUMMER",6,2,0],["COCONUT",3,0,0],["BEACH",0,0,1],["SAND",1,4,1],["SUN",6,2,1],["BALL",0,0,0],["WIND",8,0,0],["SWEET",1,4,0],["TRIP",1,8,1]],[["ISLAND",0,2,1],["WEST",1,0,0],["TRAVEL",3,0,0],["WATER",1,0,1],["SAILOR",0,5,1],["RIDE",5,0,0],["EAST",5,3,1],["BOAT",8,0,0],["SHIP",0,5,0],["STOP",7,3,0],["ROAD",5,5,0]],[["ROCK",0,4,1],["OCEAN",2,3,0],["WAVE",1,6,1],["DEEP",4,5,0],["DIVE",4,5,1],["BUBBLE",7,0,0],["POOL",4,8,1],["BLUE",5,1,1],["LAKE",7,4,1],["RIVER",0,0,0],["STONE",10,0,0]],[["GRAPE",5,6,1],["BERRY",6,3,0],["BREAD",6,3,1],["ORANGE",9,1,0],["JUICE",2,4,1],["LEMON",6,1,1],["BISCUIT",3,0,0],["PEAR",7,0,0],["FRUIT",0,1,1],["FOOD",0,1,0],["PIE",8,6,0],["TEA",7,8,1]],[["MOON",1,2,1],["SUNSET",4,0,0],["LIGHT",0,5,1],["SNOW",2,0,0],["STAR",4,0,1],["SPACE",4,3,1],["EVENING",8,1,0],["CLOUD",0,4,0],["DARK",6,2,0],["DREAM",0,8,1],["NIGHT",6,7,1],["LATE",10,5,0]],[["FIND",7,4,1],["FLAG",7,4,0],["PIRATE",4,6,1],["WIN",9,2,0],["CROWN",6,2,1],["RING",5,5,0],["KING",2,8,1],["LOOK",2,5,0],["GOLD",0,5,1],["BAG",0,3,0],["LOCK",6,0,0],["BOOT",0,3,1],["LOST",6,0,1]]]:[[["PANDA",6,2,1],["MONKEY",8,0,0],["RABBIT",10,1,0],["PENGUIN",6,2,0],["DOG",4,5,1],["SPIDER",4,2,0],["TIGER",0,7,1],["FROG",2,4,0],["ELEPHANT",0,0,0],["LION",0,1,1]],[["BERRY",2,1,1],["GRAPE",5,0,0],["BANANA",2,1,0],["ORANGE",0,4,1],["CANDY",1,6,1],["LEMON",0,1,0],["PEANUT",5,3,1],["APPLE",7,3,0],["PEAR",7,5,1],["SUGAR",9,2,0]],[["PAPER",0,6,1],["STUDENT",3,2,0],["LESSON",1,2,1],["WRITING",0,8,1],["STUDY",1,4,1],["STORY",5,0,0],["SCHOOL",5,0,1],["LEARN",10,0,0],["BAG",6,6,0],["ART",6,7,1],["WRITE",8,4,0]],[["FOREST",1,7,1],["GRASS",5,4,0],["FLOWER",0,5,1],["HILL",1,2,0],["RIVER",0,3,1],["GREEN",5,4,1],["GARDEN",8,0,0],["WAVE",7,1,1],["TREE",3,0,0],["WATER",1,0,1],["LEAF",10,0,0]],[["BICYCLE",0,6,1],["SKATING",1,2,0],["BALL",5,4,0],["RACE",0,4,1],["SPORT",1,2,1],["GOAL",1,8,1],["BIKE",5,4,1],["TENNIS",8,3,0],["FAST",6,8,1],["PARK",4,0,0],["PLAYER",4,0,1],["RUN",9,0,0]],[["COOK",0,8,1],["DRINK",3,4,0],["FRUIT",0,6,1],["BUTTER",1,1,0],["DINNER",3,4,1],["BREAD",8,3,0],["LUNCH",0,2,1],["BEAN",6,6,1],["SPOON",6,0,0],["PLATE",6,1,1],["GLASS",2,0,1],["TEA",10,0,0]],[["TRAIN",2,7,1],["AIRPORT",2,1,0],["TRUCK",1,3,1],["PLANE",0,1,1],["BEACH",4,0,0],["STOP",0,5,1],["TRIP",5,5,0],["TICKET",5,5,1],["BRIDGE",9,0,0],["TAXI",6,2,1],["SEA",0,5,0],["ROAD",7,0,0],["TOWN",10,5,0]]]
 const puzzles=puzzleBank.slice(0,2)
 const bossGoal=puzzles.reduce((n,plan)=>n+plan.length,0)
 // 六上百词练习 · one row per worksheet column, followed by supplementary words.
@@ -1528,7 +1729,7 @@ studyVerbs.forEach((line,i)=>line.split(' ').forEach(entry=>{
 }))
 const STAGES=exam?studyGroups.map((group,i)=>[
  ['第一列','第二列','第三列','第四列','动词与补充一','动词与补充二','动词与补充三'][i],group.size,18,1.1,2.4,3
-]):ocean?[
+]):candy?[["黄油曲奇",20,16,1.05,2.3,1],["奶油花园",25,14,1.32,2.83,2],["可可瀑布",30,12,1.59,3.36,2],["彩虹软糖",35,11,1.86,3.8899999999999997,2],["马卡龙塔",40,10,2.13,4.42,3],["泡泡车间",45,9,2.4000000000000004,4.95,3],["焦糖棋盘",20,8,2.67,5.48,3]]:ocean?[
  ['珊瑚浅湾',20,16,1.05,2.3,1],
  ['海草摇篮',25,14,1.35,2.9,2],
  ['海龟水道',30,12,1.65,3.5,2],
@@ -1545,14 +1746,14 @@ const STAGES=exam?studyGroups.map((group,i)=>[
  ['天际追逐',45,9,2.55,5.3,3],
  ['风暴云阵',bossGoal,8,2.85,5.9,3]
 ]
-const completedKey=exam?examKey:ocean?seaKey:skyKey
-let medals=exam?0:(history.state?.cocoContinue?history.state.medals:history.state?.[ocean?'seaMedals':'skyMedals'])&127
-try{medals|=(Number(localStorage.getItem(completedKey))||0)&127}catch{}
-const highest=()=>exam?7:Math.min(7,1+32-Math.clz32(medals))
-const stagePrefix=exam?'#exam-':ocean?'#reef-':'#stage-'
-const requested=exam?Number(location.hash.slice(-1)):Number(location.hash.match(ocean?/^#reef-([1-7])$/:/^#stage-([1-7])$/)?.[1]||1)
+const completedKey=candy?sugarKey:exam?examKey:ocean?seaKey:skyKey
+let medals=exam||candyPreview?0:(history.state?.cocoContinue?history.state.medals:history.state?.[candy?'sugarMedals':ocean?'seaMedals':'skyMedals'])&127
+if(!candyPreview)try{medals|=(Number(localStorage.getItem(completedKey))||0)&127}catch{}
+const highest=()=>exam||candyPreview?7:Math.min(7,1+32-Math.clz32(medals))
+const stagePrefix=candy?'#candy-':exam?'#exam-':ocean?'#reef-':'#stage-'
+const requested=exam?Number(location.hash.slice(-1)):Number(location.hash.match(candy?/^#candy-([1-7])$/:ocean?/^#reef-([1-7])$/:/^#stage-([1-7])$/)?.[1]||1)
 const level=Math.min(highest(),requested)
-if(level!==requested||!ocean&&location.hash.startsWith('#reef-'))history.replaceState(history.state,'',stagePrefix+level)
+if(!candy&&location.hash.startsWith('#candy-')||level!==requested||!ocean&&location.hash.startsWith('#reef-'))history.replaceState(history.state,'',stagePrefix+level)
 const [stageName,objective,INTERVAL,refillDelay,helpDelay,maxBlanks]=STAGES[level-1]
 const boss=!exam&&level===7,guided=exam||level<=3,LIMIT=boss?10:28,WARNING=2.25
 const course={"OWL":"猫头鹰","NEST":"鸟巢","EGG":"蛋","BIRD":"鸟","DUCK":"鸭子","TREE":"树","BEE":"蜜蜂","FLY":"飞翔","BUG":"小虫","KITE":"风筝","WING":"翅膀","OIL":"油","WEEK":"星期","BIG":"大的","SKY":"天空","SUN":"太阳","SEA":"大海","RAIN":"雨","SNOW":"雪","WIND":"风","STAR":"星星","AIR":"空气","ICE":"冰","LAKE":"湖泊","ROCK":"岩石","SAND":"沙子","LEAF":"叶子","ROSE":"玫瑰","PEAR":"梨","PEA":"豌豆","BEAN":"豆子","RICE":"米饭","SOUP":"汤","CAKE":"蛋糕","PIE":"馅饼","TEA":"茶","FOOD":"食物","SALT":"盐","CAT":"猫","DOG":"狗","PIG":"猪","COW":"奶牛","GOAT":"山羊","DEER":"鹿","BEAR":"熊","LION":"狮子","WOLF":"狼","RAT":"老鼠","BAT":"蝙蝠","ANT":"蚂蚁","FROG":"青蛙","CRAB":"螃蟹","EYE":"眼睛","EAR":"耳朵","NOSE":"鼻子","LEG":"腿","FOOT":"脚","TAIL":"尾巴","BACK":"背部","RED":"红色","BLUE":"蓝色","PINK":"粉色","GRAY":"灰色","GOLD":"金子","BOOK":"书","PEN":"钢笔","DESK":"书桌","BAG":"包","BALL":"球","TOY":"玩具","BIKE":"自行车","CAR":"汽车","BUS":"公交车","BOAT":"小船","KID":"小孩","BOY":"男孩","GIRL":"女孩","KING":"国王","DAY":"白天","YEAR":"年","RUN":"跑","WALK":"走路","READ":"阅读","SING":"唱歌","EAT":"吃","LOOK":"看","OPEN":"打开","COLD":"寒冷的","FAST":"快的","SLOW":"慢的","TALL":"高的","LONG":"长的","SAD":"伤心的","WET":"湿的","DRY":"干的","DEEP":"深的","OLD":"老的","NEW":"新的","NICE":"美好的","COOL":"凉爽的","GOOD":"好的","SOAP":"肥皂","TENT":"帐篷","DOOR":"门","WALL":"墙","ROOF":"屋顶","PLAY":"玩耍","DRAW":"画画","COOK":"做饭","LATE":"迟到的","COAT":"外套","SOCK":"袜子","BOOT":"靴子","BELT":"腰带","CAP":"帽子","BABY":"婴儿","AUNT":"阿姨","CITY":"城市","ROAD":"道路","PARK":"公园","FOG":"雾","BOWL":"碗","FORK":"叉子","SOFA":"沙发","BELL":"铃铛","PAGE":"书页","FIRE":"火","RING":"戒指","DOLL":"玩偶","SKIN":"皮肤","FACE":"脸","BODY":"身体","KNEE":"膝盖","PARROT":"鹦鹉","GRASS":"草","APPLE":"苹果","GRAPE":"葡萄","BERRY":"浆果","BREAD":"面包","WATER":"水","SUGAR":"糖","CANDY":"糖果","TIGER":"老虎","RABBIT":"兔子","SNAKE":"蛇","PANDA":"熊猫","PENGUIN":"企鹅","GREEN":"绿色","BLACK":"黑色","BROWN":"棕色","PURPLE":"紫色","YELLOW":"黄色","ORANGE":"橙子","PAPER":"纸","TRAIN":"火车","PLANE":"飞机","DANCE":"跳舞","SWING":"秋千","SLEEP":"睡觉","DRINK":"喝","TABLE":"桌子","CLOCK":"时钟","PLATE":"盘子","SPOON":"勺子","GLASS":"玻璃杯","PILLOW":"枕头","TOWEL":"毛巾","FLOOR":"地板","STONE":"石头","LEARN":"学习","WRITE":"写字","CLEAN":"干净的","TIRED":"疲倦的","ANGRY":"生气的","EARLY":"早的","SWEET":"甜的","DRESS":"连衣裙","SKIRT":"短裙","UNCLE":"叔叔","SISTER":"姐妹","PILOT":"飞行员","NURSE":"护士","DOCTOR":"医生","ACTOR":"演员","ARTIST":"艺术家","BAKER":"面包师","CLASS":"班级","FRIEND":"朋友","STREET":"街道","BRIDGE":"桥","GARDEN":"花园","ISLAND":"岛屿","FOREST":"森林","DESERT":"沙漠","OCEAN":"海洋","CLOUD":"云","SALAD":"沙拉","ONION":"洋葱","CARROT":"胡萝卜","POTATO":"土豆","BUTTER":"黄油","COFFEE":"咖啡","COOKIE":"曲奇饼","PEPPER":"胡椒","GARLIC":"大蒜","BANANA":"香蕉","LADDER":"梯子","TICKET":"票","BOTTLE":"瓶子","POCKET":"口袋","SCREEN":"屏幕","CANDLE":"蜡烛","CIRCLE":"圆形","BASKET":"篮子","BUTTON":"纽扣","CASTLE":"城堡","RULER":"尺子","PENCIL":"铅笔","ERASER":"橡皮擦","LETTER":"字母","STORY":"故事","DIARY":"日记","COLOR":"颜色","COUNT":"数数","SPEAK":"说话","LISTEN":"听","WINTER":"冬天","SPRING":"春天","SEASON":"季节","FUTURE":"未来","TODAY":"今天","PARTY":"派对","WORLD":"世界","RAINY":"下雨的","SUNNY":"晴朗的","SNOWY":"下雪的","WINDY":"刮风的","CLOUDY":"多云的","TURTLE":"乌龟","SPIDER":"蜘蛛","DONKEY":"驴","PUPPY":"小狗","KITTEN":"小猫","INSECT":"昆虫","CARPET":"地毯","OFFICE":"办公室","FIFTY":"五十","ANGEL":"天使","POLICE":"警察","WALLET":"钱包","PALACE":"宫殿","LEADER":"领袖","WINDOW":"窗户","FINGER":"手指","ONE":"一","TWO":"二","TEN":"十","FOUR":"四","FUN":"乐趣","BAD":"坏的","BEST":"最好的","DAD":"爸爸","BED":"床","KEY":"钥匙","CUP":"杯子","FAN":"扇子","YES":"是的","OUT":"外面","TOP":"顶部","WIN":"赢","SEE":"看见","SIT":"坐","GET":"得到","PUT":"放","ASK":"问","LET":"让","BUY":"买","PAY":"付款","CRY":"哭","TRY":"尝试","CUT":"切","FAR":"远的","EASY":"容易的","BUSY":"忙的","FEEL":"感觉","RIDE":"骑车","NEED":"需要","WANT":"想要","LIKE":"喜欢","KNOW":"知道","WAIT":"等待","KEEP":"保留","DARK":"黑暗的","KIND":"善良的","FREE":"空闲的","FULL":"满的","TRUE":"真的","LAST":"最后的","NEAR":"近的","LEFT":"左边","LOST":"迷路的","ONLY":"只有","GIFT":"礼物","CARD":"卡片","TEST":"测验","WORD":"单词","LIP":"嘴唇","NECK":"脖子","COPY":"抄写","SEND":"发送","TAKE":"拿走","FIND":"找到","TELL":"告诉","NINE":"九","SONG":"歌曲","LIFE":"生活","BAND":"乐队","BANK":"银行","LINE":"线","LIST":"清单","LUCK":"运气","FLAG":"旗帜","SIDE":"旁边","SON":"儿子","PET":"宠物","ART":"艺术","AFTER":"在…之后","AGAIN":"再一次","AWAY":"离开","ABOUT":"关于","ALONE":"独自","BEGIN":"开始","BETTER":"更好的","BORN":"出生","BRING":"带来","BUILD":"建造","CALL":"打电话","CARRY":"搬运","CLOSE":"关上","COUNTRY":"国家","CROSS":"穿过","DAILY":"每天的","DEAR":"亲爱的","DONE":"完成","DOWN":"向下","EAST":"东方","END":"结尾","FIRST":"第一","FORGET":"忘记","FRONT":"前面","FUNNY":"有趣的","FEW":"少数","FINE":"很好的","GROW":"生长","GREAT":"很棒的","GROUP":"小组","INSIDE":"里面","LATER":"稍后","LESS":"更少的","LITTLE":"小的","LOSE":"输掉","LOW":"低的","LUCKY":"幸运的","OFTEN":"经常","ONCE":"一次","PEOPLE":"人们","PLACE":"地方","PLAN":"计划","POINT":"指向","POOR":"贫穷的","READY":"准备好的","REST":"休息","SAFE":"安全的","SEAT":"座位","SELL":"卖","SOON":"很快","SORRY":"对不起","STAND":"站立","START":"开始","STAY":"停留","STILL":"仍然","STOP":"停止","STUDY":"学习","TALK":"交谈","TURN":"转弯","UNDER":"在…下面","USE":"使用","WAKE":"醒来","WAY":"道路","WEAR":"穿戴","WELL":"健康的","WEST":"西方","WIDE":"宽的","WORK":"工作","WRONG":"错误的","YOUNG":"年轻的","YOUR":"你的","FRUIT":"水果","PEANUT":"花生","BEEF":"牛肉","PORK":"猪肉","PASTA":"意面","STEAK":"牛排","TOAST":"吐司","CORN":"玉米","DINNER":"晚餐","PICNIC":"野餐","SODA":"汽水","COLA":"可乐","SNACK":"零食","TASTE":"味道","BAKERY":"面包店","FRY":"油煎","PAINT":"绘画","GLUE":"胶水","NOTE":"便条","GRADE":"年级","SPELL":"拼写","STORE":"商店","SALE":"出售","COST":"要花费","PRICE":"价格","COIN":"硬币","DOLLAR":"美元","ONLINE":"在线的","STUDENT":"学生","LESSON":"课","ERROR":"错误","IDEA":"主意","CORRECT":"正确的","SCORE":"得分","WINNER":"获胜者","PLAYER":"运动员","SKATE":"滑冰","SKI":"滑雪","POOL":"水池","SPORT":"体育运动","RACE":"比赛","TENNIS":"网球","GOLF":"高尔夫球","PIANO":"钢琴","GUITAR":"吉他","SINGER":"歌手","RADIO":"收音机","SILENT":"安静的","LOUD":"大声的","PLANET":"行星","SPACE":"太空","NATURE":"大自然","WOOD":"木头","PLANT":"植物","FALL":"秋天","DATE":"日期","FRIDAY":"星期五","SUNDAY":"星期日","NOON":"中午","COUSIN":"堂表兄妹","ADULT":"成年人","BOSS":"老板","WORKER":"工人","WRITER":"作家","DANCER":"舞者","GATE":"大门","LOCK":"锁","TOILET":"厕所","CASE":"箱子","POST":"邮寄","PICTURE":"图片","PANTS":"裤子","TRIP":"旅行","TOWN":"小镇","LAND":"陆地","TRACK":"跑道","TRUCK":"卡车","TOWER":"塔","ACROSS":"横穿","AFRAID":"害怕的","ALREADY":"已经","ALWAYS":"总是","ALONG":"沿着","ANYONE":"任何人","ANSWER":"回答","AROUND":"周围","ASLEEP":"睡着的","ATTEND":"参加","BALLOON":"气球","BASIC":"基本的","BECAUSE":"因为","BELOW":"在…下方","BOARD":"板子","BORED":"感到无聊的","BORING":"令人无聊的","BORROW":"借入","BREAK":"打破","BROKEN":"破损的","BUILDING":"建筑物","CANNOT":"不能","CARE":"关心","CAREFUL":"小心的","CENTER":"中心","CLEAR":"清楚的","COLLEGE":"大学","COLORFUL":"多彩的","COOKING":"烹饪","CORNER":"角落","CREATE":"创造","DADDY":"爸爸","DANGER":"危险","DECIDE":"决定","DIRTY":"脏的","DRAGON":"龙","EASILY":"容易地","FEELING":"感受","FIELD":"田野","FINAL":"最后的","FINALLY":"终于","FLOWER":"花","FOLLOW":"跟随","FOOTBALL":"足球","FRIENDLY":"友好的","GLASSES":"眼镜","GOODBYE":"再见","GRANDPA":"爷爷","GROUND":"地面","GUESS":"猜","GUIDE":"导游","INCLUDE":"包括","INTEREST":"兴趣","INTERNET":"互联网","LANGUAGE":"语言","LARGE":"大的","LIBRARY":"图书馆","LOCAL":"当地的","NATURAL":"自然的","NEARLY":"几乎","NOBODY":"没有人","NOTEBOOK":"笔记本","ORDER":"点餐","OUTSIDE":"外面","PARENT":"父亲或母亲","PERSON":"人","PLEASE":"请","POPULAR":"受欢迎的","PRETTY":"漂亮的","PUBLIC":"公共的","REALLY":"真的","REASON":"原因","REPEAT":"重复","RETURN":"返回","RUNNING":"跑步","SECOND":"第二","SINGLE":"单个的","SLOWLY":"慢慢地","SPECIAL":"特别的","SPEND":"花费","STRONG":"强壮的","UNTIL":"直到","USUALLY":"通常","WEEKEND":"周末","APRIL":"四月","AUGUST":"八月","OCTOBER":"十月","WEEKDAY":"工作日","SATURDAY":"星期六","TUESDAY":"星期二","SUNRISE":"日出","SUNSET":"日落","LATELY":"最近","GOLDEN":"金色的","RAINBOW":"彩虹","SNOWBALL":"雪球","DINOSAUR":"恐龙","DUCKLING":"小鸭子","PRINCE":"王子","PRINCESS":"公主","ROCKET":"火箭","ROBOT":"机器人","CARTOON":"动画片","BUBBLE":"泡泡","DANCING":"跳舞","PAINTING":"绘画","PAINTER":"画家","POSTER":"海报","CONCERT":"音乐会","FRIDGE":"冰箱","SUPPER":"晚饭","TEAPOT":"茶壶","CUPCAKE":"纸杯蛋糕","PANCAKE":"煎饼","POPCORN":"爆米花","NOODLES":"面条","DESSERT":"甜点","SEAFOOD":"海鲜","PUDDING":"布丁","BISCUIT":"饼干","FRIES":"薯条","BLANKET":"毯子","SOFT":"柔软的","SWEATER":"毛衣","SWEAT":"汗水","SCARF":"围巾","BLANK":"空白的","PURSE":"零钱包","BACKPACK":"双肩包","KEYBOARD":"键盘","DESKTOP":"桌面","LAPTOP":"笔记本电脑","PASSWORD":"密码","POSTCARD":"明信片","BOOKING":"预订","DRAWING":"绘画","WRITING":"写作","READING":"阅读","LEARNING":"学习","SPEAKING":"说话","SPELLING":"拼写","SINGING":"唱歌","PRACTICE":"练习","STUDYING":"学习","SCIENCE":"科学","BASEBALL":"棒球","SOCCER":"足球","SKATING":"滑冰","SKIING":"滑雪","BICYCLE":"自行车","SUBWAY":"地铁","STATION":"车站","AIRPORT":"机场","AIRPLANE":"飞机","TRAFFIC":"交通","CROSSING":"路口","SAILING":"帆船运动","CAPITAL":"首都","TOURIST":"游客","PASSPORT":"护照","FOREIGN":"外国的","PARKING":"停车","FACTORY":"工厂","WAITER":"服务生","DENTIST":"牙医","GRANDSON":"孙子","TEEN":"青少年","STRANGER":"陌生人","ALLOW":"允许","ACCEPT":"接受","AGREE":"同意","APPLY":"申请","BELONG":"属于","BURN":"燃烧","CLICK":"点击","COLLECT":"收集","DELETE":"删除","FEED":"喂养","FILL":"填满","FIT":"合适","FOLD":"折叠","FORGOT":"忘了","KICK":"踢","KISS":"亲吻","KNOCK":"敲门","LEND":"借给","LIFT":"举起","NOTICE":"注意到","PASS":"经过","PICK":"挑选","PROTECT":"保护","PULL":"拉","REPLY":"回复","ROLL":"滚动","SIGN":"签名","SKIP":"跳过","SWEEP":"扫地","UNLOCK":"解锁","USEFUL":"有用的","BEAUTY":"美丽","CUTE":"可爱的","GLAD":"高兴的","LONELY":"孤单的","PERFECT":"完美的","POLITE":"有礼貌的","PROUD":"自豪的","REAL":"真的","SICK":"生病的","SILLY":"傻乎乎的","SLEEPY":"困倦的","STRANGE":"奇怪的","SURE":"确定的","WEAK":"虚弱的","WORRY":"担心","CLEARLY":"清楚地","LOUDLY":"大声地","SAFETY":"安全","SECRET":"秘密","RULE":"规则","SOUND":"声音","FOCUS":"专注","NEWS":"新闻","NEARBY":"附近的","GOAL":"目标","RESULT":"结果","VAN":"面包车","FIVE":"五","LOVE":"爱","GIVE":"给","HAVE":"有","VERY":"非常","MOVE":"移动","HOME":"家","HAT":"帽子","HOT":"热的","HAND":"手","HEAD":"头","HAIR":"头发","HEN":"母鸡","MAN":"男人","MOM":"妈妈","MAP":"地图","MILK":"牛奶","MOON":"月亮","MEN":"男人们","FARM":"农场","JUMP":"跳跃","JAM":"果酱","JOY":"喜悦","BOX":"盒子","FOX":"狐狸","SIX":"六","ZOO":"动物园","ZERO":"零","QUIZ":"小测验","OVER":"结束","OVEN":"烤箱","WAVE":"海浪","SAVE":"保存","DIVE":"潜水","LIVE":"居住","HILL":"小山","HIGH":"高的","FISH":"鱼","SHOP":"商店","SHOE":"鞋子","HELP":"帮助","HOUR":"小时","HOW":"怎样","WISH":"愿望","SHIP":"船","MEAL":"一餐","NAME":"名字","GAME":"游戏","TIME":"时间","MEET":"见面","MOUSE":"老鼠","MUSIC":"音乐","MONEY":"钱","SMILE":"微笑","JOB":"工作","JOKE":"笑话","JOIN":"加入","TAXI":"出租车","NEXT":"下一个","FIX":"修理","ZEBRA":"斑马","QUEEN":"女王","MIX":"混合","SEVEN":"七","RIVER":"河流","DRIVE":"开车","VOICE":"声音","NEVER":"从不","ABOVE":"在上方","LEAVE":"离开","EVERY":"每个","VIDEO":"视频","HAPPY":"开心的","HOUSE":"房子","PHONE":"电话","LUNCH":"午餐","TEACH":"教","HEAVY":"重的","WHITE":"白色","NIGHT":"夜晚","HORSE":"马","WATCH":"手表","CHAIR":"椅子","BEACH":"海滩","LIGHT":"光","SHIRT":"衬衫","CHILD":"孩子","SMALL":"小的","DREAM":"梦想","MOUTH":"嘴","MONDAY":"星期一","MOTHER":"妈妈","MOVIE":"电影","JUICE":"果汁","JEANS":"牛仔裤","QUIET":"安静的","QUICK":"快的","EXAM":"考试","PIZZA":"披萨","LAZY":"懒惰的","CHECK":"检查","VISIT":"拜访","TRAVEL":"旅行","LOVELY":"可爱的","COVER":"覆盖","GLOVE":"手套","LIVING":"生活的","BRAVE":"勇敢的","LEMON":"柠檬","MONTH":"月份","MORE":"更多的","FATHER":"爸爸","FAMILY":"家庭","SUMMER":"夏天","MONKEY":"猴子","MANGO":"芒果","MORNING":"早晨","SCHOOL":"学校","MATH":"数学","PHOTO":"照片","SHOWER":"淋浴","THANK":"感谢","HEART":"心脏","SHEEP":"绵羊","ENJOY":"享受","JACKET":"夹克","JUNE":"六月","JULY":"七月","TEXT":"文字","RELAX":"放松","SIZE":"尺寸","CRAZY":"疯狂的","EQUAL":"相等的","PRIZE":"奖品","ELBOW":"手肘","DRIVER":"司机","ELEVEN":"十一","TWELVE":"十二","CLEVER":"聪明的","INVITE":"邀请","AVOID":"避免","HOTEL":"酒店","HONEY":"蜂蜜","BROTHER":"兄弟","HEALTH":"健康","SHORT":"短的","TEACHER":"老师","CHANGE":"改变","CHICKEN":"鸡肉","CHOOSE":"选择","MARK":"记号","MARKET":"市场","CAMERA":"相机","MIRROR":"镜子","MOVING":"移动的","YUMMY":"好吃的","MAGIC":"魔法","JUNGLE":"丛林","JUMPING":"跳跃","PUZZLE":"拼图","FREEZE":"结冰","EXTRA":"额外的","BOXING":"拳击","SQUARE":"正方形","EXCITE":"使兴奋","SUBJECT":"科目","FAVORITE":"最喜欢的","VACATION":"假期","EVENING":"傍晚","VILLAGE":"村庄","RECEIVE":"收到","VISITOR":"访客","LEAVES":"树叶","HUNGRY":"饿的","HOLIDAY":"假日","BIRTHDAY":"生日","KITCHEN":"厨房","ATHLETE":"运动员","HOMEWORK":"家庭作业","MACHINE":"机器","ANIMAL":"动物","TOMORROW":"明天","WELCOME":"欢迎","MOVIES":"电影","ELEPHANT":"大象","MONSTER":"怪兽","JANUARY":"一月","QUESTION":"问题","EXAMPLE":"例子","EXCITED":"兴奋的","EXERCISE":"锻炼","AMAZING":"很棒的","QUICKLY":"迅速地","JELLY":"果冻","OBJECT":"物体","UNIQUE":"独特的"},pools=[["VAN","ASK","RED","FEW","YES","SEE","RAT","LEG","MOM","SIX","HEN","ONE","TOP","JAM","AIR","CRY","CAT","EYE","SKY","ART","SAD","GET","RUN","WAY","LIP","FAR","JOY","ANT","PEA","MAN","PEN","HAT","BEE","TRY","LOW","CAP","FIT","BUS","OIL","JUMP","FLY","LOOK","QUIZ","EAT","SON","WALK","FAST","DESK","ICE","HAND","CUT","MILK","SKI","PUT","BED","OLD","LAST","LATE","RICE","WING"],["FIVE","HOME","KNOW","FOUR","SOUP","PIG","CAKE","SHOP","TALL","KING","OUT","EGG","FRY","BUG","GOOD","LET","HOT","EAR","SNOW","NEW","MIX","NOSE","DRY","BAG","RING","FARM","BODY","SEND","BAD","NICE","BOOK","KID","TOY","PET","FACE","BEAN","DRAW","FOOT","SEAT","BOOT","WORK","BAT","PARK","YEAR","ZOO","USE","FEEL","READ","BABY","WALL","AWAY","JOB","BIG","WIN","LUCK","WOLF","MEN","DOLL","ROSE","ROOF","WEEK","EAST"],["OVER","NEAR","PINK","LOSE","WELL","FUN","HAIR","PIE","BUY","KITE","FIX","ONLY","FOLD","HELP","BEEF","NAME","BEST","SOAP","MATH","TIME","CAR","NINE","VERY","SKIP","STORY","WANT","GAME","LAND","TEN","TEA","OWL","OPEN","CUTE","KNEE","BUSY","YOUR","QUEEN","DATE","BACK","WIDE","COW","TELL","DRESS","CALL","PAY","PLAY","HILL","CLOCK","HEAD","ZEBRA","SIZE","FREE","BELL","HAVE","BOX","ROLL","POOR","SING","ROAD","FOG","FINE","MEAL","RAIN","LESS","PAGE","SIT"],["OVEN","FAN","COAT","DAY","CUP","FOX","DAD","PIANO","JUICE","SLEEP","CLOUD","BOY","END","SUNNY","HOW","BOSS","HAPPY","WISH","TWO","FIFTY","NEWS","GIVE","TAXI","COLOR","SIGN","MORE","NEED","LIFT","COPY","BELT","NEST","HEAVY","JOIN","TENT","SOON","STUDY","TEST","REAL","JUNE","LIFE","PIZZA","GLUE","PULL","MOVE","RAINY","TEACH","LIKE","GIRL","BLACK","NOON","MEET","LEAF","DOWN","FRONT","OFTEN","HOUSE","FORK","PAINT","LONG","FULL","SPEAK","LOUD","CASE","RIDE","GRAY","LIST","EVERY","DEER","EASY","IDEA","SODA","LATER"],["SEVEN","PRICE","READY","PILOT","PASS","TOWN","GIFT","CARD","WEAR","CORN","RACE","FLOOR","LOVE","JOKE","HIGH","MONTH","ACTOR","NECK","AUNT","MOUTH","SWING","SOCK","NOTE","SCORE","TIRED","COLD","TALK","POINT","TEEN","BANK","KEEP","COOL","ZERO","DOOR","SLOW","JULY","SONG","LINE","SHOE","LEND","WAIT","MARK","ONION","SICK","NURSE","PUPPY","BIKE","NEXT","WORLD","ALONE","THANK","COLA","PICK","CHILD","ANGEL","BAND","ONCE","RULER","DEAR","PHONE","DADDY","BURN","WRONG","BREAK","WOOD","EARLY","ORDER","SALAD","TAKE","TOAST","ENJOY","MONEY","YOUNG","WHITE","GOLF","GATE"],["DRIVE","RULE","STILL","FIELD","PARTY","SKIN","CARE","CHECK","SAFE","REST","FIRE","STAY","SMILE","PLATE","MONDAY","PASTA","GOAL","BORN","YUMMY","TOWER","STORE","HOUR","ERROR","FIRST","SKIRT","SURE","BOWL","LEFT","KNOCK","WRITE","SOFA","DANCE","DRAGON","TURN","COST","SMALL","TRUE","KIND","WATCH","TREE","MUSIC","ADULT","ELBOW","WAKE","SPRING","SHIRT","CLOSE","CLASS","EXAM","DREAM","BEGIN","PANTS","LIVING","DONE","COUNT","STOP","GLAD","SORRY","AGAIN","PLANT","STEAK","LAZY","VOICE","FALL","SHOWER","CHAIR","PORK","PLEASE","ANGRY","SELL","MOTHER","POST","FUNNY","SIDE","SALE","TABLE","KICK","DOLLAR","GUITAR","WINNER","TOILET","SNACK","BASKET","BORED","INSIDE"],["PLAN","CLEARLY","FILL","TEXT","PILLOW","PARENT","WEEKDAY","VIDEO","SWEATER","CHOOSE","FINGER","ALWAYS","SUNDAY","WEAK","SOFT","SUNRISE","LIBRARY","TUESDAY","SQUARE","WORKER","DRIVER","OUTSIDE","KISS","LITTLE","SPECIAL","UNTIL","HEALTH","TRACK","SHORT","JACKET","SPACE","ABOUT","DINNER","ARTIST","SPOON","DANCER","BUILD","LUCKY","MOVIES","NEVER","AGREE","ROCKET","COUSIN","SCHOOL","LETTER","SOCCER","SEA","FISH","CRAB","DIVE","WAVE","BOAT","TAIL","ROCK","BLUE","WET","SALT","FIN","GULL","COAST","CLIFF"],["LEAVES","SEAFOOD","KITCHEN","FINALLY","ACROSS","SUBJECT","OCTOBER","DESSERT","POPULAR","TOURIST","DONKEY","JANUARY","BROWN","JEANS","TODAY","EXCITE","PLACE","DANGER","LISTEN","AUGUST","POTATO","LUNCH","ANSWER","KITTEN","TEAPOT","HORSE","GROUP","MANGO","SILLY","ROBOT","BAKER","GLASS","STAND","LAPTOP","REPEAT","CIRCLE","PUBLIC","SLOWLY","RESULT","GRADE","CLOUDY","BAKERY","SISTER","PLANET","INVITE","APRIL","SKATE","SUBWAY","OCEAN","WATER","SHIP","SAVE","LIVE","GRASS","POOL","GREEN","LAKE","STONE","SNAKE","CLEAN","FEED","GROW","FLOAT","DRIFT","SNAIL","CLING","BREED","ADAPT","LAYER","FLEET"],["LOUDLY","LONELY","PEPPER","REASON","FAMILY","LOVELY","CASTLE","BETTER","DESERT","PRINCESS","SINGLE","MOVIE","COUNTRY","POLICE","NATURE","EXERCISE","SKIING","JUMPING","PARROT","HOMEWORK","QUESTION","FRIDGE","DAILY","FUTURE","CARRY","PRETTY","EQUAL","OFFICE","APPLY","BECAUSE","CORRECT","COLLEGE","UNIQUE","SPELL","FRIDAY","PURSE","RELAX","ERASER","HOTEL","OBJECT","VISIT","TASTE","CRAZY","MARKET","MONSTER","BISCUIT","HUNGRY","PRINCE","DESKTOP","LATELY","BUBBLE","ISLAND","RIVER","ABOVE","LEAVE","BRIDGE","WINDY","GUIDE","BOARD","UNDER","FOLLOW","CROSS","ALONG","SUNSET","WEST","SAILOR","CANAL","ROUTE","CRUISE","NARROW","INLAND","DEPART","OYSTER","ANGLER","PATROL"],["DOCTOR","BUILDING","PEOPLE","PICNIC","FATHER","ANYONE","SNOWBALL","WEEKEND","BROTHER","PUZZLE","PERFECT","COOKIE","INTERNET","NEARLY","LANGUAGE","SUPPER","GARLIC","GROUND","AIRPLANE","NEARBY","POPCORN","CARROT","STRANGER","WINTER","PUDDING","BOXING","PRACTICE","POSTCARD","CENTER","SATURDAY","CANDLE","SECOND","LARGE","ALREADY","ONLINE","SLEEPY","READING","WELCOME","CAREFUL","NOTICE","CHICKEN","COOKING","FRIEND","WRITER","TRAFFIC","SCREEN","BORING","BLANK","USEFUL","PERSON","CREATE","NOBODY","SINGER","MAP","GOLD","COIN","FLAG","TRAVEL","BRAVE","COVER","GLOVE","SECRET","PRIZE","KEY","LOCK","FIND","POCKET","LADDER","BROKEN","BOTTLE","COLLECT","GOLDEN","PIRATE","CROWN","BARREL","COPPER","LEGEND","SWORD","REWARD","CLUE","DEBRIS","LOCATE","UNLOCK","FOSSIL","ESCAPE","CANNON","GUARD"],["TWELVE","CLICK","PROUD","JUNGLE","SHEEP","BORROW","CORNER","AROUND","WINDOW","EASILY","BRING","START","UNCLE","GREAT","SILENT","CAPITAL","FORGET","NATURAL","ACCEPT","BUTTON","BALLOON","PARKING","STREET","SCARF","BELONG","LEADER","SOUND","DRAWING","CARPET","CARTOON","ATHLETE","PALACE","USUALLY","DELETE","POLITE","CANNOT","AFRAID","PICTURE","PROTECT","INCLUDE","DECIDE","SEASON","EXCITED","TEACHER","RAINBOW","INSECT","MORNING","FACTORY","ASLEEP","WAITER","FORGOT","REPLY","SINGING","ATTEND","REALLY","AMAZING","SWEEP","GLASSES","LIGHT","NIGHT","DARK","STAR","MOON","AVOID","MOVING","CLEVER","MAGIC","QUIET","BEAUTY","PURPLE","YELLOW","CAMERA","MIRROR","CHANGE","STRANGE","SCIENCE","CLEAR","SPARKLE","FLICKER","GLITTER","GLOSSY","FRAGILE","GENTLE","FAINT","FILTER","ABSORB","STRIPE","SIGNAL","DETECT","LANTERN","GLISTEN","WRIGGLE"],["VILLAGE","POSTER","ELEVEN","SWEAT","WALLET","HONEY","SNOWY","WORRY","FINAL","ALLOW","FOCUS","RETURN","PHOTO","FRIES","JELLY","DIARY","MOUSE","AFTER","EXTRA","QUICK","GUESS","HEART","CONCERT","DANCING","BASIC","FOREIGN","GRANDPA","DIRTY","SPEND","GOODBYE","LOCAL","BOOKING","BIRTHDAY","STATION","RUNNING","VACATION","FEELING","PANCAKE","STUDYING","SPEAKING","PASSPORT","CUPCAKE","DINOSAUR","PASSWORD","NOODLES","FRIENDLY","INTEREST","PAINTER","DENTIST","VISITOR","EXAMPLE","BLANKET","LEARNING","NOTEBOOK","GRANDSON","BASEBALL","PAINTING","TOMORROW","KEYBOARD","FAVORITE","SPELLING","COLORFUL","DUCKLING","SAILING","EVENING","RECEIVE","ANIMAL","HOLIDAY","STRONG","BELOW","FREEZE","MACHINE","SAFETY","QUICKLY","BACKPACK","RADIO","CROSSING","LOST","PLUNGE","DESCENT","RAPID","SUDDEN","STEADY","RESIST","URGENT","ENDURE","SECURE","CAUTION","GLACIER","ARCTIC","ICEBERG","LIFEBOAT","SKIPPER","ENGINE","DIESEL","WRECKAGE","REPAIR","DRAIN","TUNNEL","TORRENT","BUOYANCY"]]
@@ -1586,11 +1787,13 @@ const reefWords=[
 
 if(ocean)Object.assign(course,{RESCUE:'救援',DEEP:'深的',SEAL:'海豹',EEL:'鳗鱼',SAILOR:'水手',FIN:'鱼鳍',OTTER:'水獭',GULL:'海鸥',LOBSTER:'龙虾',OCTOPUS:'章鱼',PIRATE:'海盗',FLOAT:'漂浮',COCONUT:'椰子',CROWN:'王冠'})
 if(ocean&&!boss)Object.assign(course,{"FIN":"鱼鳍","EEL":"鳗鱼","GULL":"海鸥","SEAL":"海豹","COAST":"海岸","CLIFF":"悬崖","OTTER":"水獭","FLOAT":"漂浮","DRIFT":"漂流","SNAIL":"蜗牛","CLING":"紧贴","BREED":"繁殖","ADAPT":"适应","LAYER":"层","FLEET":"船队","SAILOR":"水手","CANAL":"运河","ROUTE":"路线","CRUISE":"乘船游览","NARROW":"狭窄的","INLAND":"内陆的","DEPART":"出发","RESCUE":"营救","OYSTER":"牡蛎","ANGLER":"钓鱼者","PATROL":"巡逻","PIRATE":"海盗","CROWN":"王冠","BARREL":"大木桶","COPPER":"铜","LEGEND":"传说","SWORD":"剑","REWARD":"奖赏","CLUE":"线索","DEBRIS":"残骸碎片","LOCATE":"找到位置","UNLOCK":"开锁","FOSSIL":"化石","ESCAPE":"逃脱","CANNON":"大炮","GUARD":"守卫","OCTOPUS":"章鱼","LOBSTER":"龙虾","SPARKLE":"闪闪发光","FLICKER":"闪烁不定","GLITTER":"闪光","GLOSSY":"有光泽的","FRAGILE":"易碎的","GENTLE":"温和的","FAINT":"微弱的","FILTER":"过滤","ABSORB":"吸收","STRIPE":"条纹","SIGNAL":"信号","DETECT":"探测","LANTERN":"灯笼","GLISTEN":"闪亮","WRIGGLE":"扭动","PLUNGE":"猛地跃入","DESCENT":"下降","RAPID":"迅速的","SUDDEN":"突然的","STEADY":"平稳的","RESIST":"抵抗","URGENT":"紧急的","ENDURE":"忍受","SECURE":"系牢","CAUTION":"谨慎","GLACIER":"冰川","ARCTIC":"北极的","ICEBERG":"冰山","LIFEBOAT":"救生艇","SKIPPER":"船长","ENGINE":"发动机","DIESEL":"柴油","WRECKAGE":"残骸","REPAIR":"修理","DRAIN":"排水","TUNNEL":"隧道","TORRENT":"急流","BUOYANCY":"浮力","TURTLE":"海龟"})
-const boardThemes=ocean?["浅海伙伴","沙滩假日","海上航行","水下探险","野餐篮","夜航星空","海盗宝藏"]:["动物园","小吃摊","教室里","大自然","运动场","小餐馆","去旅行"]
+const sweetLessons=[["BUTTER","CRISPY","CHEESE","MUFFIN","WALNUT","ALMOND","RAISIN","GINGER","FLOUR","BAKING","CRUMBS","CRACKER","CEREAL","TOASTER","CASHEW","HAZELNUT","WHEAT","OATMEAL","MIXING","BATTER","CUPBOARD","CHESTNUT","COOKBOOK","SHAPES","TASTY","PACKET","POWDER","CHERRY","MARBLE","HANDLE","ROAST","SMOOTH","VANILLA","KETTLE","PANTRY","VELVET","SILVER","WEIGH","NAPKIN","SPREAD","CRUNCH","BLENDER","ROLLER","TRAY","LUNCHBOX","SHELF","SERVE","BAKE","BISCUITS","RIBBON"],["SPONGE","LAYERS","FROSTING","WHISK","YOGURT","PASTRY","PEACH","SYRUP","CREAM","FLUFFY","BERRIES","ICING","FLOWER","BLEND","MIXTURE","BOTTOM","TOPPING","CHILLY","WARMTH","COOLER","COFFEE","FRESH","WEDDING","SURPRISE","SMOOTHLY","MELLOW","FLAVOR","SLICES","BEATER","SPINNING","CHEER","ROUNDED","FROZEN","CLOVER","FANCY","DAISY","TREATS","NUTMEG","CINNAMON","FILLING","JUICER","STRAW","COOKER","BIRTH","CARDBOARD","SKETCH","SPIRAL","TENDER","BLOSSOM","HAPPILY","SHAKE","SPATULA","SCENT","PIPING","ORCHARD","SWEETER"],["COCOA","CARAMEL","WAFER","TRUFFLE","DARKER","VELVETY","MELTED","HOLLOW","MOUSSE","BITTER","MILKY","FUDGE","BROWNIE","HAZEL","PRALINE","COATING","MARSH","PENCIL","GLAZE","CHUNKS","BARISTA","DRIZZLE","SPRINKLE","POLISH","FOUNTAIN","CRAFT","SQUARES","PACKAGE","PRESENT","FAVOR","TEMPER","SMILING","BUBBLES","SHIMMER","SHADOW","SPARK","BUTTONS","PISTON","ENERGY","BUCKET","SMELL","GARDENER","POURING","CASCADE","COTTON","HEATER","MIXER","TRUCK","CANYON","STATUE","MYSTERY","COINS","FRUITY","SPOONS","BOTTLES","FIGURE","DOLPHIN","SMOOTHIE","BALLET","CLIMBER","MAGNET","POCKETS","FRIENDS","WARMER","DRUMMER"],["GUMMY","LOLLIPOP","SWIRL","STRIPES","STRIPED","LEMONADE","GELATIN","JELLIES","CHERRIES","FLAVORS","TAFFY","GUMDROP","CHEWY","CRYSTAL","TWISTED","SQUEEZE","STRETCH","SQUISH","STICKY","BOUNCE","VANISH","DISPLAY","LEVER","TICKETS","ROLLING","BALANCE","SCOOTER","BRIGHT","SPARKLY","FIREFLY","GLOWING","PUMPKIN","FESTIVAL","CONFETTI","MOUNTAIN","VALLEY","SLIPPERY","MEADOW","WATERFALL","STADIUM","PEBBLES","STICKER","INDOORS","OUTDOORS","BICYCLE","PADDING","TAPPING","PATTERN","BUTTERFLY","CIRCUS","MARCHING","RACING","RECIPE","ELEMENT","CAPTAIN","WONDER","STUDIO","WHISTLE","TRUMPET","CYCLIST","EXPLORE","EXPRESS","RUNNER","RHYTHM","UNICORN","HARMONY","BRACELET","CHEERFUL","GIRAFFE","PIGEON","SPINNER","CUSHION","PLASTIC","COMFORT","LUCKIER","CLOTHING","PHANTOM"],["DOUGHNUT","MACARON","BLUEBERRY","RASPBERRY","PISTACHIO","SOFTER","LAVENDER","HONEYCOMB","CROISSANT","CREAMY","HUNDRED","ROLLS","SOFTNESS","LIGHTER","FLOATING","SANDWICH","ICICLE","APRICOT","CUSTARD","TANGERINE","HAPPINESS","SEASIDE","CAMPING","NATIONAL","GARDEN","CARNIVAL","BACKYARD","SQUIRREL","GROWING","GIGGLE","CHARMING","TWINKLE","RHYTHMIC","SCARLET","VIOLET","SAPPHIRE","DIAMOND","SHINING","GEMSTONE","WOODEN","CHAPTER","KITTENS","FLOWERS","PAIRING","PARTNER","COURAGE","KINDNESS","CREATIVE","FEATHERS","SUNSHINE","WEATHER","RAINFALL","WISHING","BLENDING","ELEGANT","TOGETHER","HIDDEN","CROSSED","DELIGHT","RADIANT","MAGICAL","ROOFTOP","FANTASY","LAUGHTER","VACUUM","SATIN","EVENLY","TEXTURE","APRON","TRIANGLE","FROSTY","SHOPPING","FRESHNESS","DAFFODIL","CATERER","SURFACE","DAUGHTER","BOUNDARY","WOODLAND","SCENERY"],["CHOCOLATE","PINEAPPLE","BREAKFAST","BAKESHOP","FLAVORED","GUMMIES","FANTASTIC","CELEBRATE","INVENTOR","INVENTION","DISCOVER","ADVENTURE","CHILDREN","WORKSHOP","CHALLENGE","ORGANIZE","ASSEMBLE","ENGINEER","PRESSURE","SWITCH","OVERFLOW","PIPELINE","ROTATION","MOTION","ADJUST","MEASURE","CONTROL","SPEEDY","PRECIOUS","TREASURE","DELIVERY","SPOTLESS","GIGANTIC","GRATEFUL","PLEASANT","WONDERFUL","BATTERY","ELECTRIC","LIGHTNING","EXCITING","STRONGER","SHINIEST","CHAMPION","PRINTER","PACKING","COLORING","PERSONAL","BELIEVE","REMEMBER","PROMISE","GREATEST","VICTORY","LEAGUE","MASCOT","CHARACTER","ALPHABET","SENTENCE","FINISHED","SPARKLING","STARLIGHT","MOONLIGHT","STARFISH","MUSICAL","ARTISTIC","PALETTE","SCULPTURE","GALLERY","MOUNTAINS","AIRPORT","CLASSROOM","HOSPITAL","VEGETABLE","MIDDLE","CUSTOMER","CASHIER","BUSINESS","BALCONY","SUPPLIES","RECYCLING","ORCHESTRA","SPACESHIP","UNIVERSE","SOLUTION","DECORATE","DESIGNER","SKILLFUL","RACCOON"]]
+if(candy)Object.assign(course,{"BUTTER":"黄油","CRISPY":"松脆的","CHEESE":"奶酪","MUFFIN":"松饼","WALNUT":"核桃","ALMOND":"杏仁","RAISIN":"葡萄干","GINGER":"生姜","FLOUR":"面粉","BAKING":"烘焙","CRUMBS":"碎屑","CRACKER":"薄脆饼","CEREAL":"谷物早餐","TOASTER":"烤面包机","CASHEW":"腰果","HAZELNUT":"榛子","WHEAT":"小麦","OATMEAL":"燕麦粥","MIXING":"混合","BATTER":"面糊","WOODEN":"木制的","WARMER":"更暖和","SOFTER":"更柔软","SHAPES":"形状","TASTY":"可口的","PACKET":"小包","POWDER":"粉末","CHERRY":"樱桃","MARBLE":"大理石","HANDLE":"把手","ROAST":"烘烤","SMOOTH":"光滑的","VANILLA":"香草","KETTLE":"水壶","PANTRY":"食品柜","VELVET":"天鹅绒","SILVER":"银色的","WEIGH":"称重","NAPKIN":"餐巾","SPREAD":"涂抹","CRUNCH":"嘎吱咬","BLENDER":"搅拌机","ROLLER":"滚轮","TRAY":"托盘","MIDDLE":"中间","SHELF":"架子","SERVE":"端上","BAKE":"烤制","GARDEN":"花园","RIBBON":"丝带","SPONGE":"海绵","LAYERS":"层次","FROSTING":"糖霜","WHISK":"打蛋器","YOGURT":"酸奶","PASTRY":"酥皮点心","PEACH":"桃子","SYRUP":"糖浆","CREAM":"奶油","FLUFFY":"蓬松的","BERRIES":"浆果","ICING":"糖衣","FLOWER":"花朵","BLEND":"调和","MIXTURE":"混合物","BOTTOM":"底部","TOPPING":"配料","CHILLY":"凉飕飕","WARMTH":"温暖","COOLER":"冷却器","COFFEE":"咖啡","FRESH":"新鲜的","WEDDING":"婚礼","SURPRISE":"惊喜","SMOOTHLY":"平稳地","MELLOW":"香醇的","FLAVOR":"风味","SLICES":"薄片","BEATER":"打蛋器","SPINNING":"旋转","CHEER":"欢呼","ROUNDED":"圆润的","FROZEN":"冷冻的","CLOVER":"三叶草","FANCY":"精致的","DAISY":"雏菊","TREATS":"点心","NUTMEG":"肉豆蔻","CINNAMON":"肉桂丝","FILLING":"馅料","JUICER":"榨汁机","STRAW":"吸管","COOKER":"炊具","BIRTH":"生日","CARDBOARD":"纸板","SKETCH":"素描","SPIRAL":"螺旋","TENDER":"柔嫩的","BLOSSOM":"花朵","HAPPILY":"高兴地","SHAKE":"摇晃","SPATULA":"刮刀","SCENT":"香气","PIPING":"裱花","ORCHARD":"果园","SWEETER":"更甜的","COCOA":"可可粉","CARAMEL":"焦糖","WAFER":"威化饼","TRUFFLE":"松露糖","DARKER":"更暗的","VELVETY":"柔滑的","MELTED":"融化的","HOLLOW":"中空的","MOUSSE":"慕斯","BITTER":"苦的","MILKY":"奶香的","FUDGE":"软糖","BROWNIE":"布朗尼","HAZEL":"榛树","PRALINE":"果仁糖","COATING":"涂层","MARSH":"沼泽","PENCIL":"铅笔","GLAZE":"釉面","CHUNKS":"大块","BARISTA":"咖啡师","DRIZZLE":"淋洒","SPRINKLE":"撒上","POLISH":"抛光","FOUNTAIN":"喷泉","CRAFT":"手艺","SQUARES":"方块","PACKAGE":"包装盒","PRESENT":"礼物","FAVOR":"最爱","TEMPER":"脾气","SMILING":"微笑着","BUBBLES":"气泡","SHIMMER":"微光","SHADOW":"影子","SPARK":"火花","BUTTONS":"纽扣","PISTON":"活塞","ENERGY":"能量","BUCKET":"水桶","SMELL":"气味","GARDENER":"园丁","POURING":"倾倒","CASCADE":"小瀑布","COTTON":"棉花","HEATER":"加热器","MIXER":"搅拌器","TRUCK":"卡车","CANYON":"峡谷","STATUE":"雕像","MYSTERY":"谜团","COINS":"硬币","FRUITY":"水果味的","SPOONS":"勺子","BOTTLES":"瓶子","FIGURE":"造型","DOLPHIN":"海豚","SMOOTHIE":"冰沙","BALLET":"芭蕾舞","CLIMBER":"攀登者","MAGNET":"磁铁","POCKETS":"口袋","FRIENDS":"朋友","CHESTNUT":"栗子","DRUMMER":"鼓手","GUMMY":"软糖","LOLLIPOP":"棒棒糖","SWIRL":"漩涡","STRIPES":"条纹","STRIPED":"条纹的","LEMONADE":"柠檬水","GELATIN":"明胶","JELLIES":"果冻","CHERRIES":"樱桃","FLAVORS":"口味","TAFFY":"太妃软糖","GUMDROP":"水果软糖","CHEWY":"有嚼劲的","CRYSTAL":"水晶","TWISTED":"扭转的","SQUEEZE":"挤压","STRETCH":"拉伸","SQUISH":"挤扁","STICKY":"黏糊糊","BOUNCE":"弹跳","VANISH":"消失","DISPLAY":"展示","LEVER":"拉杆","TICKETS":"票券","ROLLING":"滚动","BALANCE":"平衡","SCOOTER":"滑板车","BRIGHT":"明亮的","SPARKLY":"闪闪发光","FIREFLY":"萤火虫","GLOWING":"发光的","PUMPKIN":"南瓜","FESTIVAL":"节日","CONFETTI":"彩纸屑","MOUNTAIN":"高山","VALLEY":"山谷","SLIPPERY":"湿滑的","MEADOW":"草地","WATERFALL":"瀑布","STADIUM":"体育场","PEBBLES":"鹅卵石","STICKER":"贴纸","INDOORS":"在室内","OUTDOORS":"在户外","BICYCLE":"自行车","PADDING":"衬垫","TAPPING":"轻敲","PATTERN":"图案","BUTTERFLY":"蝴蝶","CIRCUS":"马戏团","MARCHING":"行进","RACING":"赛跑","RECIPE":"食谱","ELEMENT":"元素","CAPTAIN":"队长","WONDER":"惊奇","STUDIO":"工作室","WHISTLE":"口哨","TRUMPET":"小号","CYCLIST":"骑车人","EXPLORE":"探索","EXPRESS":"快车","RUNNER":"跑步者","RHYTHM":"节奏","UNICORN":"独角兽","HARMONY":"和声","BRACELET":"手链","CHEERFUL":"快乐的","GIRAFFE":"长颈鹿","PIGEON":"鸽子","SPINNER":"旋转器","CUSHION":"坐垫","PLASTIC":"塑料","COMFORT":"舒适","LUCKIER":"更幸运的","CLOTHING":"衣服","PHANTOM":"幻影","DOUGHNUT":"甜甜圈","MACARON":"马卡龙","BLUEBERRY":"蓝莓","RASPBERRY":"覆盆子","PISTACHIO":"开心果","COOKBOOK":"食谱书","LAVENDER":"薰衣草","HONEYCOMB":"蜂巢","CROISSANT":"羊角包","CREAMY":"奶油般的","HUNDRED":"一百","ROLLS":"面包卷","SOFTNESS":"柔软","LIGHTER":"更轻的","FLOATING":"漂浮的","SANDWICH":"三明治","ICICLE":"冰柱","APRICOT":"杏子","CUSTARD":"蛋奶酱","TANGERINE":"橘子","HAPPINESS":"幸福","SEASIDE":"海滨","CAMPING":"露营","NATIONAL":"国家的","BISCUITS":"饼干","CARNIVAL":"嘉年华","BACKYARD":"后院","SQUIRREL":"松鼠","GROWING":"生长","GIGGLE":"咯咯笑","CHARMING":"迷人的","TWINKLE":"闪烁","RHYTHMIC":"有节奏的","SCARLET":"鲜红色","VIOLET":"紫罗兰","SAPPHIRE":"蓝宝石","DIAMOND":"钻石","SHINING":"闪耀的","GEMSTONE":"宝石","CUPBOARD":"碗柜","CHAPTER":"章节","KITTENS":"小猫","FLOWERS":"花朵","PAIRING":"搭配","PARTNER":"伙伴","COURAGE":"勇气","KINDNESS":"善良","CREATIVE":"有创意的","FEATHERS":"羽毛","SUNSHINE":"阳光","WEATHER":"天气","RAINFALL":"降雨","WISHING":"许愿","BLENDING":"调配","ELEGANT":"优雅的","TOGETHER":"一起","HIDDEN":"隐藏的","CROSSED":"交叉的","DELIGHT":"喜悦","RADIANT":"光彩照人","MAGICAL":"神奇的","ROOFTOP":"屋顶","FANTASY":"幻想","LAUGHTER":"笑声","VACUUM":"真空","SATIN":"缎子","EVENLY":"均匀地","TEXTURE":"质地","APRON":"围裙","TRIANGLE":"三角形","FROSTY":"结霜的","SHOPPING":"购物","FRESHNESS":"新鲜度","DAFFODIL":"水仙花","CATERER":"餐饮商","SURFACE":"表面","DAUGHTER":"女儿","BOUNDARY":"界限","WOODLAND":"林地","SCENERY":"风景","CHOCOLATE":"巧克力","PINEAPPLE":"菠萝","BREAKFAST":"早餐","BAKESHOP":"糕点店","FLAVORED":"调味的","GUMMIES":"软糖粒","FANTASTIC":"极好的","CELEBRATE":"庆祝","INVENTOR":"发明家","INVENTION":"发明","DISCOVER":"发现","ADVENTURE":"冒险","CHILDREN":"孩子们","WORKSHOP":"工坊","CHALLENGE":"挑战","ORGANIZE":"整理","ASSEMBLE":"组装","ENGINEER":"工程师","PRESSURE":"压力","SWITCH":"开关","OVERFLOW":"溢出","PIPELINE":"管道","ROTATION":"转动","MOTION":"运动","ADJUST":"调整","MEASURE":"测量","CONTROL":"控制","SPEEDY":"快速的","PRECIOUS":"珍贵的","TREASURE":"宝藏","DELIVERY":"配送","SPOTLESS":"一尘不染","GIGANTIC":"巨大的","GRATEFUL":"感激的","PLEASANT":"令人愉快","WONDERFUL":"美好的","BATTERY":"电池","ELECTRIC":"电动的","LIGHTNING":"闪电","EXCITING":"刺激的","STRONGER":"更强壮的","SHINIEST":"最闪亮的","CHAMPION":"冠军","PRINTER":"打印机","PACKING":"打包","COLORING":"上色","PERSONAL":"个人的","BELIEVE":"相信","REMEMBER":"记得","PROMISE":"承诺","GREATEST":"最棒的","VICTORY":"胜利","LEAGUE":"联盟","MASCOT":"吉祥物","CHARACTER":"角色","ALPHABET":"字母表","SENTENCE":"句子","FINISHED":"完成的","SPARKLING":"闪亮的","STARLIGHT":"星光","MOONLIGHT":"月光","STARFISH":"海星","MUSICAL":"音乐的","ARTISTIC":"艺术的","PALETTE":"调色板","SCULPTURE":"雕塑","GALLERY":"画廊","MOUNTAINS":"山脉","AIRPORT":"机场","CLASSROOM":"教室","HOSPITAL":"医院","VEGETABLE":"蔬菜","LUNCHBOX":"午餐盒","CUSTOMER":"顾客","CASHIER":"收银员","BUSINESS":"生意","BALCONY":"阳台","SUPPLIES":"用品","RECYCLING":"回收利用","ORCHESTRA":"管弦乐团","SPACESHIP":"宇宙飞船","UNIVERSE":"宇宙","SOLUTION":"解决办法","DECORATE":"装饰","DESIGNER":"设计师","SKILLFUL":"熟练的","RACCOON":"浣熊","CANDIES":"糖果","CHIP":"碎片","SLICE":"薄片","TREAT":"点心","FROST":"霜","MINT":"薄荷","BUN":"小圆面包","BARS":"条状物","TART":"果挞","NUT":"坚果","STEAM":"蒸汽","CASH":"现金","MELT":"融化","PIPE":"管道","TIN":"锡罐","HOP":"跳跃","STIR":"搅拌","MENU":"菜单","SPIN":"旋转","SIFT":"筛选"})
+const boardThemes=candy?['曲奇拼盘','焦糖熔炉']:ocean?["浅海伙伴","沙滩假日","海上航行","水下探险","野餐篮","夜航星空","海盗宝藏"]:["动物园","小吃摊","教室里","大自然","运动场","小餐馆","去旅行"]
 const lessonWords=exam?studyGroups[level-1]:null
 const spelled=w=>lessonWords?.get(w)?.form||w
 if(exam)for(const [key,item] of lessonWords)course[key]=item.zh
-const recentKey=exam?examKey+'.recent':ocean?'reef-spelling.history.v1':'sky-spelling.history.v2',issued=new Set(),answered=new Set()
+const recentKey=candy?(candyPreview?'candy-trial.history':'candy-spelling.history.v1'):exam?examKey+'.recent':ocean?'reef-spelling.history.v1':'sky-spelling.history.v2',issued=new Set(),answered=new Set()
 let historyList=[]
 try{
  const prior=JSON.parse(localStorage.getItem(recentKey))
@@ -1658,7 +1861,7 @@ function buildDeck(){
  if(exam)return shuffle([...lessonWords.keys()])
  if(ocean&&!boss)return buildReefDeck()
  if(boss)return []
- const pool=new Set(pools[level-1])
+ const pool=new Set((candy?sweetLessons:pools)[level-1])
  const previous=historyList.filter(w=>pool.has(w))
  const seen=new Set(previous)
  const fresh=shuffle([...pool].filter(w=>!seen.has(w)))
@@ -1685,7 +1888,7 @@ function buildDeck(){
 function lessonDeck(){
  const list=buildDeck()
  if(exam||boss)return list
- const target=(ocean?[5.02,5.28,5.54,5.8,6.06,6.32]:[3.25,3.55,3.85,4.15,4.45,4.75])[level-1]
+ const target=(candy?[6.45,6.63,6.84,7.05,7.3,7.59]:ocean?[5.02,5.28,5.54,5.8,6.06,6.32]:[3.25,3.55,3.85,4.15,4.45,4.75])[level-1]
  const seen=new Set(historyList)
  let gap=Math.round(target*objective)-list.slice(0,objective).join('').length
  for(let i=objective-1;i>=6&&gap;i--){
@@ -1756,7 +1959,7 @@ const locked=()=>!!(paused||ended||flights.length||solved||change)
 const meanings={...window.extraWords,...course}
 const prices=[5,10,15,20,25,30,35],base=5
 const run=history.state?.cocoContinue?history.state.run:null
-const earnedSlots=medals.toString(2).split('1').length-1
+const earnedSlots=candyPreview?level-1:medals.toString(2).split('1').length-1
 const freeSlots=base+earnedSlots
 let coins=run?.coins??0,capacity=Math.min(12,freeSlots+(run?.bought??0)),lastWord=''
 const carryRun=()=>({coins,bought:capacity-freeSlots})
@@ -1845,7 +2048,7 @@ $('leave').onclick=leaveStore
 $('buy').onclick=()=>{
  if(locked()||hand||feed||roundOver){if(!paused&&!ended)status('等小鸟站稳后再打开商店');return}
  paused=true;syncMusic();then=0;playMetrics.sync();vel=0;goal=Math.round(scroll);trade=pick;lastTap=null
- $('freeSwap').hidden=true;store.hidden=false;$('receipt').textContent=ocean?'商店打开时，章鱼暂停行动。':boss?'商店打开时，风暴暂停。':'商店打开时，乌鸦暂停打气。';refreshShop()
+ $('freeSwap').hidden=true;store.hidden=false;$('receipt').textContent=candy?'商店打开时，浣熊暂停操作。':ocean?'商店打开时，章鱼暂停行动。':boss?'商店打开时，风暴暂停。':'商店打开时，乌鸦暂停打气。';refreshShop()
 }
 
 const songData="./lane.mp3"
@@ -1867,12 +2070,17 @@ function syncEffects(){
 }
 function soundBuffer(kind){
  if(fxClips.has(kind))return fxClips.get(kind)
- const span={roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
+ const span={sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
  const rate=ac.sampleRate,b=ac.createBuffer(2,Math.ceil(rate*span),rate)
  const left=b.getChannelData(0),right=b.getChannelData(1)
  const random=rng(304+kind.length)
  const dot=(i,x,pan)=>{left[i]+=x*(1-pan);right[i]+=x*(1+pan)}
- if(kind==='coins'){
+ if(kind==='sugar'){
+  for(let i=0;i<b.length;i++){
+   const t=i/rate
+   dot(i,.16*sin(tau*(185*t+690*t*t))*Math.exp(-11*t)+.068*(random()-.5)*Math.exp(-42*t),.1)
+  }
+ }else if(kind==='coins'){
   // Off-centre metal hits, with short, quieter second bounces.
   function clink(t,hz,vol,pan){
    const start=Math.floor(rate*t),n=Math.min(b.length-start,Math.floor(rate*.33))
@@ -2048,7 +2256,12 @@ async function readExtra(word,id){
  u.onerror=e=>{
   restoreMusic(id)
   if(spoken===u)spoken=null
-  if(id===speechId&&!['canceled','interrupted'].includes(e.error))status('读音未能播放，点喇叭重试')
+  if(candy&&id===speechId&&e.error==='not-allowed'&&guided&&!lastWord&&!navigator.userActivation?.hasBeenActive){
+   const retry=()=>{if(speechId===id&&!paused&&!ended&&word===words[nearestRow()])speak(word)}
+   document.addEventListener('pointerup',retry,{once:true})
+   return
+  }
+  if(id===speechId&&!['canceled','interrupted'].includes(e.error))status(guided&&!lastWord?'点中文听读音':'读音未能播放，点喇叭重试')
  }
  if(synth.paused)synth.resume()
  spoken=u;synth.speak(u)
@@ -2059,7 +2272,7 @@ async function speak(word){
  if(spoken){spoken=null;window.speechSynthesis?.cancel()}
  const fallback=()=>readExtra(word,id).catch(()=>{
   restoreMusic(id)
-  if(id===speechId)status('读音未能播放，点喇叭重试')
+  if(id===speechId)status(guided&&!lastWord?'点中文听读音':'读音未能播放，点喇叭重试')
  })
  if(exam&&['WHO','VR'].includes(word))return fallback()
  return fallback()
@@ -2073,7 +2286,7 @@ function reward(word){
  if(arcade)balloonScore();else{coins++;refreshShop()}
  if(!reduce)$('wallet').animate([{transform:'scale(1)'},{transform:'scale(1.28)'},{transform:'scale(1)'}],{duration:360})
  speak(word)
- if(!arcade)status(boss?(ocean?'拼对了！墨汁退散 · +1 金币':'拼对了！驱散乌云 · +1 金币'):'拼对了，获得 1 枚金币')
+ if(!arcade)status(boss?(candy?'拼对了！焦糖退去 · +1 金币':ocean?'拼对了！墨汁退散 · +1 金币':'拼对了！驱散乌云 · +1 金币'):'拼对了，获得 1 枚金币')
 }
 $('meaning').onclick=()=>speak(lastWord)
 $('listen').onclick=()=>speak(lastWord)
@@ -2081,27 +2294,41 @@ refreshShop()
 
 const controls=$('modes')
 const label=n=>!exam&&n===7?'BOSS':'第 '+n+' 关'
-const guideText=!boss&&!ocean?'上下拨动找词 · 双击取回 · 首次过关加一格':ocean?(boss?'拼词洗去墨汁 · 金贝壳横竖共用':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'每拼对 2 词或聚云 2 次，长出新词':'上下拨动 · 点选或拖入 · 双击取回'
+const guideText=candy?(boss?'每拼对 2 词长出新糖块 · 拼对消除焦糖':'上下拨动泡泡糖 · 拖入甜品字母 · 双击取回'):!boss&&!ocean?'上下拨动找词 · 双击取回 · 首次过关加一格':ocean?(boss?'拼词洗去墨汁 · 金贝壳横竖共用':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'每拼对 2 词或聚云 2 次，长出新词':'上下拨动 · 点选或拖入 · 双击取回'
 guide.textContent=guideText
-$('task').textContent=guided?'点中文重听':boss?(ocean?'金贝壳共用':'金云横竖共用'):'双击补丁看中文'
+$('task').textContent=guided?'点中文重听':boss?(candy?'金糖块横竖共用':ocean?'金贝壳共用':'金云横竖共用'):'双击补丁看中文'
 $('which').textContent=label(level)+'　'+stageName+' ▾'
 const winAllExam=()=>exam&&medals===127
+function progressState(){
+ const record={}
+ for(const [i,key] of [skyKey,seaKey,sugarKey].entries()){
+  const field=['skyMedals','seaMedals','sugarMedals'][i]
+  record[field]=readMedals(key)|(history.state?.[field]||0)|(!exam&&!candyPreview&&i===island?medals:0)
+ }
+ return record
+}
 function go(n,carry=false){
  if(n>highest())return
- const h=stagePrefix+n
- history.replaceState({cocoContinue:true,medals,skyMedals:exam?readMedals(skyKey):ocean?(history.state?.skyMedals||readMedals(skyKey)):medals,run:carry?carryRun():null},'',h)
- travel.show(ocean)
+ history.replaceState({...progressState(),cocoContinue:true,medals,run:carry?carryRun():null},'',stagePrefix+n)
+ travel.show(ocean,candy)
  location.reload()
 }
-function switchWorld(){
- const skyMedals=ocean?(readMedals(skyKey)|(history.state?.skyMedals||0)):medals
- if(!ocean&&!(skyMedals&64)&&!canDive())return
- history.replaceState({cocoContinue:true,skyMedals,medals:ocean?skyMedals:readMedals(seaKey),run:carryRun()},'',ocean?'#stage-1':'#reef-1')
- travel.show(!ocean)
+function switchWorld(i){
+ const saved=progressState()
+ if(i===1&&!(saved.skyMedals&64)&&!canDive()||i===2&&!(saved.seaMedals&64))return
+ const h=['#stage-1','#reef-1','#candy-1'][i]
+ history.replaceState({...saved,cocoContinue:true,medals:[saved.skyMedals,saved.seaMedals,saved.sugarMedals][i],run:carryRun()},'',h)
+ travel.show(i===1,i===2)
  location.reload()
 }
 function worldButton(){
  const btn=$('otherWorld')
+ if(candyPreview){
+  $('mapButton').hidden=true
+  btn.textContent='返回正式游戏'
+  btn.onclick=()=>location.assign(location.pathname+'?game=1')
+  return
+ }
  if(exam){
   $('mapButton').hidden=true
   $('choose').querySelector('h2').textContent='六上百词 · '+studyGroups.reduce((n,g,i)=>n+((medals>>i)&1)*g.size,0)+' / 245'
@@ -2110,9 +2337,10 @@ function worldButton(){
   btn.onclick=()=>{history.replaceState({},'',location.pathname+location.search);location.reload()}
   return
  }
- btn.disabled=!ocean&&!canDive()&&!(medals&64)
- btn.textContent=ocean?'返回云端旅行':btn.disabled?'通关风暴云阵，解锁深海奇遇':'前往深海奇遇　›'
- btn.onclick=switchWorld
+ const target=candy?1:ocean?(canBake()||medals&64?2:0):1
+ btn.disabled=target===1&&!candy&&!canDive()&&!(medals&64)
+ btn.textContent=candy?'返回深海奇遇':ocean?(target===2?'前往糖果工厂　›':'返回云端旅行'):btn.disabled?'通关风暴云阵，解锁深海奇遇':'前往深海奇遇　›'
+ btn.onclick=()=>switchWorld(target)
 }
 worldButton()
 function openMenu(){
@@ -2129,7 +2357,7 @@ $('more').onclick=openMenu
 STAGES.forEach(([name,n,s],i)=>{
  const btn=document.createElement('button')
  btn.classList.toggle('active',level===i+1)
- btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(!exam&&i===6?s:Math.round(s*(ocean?.55+.95*2/27+.85*(2/27)**5:.55)*10)/10)+' 秒起</small>'
+ btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(!exam&&i===6?s:Math.round(s*(ocean||candy?.55+.95*2/27+.85*(2/27)**5:.55)*10)/10)+' 秒起</small>'
  btn.disabled=i+1>highest()
  btn.dataset.info=btn.querySelector('small').textContent
  if(btn.disabled)btn.querySelector('small').textContent='通关第 '+i+' 关解锁'
@@ -2141,7 +2369,7 @@ function accepts(i,word){
  return !word.includes('_')&&word.length===rows[i].length&&(readable(words[i])?word===words[i]:Object.hasOwn(meanings,word)&&!answered.has(word))
 }
 // Balloon round modifiers use the simulation clock so pausing holds every timer.
-const arcade=!boss&&!ocean
+const arcade=!boss&&!ocean&&!candy
 const rush={points:0,gold:0,slow:false}
 const risk=()=>num>=12?4:num>=7?3:num>=4?2:1
 const critical=()=>arcade&&num>=LIMIT&&remaining<=3&&nextCard<deck.length&&!solved&&!change
@@ -2169,7 +2397,7 @@ function checkRow(i){
   if(cleared+1>=objective){roundOver=true;releaseBird()}
  }else if(!word.includes('_')){
   playMetrics.answer(rows[i],readable(words[i])?words[i]:null,false)
-  status(!ocean&&level<3?'正确拼法　'+spelled(words[i])+'　·　双击取回改拼':answered.has(word)?'这个词已经拼过，换一个试试':'还没拼对，双击取回再试')
+  status(!ocean&&!candy&&level<3?'正确拼法　'+spelled(words[i])+'　·　双击取回改拼':answered.has(word)?'这个词已经拼过，换一个试试':'还没拼对，双击取回再试')
 
  }
 }
@@ -2180,6 +2408,7 @@ let lastPatch=null,focusLine=null,focusUntil=0
 const readable=w=>guided||revealed.has(w)
 function gridFit(i){
  const n=rows[i].length
+ if(candy)return [.84,Math.min(1.06,7.37/n)]
  if(ocean){
   const width=Math.min(5.94,n*1.035)
   return [Math.min(1.07,.598+width*.076),width/n]
@@ -2254,6 +2483,113 @@ function paintPufferSkin(atlas){
   }
  }
 }
+function pinkSkin(rows){
+ const r=rng(9124)
+ ctx.fillStyle='#f06994';ctx.fillRect(-6,-16,12,32)
+ for(let i=0;i<190;i++){
+  const x=r()*12-6,y=(r()-.5)*rows,sz=.012+r()**4*.094
+  ctx.lineWidth=.009;ctx.strokeStyle='rgba(255,232,207,.35)'
+  ctx.beginPath();ctx.ellipse(x,y,sz,sz*.83,0,0,tau);ctx.stroke()
+  ctx.fillStyle='rgba(255,239,204,.63)'
+  ctx.beginPath();ctx.arc(x-sz*.4,y+sz*.49,sz*.24,0,tau);ctx.fill()
+ }
+ for(let k=0;k<36;k++){
+  const y=rows*(r()-.5)
+  ctx.beginPath()
+  for(let i=0;i<=80;i++){
+   const x=i*.15-6
+   ctx.lineTo(x,y+.135*sin(x*1.37+k)+.065*cos(x*3.17-y))
+  }
+  ctx.lineWidth=.009+r()*.033;ctx.strokeStyle='rgba(255,177,183,.11)';ctx.stroke()
+ }
+}
+function candyWell(x,y,missing){
+ function fill(w,h,off,r,col){
+  ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2+off,w,h,r);ctx.fill()
+ }
+ fill(.988,.938,-.018,.191,'#9d345c')
+ fill(.973,.922,.004,.17,'#ffe5af')
+ const g=ctx.createLinearGradient(x,y-.416,x,y+.44)
+ g.addColorStop(0,missing?'#a13452':'#ebb578')
+ g.addColorStop(.31,missing?'#be4964':'#ffdfae')
+ g.addColorStop(1,missing?'#6d2145':'#fff4cf')
+ fill(.935,.87,.008,.157,g)
+ if(missing){
+  ctx.strokeStyle='#ffe2b7';ctx.lineWidth=.029;ctx.setLineDash([.074,.056])
+  ctx.beginPath();ctx.roundRect(x-.371,y-.349,.742,.678,.11);ctx.stroke();ctx.setLineDash([])
+ }
+}
+function gumLighting(sh){
+ sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+ vec3 n=normalize(normal);
+ float fres=pow(1.-clamp(n.z,0.,1.),1.65);
+ float membrane=smoothstep(.028,.14,diffuseColor.b-diffuseColor.g*.73)*smoothstep(.42,.68,diffuseColor.r);
+ vec2 p=vec2(vViewPosition.x,-vViewPosition.y);
+ float bands=sin(vMapUv.x*13.+vMapUv.y*18.)*.028;
+ float rimLight=pow(fres,2.3);
+ float gloss=exp(-1240.*pow(abs(n.y-.86+bands),2.))*(.14+.67*exp(-.37*pow(abs(p.x-3.1),2.)));
+ float window=exp(-42.*pow(abs(n.y-.66+bands),2.))*exp(-.47*pow(abs(p.x-4.28),2.))*smoothstep(.12,.22,fract((p.x+p.y*.31)*1.76));
+ float streak=exp(-330.*pow(abs(n.y+.87+bands),2.))*(.19+.15*sin(p.x*2.1));
+ float side=exp(-15.*pow(abs(n.x+.59),2.)-19.*pow(abs(n.y-.27),2.));
+ float edge=exp(-125.*pow(abs(n.z-.36),2.));
+ vec3 gum=outgoingLight*vec3(1.08,.66,1.04)+vec3(.06,.002,.016);
+ gum*=.68+.27*fres+.19*n.y;
+ gum=mix(gum,vec3(1.,.36,.52),fres*.65);
+ gum+=vec3(.74,.23,.22)*edge+vec3(.76,.46,.21)*rimLight;
+ gum+=vec3(1.,.91,.76)*(window*.9+gloss+streak+.17*side);
+ outgoingLight=mix(outgoingLight,gum,membrane);
+ diffuseColor.a=mix(1.,min(1.,.45+.6*fres+.48*gloss+.59*window+.23*side+.29*edge+.21*streak),membrane);
+ #include <opaque_fragment>`)
+}
+function waferBlock(){
+ const shape=new T.Shape()
+ const r=.113,h=.407
+ shape.moveTo(-h+r,-h)
+ for(let k=0;k<4;k++){
+  const a=k*PI/2
+  const pt=(x,y)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)]
+  shape.lineTo(...pt(h-r,-h))
+  shape.quadraticCurveTo(...pt(h,-h),...pt(h,-h+r))
+ }
+ shape.closePath()
+ const slab=new T.ExtrudeGeometry(shape,{depth:.087,bevelSize:.057,bevelThickness:.046,bevelSegments:4,curveSegments:6})
+ const {position,uv}=slab.attributes
+ for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/.94,.5+position.getY(i)/.94)
+ return slab
+}
+function caramelMeter(){
+ document.body.classList.add('storm');size();arrange()
+ drum.visible=pinGroup.visible=false
+ const mold=group(scene,0,0,2.76)
+ const drips=[]
+ const cols=['#7f2f20','#ac4d21','#d37a2c','#8d3320']
+ for(let j=0;j<10;j++){
+  const caramel=group(mold)
+  pill(caramel,1.1,.28,.183,cols[j%4],0,0,0,.105)
+  ball(caramel,-.08,.057,.194,.354,.033,.012,'#ffd270')
+  for(const side of [-1,1]){
+   const x=side*.28
+   ball(caramel,x,-.15,.049,.108,.254,.103,cols[j%4])
+   ball(caramel,x-.035,-.234,.137,.023,.051,.024,'#ffd58a')
+  }
+  caramel.scale.y=0
+  drips.push(caramel)
+ }
+ return ()=>{
+  const wide=innerWidth/innerHeight>=1.5
+  const pitch=wide?1.14:Math.min(.81,(W-4.8)/10)
+  const top=caramelTop
+  mold.position.set(0,top+.44,2.76)
+  drips.forEach((o,i)=>{
+   const dest=i<pressure?1:0
+   o.scale.y=reduce?dest:mix(o.scale.y,dest,.16)
+   o.visible=!ended&&o.scale.y>.01
+   o.scale.x=pitch/1.13
+   o.position.set((i-4.5)*pitch,.042*sin(i+time*3),0)
+  })
+ }
+}
+
 function paintSocket(x,y,empty){
  const box=(w,h,dy,r,color)=>{
   ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2+dy,w,h,r);ctx.fill()
@@ -2275,12 +2611,12 @@ function paintSocket(x,y,empty){
 }
 
 function updateSkin(){
- const atlas=Math.max(ocean?11:9,num+1)
+ const atlas=candy?Math.max(11,num+1):Math.max(ocean?11:9,num+1)
  rowMap.set(slots,atlas,change?.i??-1,change?.gap??1)
  if(!redraw)return
  redraw=false
  ctx.save();ctx.setTransform(96,0,0,-2304/atlas,576,1152);
- if(ocean)paintPufferSkin(atlas)
+ if(candy)pinkSkin(atlas);else if(ocean)paintPufferSkin(atlas)
  else{
  ctx.fillStyle='#4baea4';ctx.fillRect(-6,-14,12,28)
  for(let i=-6;i<=5;i++){
@@ -2309,12 +2645,12 @@ function updateSkin(){
   ctx.fillStyle=change?.adding||!change?'#ffeeba55':'#ffffde77';ctx.fill()
   ctx.strokeStyle='#ffd371';ctx.lineWidth=.051;ctx.stroke()
  }
- if(!ocean){
+ if(!ocean&&!candy){
  ctx.beginPath();ctx.roundRect(-l/2,j-.46,l,.92,.07);ctx.strokeStyle='rgba(255,246,213,.87)';ctx.lineWidth=.025;ctx.stroke()
  }
  for(let k=0;k<l;k++){
  let x=k-(l-1)/2
- if(ocean)paintSocket(x,j,rows[i][k]==='_')
+ if(candy)candyWell(x,j,rows[i][k]==='_');else if(ocean)paintSocket(x,j,rows[i][k]==='_')
  else if(k){ctx.beginPath();ctx.moveTo(x-.5,j-.46);ctx.lineTo(x-.5,j+.46);ctx.stroke()}
  if(rows[i][k]&&rows[i][k]!='_'){
  const a=ctx.createRadialGradient(x+.01,j-.07,0,x+.01,j-.07,.5);a.addColorStop(0,ocean?'rgba(67,40,49,.38)':'rgba(8,55,54,.27)');a.addColorStop(1,'rgba(5,50,46,0)');ctx.fillStyle=a;ctx.fillRect(x-.49,j-.58,1,1.03)
@@ -2342,7 +2678,8 @@ function reefShape(x){
  const end=x<0?Math.max(0,(-x-2.25)/3.78):Math.max(0,(x-1.18)/3.96)
  return (baseRadius+.066-.012*x*x)*Math.sqrt(Math.max(0,1-end*end))
 }
-const shape=ocean?reefShape:x=>baseRadius+.066-.026*x*x-.00061*x**4
+const gumShape=x=>(baseRadius+.032*cos(x*1.36)-.0018*x*x)*Math.sqrt(Math.max(0,1-Math.max(0,(Math.abs(x)-4.47)/1.27)**2))
+const shape=candy?gumShape:ocean?reefShape:x=>baseRadius+.066-.026*x*x-.00061*x**4
 const radiusAt=x=>shape(x)*rad/baseRadius;
 const curve=new T.BufferGeometry(),pos=[],uv=[],indices=[],segs=112,lon=154;
 for(let h=0;h<=segs;h++){
@@ -2354,6 +2691,10 @@ for(let h=0;h<=segs;h++){
   x=-.445+5.585*sin(a*PI*.5)
   radius=shape(x)
  }
+ if(candy){
+  x=5.74*sin(a*PI*.5)
+  radius=shape(x)
+ }
  pos.push(x,radius*sin(theta),radius*cos(theta));uv.push(.5+x/12,h/segs)
  if(h<segs&&k<lon){let a=h*(lon+1)+k;indices.push(a,a+1,a+lon+1,a+1,a+lon+2,a+lon+1)}
  }
@@ -2361,6 +2702,10 @@ for(let h=0;h<=segs;h++){
 curve.setIndex(indices);curve.setAttribute('position',new T.Float32BufferAttribute(pos,3));curve.setAttribute('uv',new T.Float32BufferAttribute(uv,2));curve.computeVertexNormals();
 const catchShadow=new T.Vector4()
 const gas=mesh(drum,curve,material(0xffffff,{map:skin,roughness:ocean?.98:.71,bumpMap:grain,bumpScale:.009}));gas.receiveShadow=true
+if(candy){
+ gas.material.transparent=true;gas.material.roughness=.49
+ gas.renderOrder=-2
+}
 gas.material.onBeforeCompile=sh=>{
  // Unroll the cylinder into row units. An extra empty strip absorbs the seam
  // when fewer than eight rows are in play. The seam falls between grid lines.
@@ -2389,6 +2734,7 @@ gas.material.onBeforeCompile=sh=>{
    ${atlasSample}
   #endif
  `)
+ if(candy){gumLighting(sh);return}
  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',ocean?`
   vec3 n=normalize(normal);
   float belly=smoothstep(.28,.54,-n.y+.026*sin(vMapUv.x*38.)+.008*cos(vMapUv.x*116.));
@@ -2411,8 +2757,8 @@ gas.material.onBeforeCompile=sh=>{
 }
 for(let i=0;i<num;i++)rowNodes.push(group(drum))
 function alignRows(count){
- slots=Math.max(ocean?10:8,count);pitch=tau/slots
- rad=ocean?1.59+.107*Math.min(10,count)+.0615*Math.max(0,count-10):1.04+.178*Math.min(count,8)+.067*Math.max(0,count-8)
+ slots=Math.max(candy?11:ocean?10:8,count);pitch=tau/slots
+ rad=candy?1.74+.093*Math.min(10,count)+.049*Math.max(0,count-10):ocean?1.59+.107*Math.min(10,count)+.0615*Math.max(0,count-10):1.04+.178*Math.min(count,8)+.067*Math.max(0,count-8)
  if(!ocean&&change?.adding&&!change.replacing&&!reduce)rad+=.105*sin(PI*change.gap)**2
  if(ocean&&change?.adding&&!change.replacing&&!reduce)rad+=.044*sin(PI*change.gap)**2
  gas.scale.y=gas.scale.z=rad/baseRadius
@@ -2468,7 +2814,7 @@ function animateRows(){
     change=null;vel=0;scroll=goal=num?clamp(Math.round(scroll),0,num-1):0
     alignRows(num);fitRoller();surface();result(true);return
    }
-   if(!ocean&&num<4)remaining=Math.min(remaining,pumpDelay(num))
+   if(!candy&&!ocean&&num<4)remaining=Math.min(remaining,pumpDelay(num))
    if(!num){
     change=null;scroll=goal=0
     resizeRows(0,true,true);return
@@ -2482,14 +2828,14 @@ function animateRows(){
 function put(i,k,c){
  if(things[i][k])rowNodes[i].remove(things[i][k]);rows[i][k]=c
  let x=pad(i,k),o=things[i][k]=c==='_'?null:bird(rowNodes[i],c)
- if(o){o.position.set(x,0,.119+radiusAt(x)-rad);o.rotation.y=ocean?Math.atan((radiusAt(x-.02)-radiusAt(x+.02))*25):.052*x+.00244*x**3;o.scale.setScalar(.94)}
+ if(o){o.position.set(x,0,.119+radiusAt(x)-rad);o.rotation.y=candy?0:ocean?Math.atan((radiusAt(x-.02)-radiusAt(x+.02))*25):.052*x+.00244*x**3;o.scale.setScalar(.94)}
  return o
 }
 rows.forEach((row,i)=>row.forEach((c,k)=>put(i,k,c)))
 surface()
 const pinGroup=group(drumRoot);
 function spool(p,x,y,z,r,len,col){let obj=mesh(p,new T.CylinderGeometry(r,r,len,40),col,x,y,z);obj.rotation.z=PI/2;return obj}
-if(!ocean)for(let s of [-1,1]){
+if(!ocean&&!candy)for(let s of [-1,1]){
  spool(pinGroup,s*5.72,0,0,.226,.21,'#edc98f');spool(pinGroup,s*5.84,0,0,.153,.11,'#a94734')
  let wheel=group(gas,s*5.37,0,0);for(let k=0;k<12;k++){let a=k*PI/6;let tab=mesh(wheel,globe,'#f4dcad',0,1.98*sin(a),1.98*cos(a));tab.scale.set(.082,.068,.068)}
  pack(wheel)
@@ -2947,6 +3293,7 @@ function refill(k){
 }
 
 function status(str){
+ if(candy)str=str.replaceAll('小鸟','甜品字母').replace('字母鸟','甜品字母').replace('一只甜品','一个甜品').replace('飞过去','跳过去').replace('驱散三层乌云','消除三层焦糖')
  if(ocean)str=str.replaceAll('小鸟','海洋字母').replace('金云','金格').replace('字母鸟','海洋字母').replace('飞过去','游过去').replace('乌云','墨汁')
  guide.textContent=str;guide.style.opacity=1;hint=time+3.7}
 // One flight per bird; slots and targets are reserved independently.
@@ -3030,6 +3377,7 @@ function moveFlights(){
   if(t<1)continue
   endGrip(b)
   flights.splice(flights.indexOf(f),1)
+  if(candy&&b.ch<='E')baron.crumble(dst)
   if(reverse){b.born=time;b.rotation.set(0,0,0);continue}
   scene.remove(b)
   if(cell){writeCell(cell,b.ch);cell.b.born=time;scoreGrid(cell)}
@@ -3249,7 +3597,7 @@ function pokeVillain(){
  const v=villain
  v.heavy=time-v.last<.39;v.last=time
  if(!boss&&nextCard>=deck.length)return
- const target=ocean?'章鱼':'乌鸦'
+ const target=candy?'浣熊':ocean?'章鱼':'乌鸦'
  const attacking=remaining>0&&(ocean&&!boss?remaining>=1.18&&remaining<=2.69:remaining<=1.03)
  if(attacking&&!v.tried){
   v.tried=true
@@ -3730,7 +4078,7 @@ function fitRoller(){
  rollerY=wide?1.08:center
  // Keep the entire roller isotropic. Only the framing changes as the cylinder fills.
  const frameWidth=wide?Math.min(W*(phone?.75:.71)/11.84,2.22):Math.min(1.23,(W-.55)/11.84)
- const frameHeight=wide?4.26:3.50+Math.min(1,Math.max(0,H-15)*.12)
+ const frameHeight=candy?(wide?3.71:3.22):wide?4.26:3.50+Math.min(1,Math.max(0,H-15)*.12)
  const fit=frameHeight/(rad+.08)
  const space=Math.min(1.26,(W-.22)/12.52)
  const zoom=ocean?1+(space-1)*clamp((3.77-rad)/1.93,0,1):Math.min(frameWidth,fit)
@@ -3744,9 +4092,167 @@ function fitRoller(){
 }
 fitRoller();addEventListener('resize',()=>{
  fitRoller()
- if(!boss){surface();things.forEach((line,i)=>line.forEach((o,k)=>{if(o){const x=pad(i,k);o.position.x=x;o.rotation.y=.052*x+.00244*x**3}}))}
+ if(!boss){surface();things.forEach((line,i)=>line.forEach((o,k)=>{if(o){const x=pad(i,k);o.position.x=x;o.rotation.y=candy?0:.052*x+.00244*x**3}}))}
 })
-const baron=ocean?null:buildBaron(),poseOctopus=ocean?makeOctopus(group(scene)):null
+// A small confectioner on the pump. Elbows track the crank pin, so the paws
+// make contact throughout both the wind-up and the working stroke.
+function buildChef(){
+ const base=group(crowRig),chef=group(base,.35,.18,.01),head=group(chef,0,1.10,.08)
+ const dark='#352231',fur='#77636a',light='#fff0cb',nose='#2e1721',red='#dd3040',mint='#39aa9a',brass='#ed9d36'
+ const random=rng(374)
+ const tail=group(chef,.12,.16,-.25)
+ for(let i=0;i<15;i++){
+  const a=i/14
+  ball(tail,.97*sin(a*1.78),.88*a*a,.02,.175+.08*sin(a*PI),.19+.072*sin(a*PI),.154,i>12?light:Math.floor(i/3)%2?dark:'#9b8680')
+ }
+ pack(tail)
+ ball(chef,0,.39,0,.49,.56,.37,fur)
+ ball(chef,-.06,.36,.138,.387,.432,.31,'#ffe6b0')
+ ball(chef,-.025,.74,.06,.533,.146,.422,red,-.1)
+ ball(chef,.32,.58,.36,.1,.23,.079,red,.55)
+ for(const s of [-1,1])ball(chef,s*.277,-.018,.064,.206,.13,.22,dark)
+ pack(chef)
+ const eyes=[]
+ ball(head,0,.04,0,.793,.638,.512,fur)
+ for(const s of [-1,1]){
+  ball(head,.596*s,.45,.025,.22,.293,.13,fur,s*-.62)
+  ball(head,.61*s,.46,.107,.151,.193,.095,'#59383f',s*-.61)
+  ball(head,.61*s,.443,.164,.088,.124,.05,'#e69578',s*-.6)
+  ball(head,s*.404,-.114,.158,.475,.312,.311,light,s*.18)
+  for(let j=0;j<4;j++)ball(head,s*(.703+random()*.03),-.045-j*.066,.173,.209-j*.02,.073,.072,j===0?fur:light,s*(.25-j*.19))
+  ball(head,s*.33,.016,.347,.392,.246,.189,dark,s*-.305)
+  ball(head,s*.357,.259,.342,.317,.086,.092,light,s*.26)
+  const e=group(head,s*.265,.045,.508)
+  ball(e,0,0,0,.143,.139,.075,'#ffefa9')
+  const pupil=group(e,-.037,-.016,.055)
+  ball(pupil,0,0,0,.068,.093,.036,nose)
+  ball(pupil,-.022,.03,.033,.019,.025,.008,'#ffffff')
+  const brow=ball(head,s*.268,.177,.569,.214,.059,.048,nose,s*.42)
+  pack(pupil);pack(e);eyes.push({e,brow,pupil,s})
+ }
+ ball(head,0,-.213,.42,.313,.177,.132,light)
+ ball(head,.033,-.22,.545,.192,.068,.024,nose,.19)
+ for(const s of [-1,1])ball(head,.075*s,-.166,.529,.146,.067,.034,light,s*.18)
+ ball(head,-.01,-.108,.59,.115,.075,.078,nose)
+ ball(head,-.037,-.079,.657,.028,.014,.009,'#ffdbb8')
+ ball(head,.137,-.217,.569,.031,.046,.018,'#fffdf4',-.15)
+ const toque=group(head,.024,.463,-.026)
+ toque.rotation.z=-.24
+ ball(toque,0,.104,0,.478,.209,.375,light)
+ for(let k=-2;k<=2;k++)ball(toque,k*.191,.297-.023*k*k,-.03,.197,.235-.009*k*k,.304,'#fff7e2',-k*.15)
+ pack(toque)
+ // Keep brows articulated when the rest of the face is merged.
+ eyes.forEach(o=>head.remove(o.brow));pack(head);eyes.forEach(o=>head.add(o.brow))
+ const biscuit=group(base,.019,-.144,-.066)
+ ball(biscuit,.094,.008,0,1.469,.183,.39,'#a24c28')
+ ball(biscuit,.094,.056,.022,1.458,.127,.396,'#f5ac54')
+ for(let j=0;j<16;j++){
+  const x=(j-7.5)*.171
+  ball(biscuit,x+.09,.115,.11,.14,.067+random()*.026,.282,'#fff2cf')
+  ball(biscuit,x+.10,-.017+random()*.04,.361-.077*x*x,.032,.023,.029,j%3?'#9a441e':red)
+ }
+ pack(biscuit)
+ const pump=group(base,-.46,.06,.19)
+ pill(pump,1.36,.644,.47,mint,0,.186,-.15,.16)
+ pill(pump,1.54,.126,.52,'#22625f',0,-.157,-.18)
+ for(let i=0;i<2;i++)pill(pump,.924,.084,.12,i?brass:'#933c38',-.11,.087+.18*i,.33)
+ disk(pump,.237,.08,brass,.456,.19,.46)
+ const wheel=group(pump,.455,.188,.526)
+ disk(wheel,.17,.058,'#964c20',0,0,0)
+ for(let j=0;j<6;j++)ball(wheel,.119*cos(j*PI/3),.119*sin(j*PI/3),.029,.031,.031,.019,brass)
+ ball(wheel,0,0,.048,.059,.059,.038,'#ffca4a')
+ pack(wheel);pack(pump)
+ const lever=group(pump,-.235,.461,.258)
+ ball(lever,0,.322,0,.045,.378,.045,brass)
+ ball(lever,0,.656,0,.153,.15,.153,red)
+ ball(lever,-.042,.72,.118,.044,.03,.018,'#ffc8aa')
+ pack(lever)
+ const arms=[-1,1].map(s=>({s,upper:ball(base,0,0,0,.109,1,.116,fur),lower:ball(base,0,0,0,.099,1,.094,dark),paw:ball(base,0,0,0,.115,.116,.126,dark)}))
+ const rod=(m,a,b)=>{
+  m.position.lerpVectors(a,b,.5)
+  m.scale.y=.055+a.distanceTo(b)/2
+  m.quaternion.setFromUnitVectors(v3(0,1),b.clone().sub(a).normalize())
+ }
+ const pipeRoot=group(scene),pulse=ball(pipeRoot,0,0,0,.119,.119,.119,'#ffdb68')
+ let pipe,pipePath,prev=''
+ const swivel=group(pipeRoot)
+ ball(swivel,0,.03,0,.16,.23,.144,'#ed627d')
+ ball(swivel,0,.14,0,.167,.079,.17,brass);pack(swivel)
+ // A fixed neck above the rotating skin, independent of the letter rack.
+ function plumbing(){
+  if(boss||ended){pipeRoot.visible=false;return}
+  const x=crowRig.position.x-.91,y=crowRig.position.y+.04,z=.2
+  const tip=v3(4.37*zoomX,rollerY+rad*.982*zoomY,z)
+  swivel.position.copy(tip)
+  const stamp=[x,y,tip.x,tip.y.toFixed(2)].join(':')
+  if(prev===stamp)return
+  prev=stamp
+  pipePath=new T.CatmullRomCurve3([v3(x,y,3.67),v3(x-.18,y-.28,1.18),v3(tip.x-.18,tip.y+.51,.18),tip])
+  if(pipe){pipe.geometry.dispose();pipe.geometry=new T.TubeGeometry(pipePath,22,.069,9,false)}
+  else pipe=mesh(pipeRoot,new T.TubeGeometry(pipePath,22,.069,9,false),material('#c57835',{roughness:.4,metalness:.25}))
+ }
+ const sprinkle=group(scene)
+ const sugarBits=Array.from({length:32},(_,j)=>{
+  let o=ball(sprinkle,0,0,0,1,1,1,['#ecac55','#994628','#ffce6a','#ffd992'][j%4])
+  o.visible=false;return o
+ })
+ let bit=0
+ function crumble(pos){
+  if(reduce)return
+  for(let k=0;k<7;k++){
+   const o=sugarBits[bit++%sugarBits.length]
+   o.visible=true;o.birth=time;o.start=pos.clone();o.start.z+=.26
+   o.speed=v3((random()-.5)*2.7,random()*2.4,random()*.8)
+  }
+ }
+ let last=-1
+ function pose(){
+  const [jolt,hit,miss]=hitPose()
+  const active=!ended&&!roundOver
+  const wind=active?soft(clamp((1.38-remaining)/.83,0,1)):0
+  const push=active?soft(clamp((.51-remaining)/.4,0,1)):0
+  const drop=active?Math.max(0,1-((boss?INTERVAL:pumpDelay(num))-remaining)*3.6):0
+  const motion=reduce?0:wind-push
+  const bounce=reduce?0:sin(time*3.2),lean=reduce?0:push+.24*drop
+  base.scale.setScalar(boss?.88:.90)
+  base.position.y=.17+.03*bounce-.07*hit
+  tail.rotation.z=-.06+.15*bounce+.29*motion
+  chef.rotation.z=.055+.115*lean-.08*motion
+  head.rotation.z=.11*motion-.19*lean+.21*hit+.11*miss+.045*bounce
+  head.rotation.y=-.19-.19*motion+.13*sin(time*1.9)
+  head.position.y=1.105+.035*bounce+.084*motion-.097*lean-.13*jolt
+  toque.rotation.z=-.23+.081*bounce+.19*lean
+  for(const {e,brow,pupil,s} of eyes){
+   e.scale.y=ended&&ended.win?.28:1-.89*Math.max(0,cos(time*2.24))**55
+   pupil.position.x=-.031+.026*sin(time*1.9)+.03*jolt
+   brow.rotation.z=s*(time<villain.angry?.68:.39+.13*motion)
+   brow.position.y=.168+.045*wind+.085*miss
+  }
+  lever.rotation.z=.83-.97*motion+.16*lean-.38*miss
+  wheel.rotation.z=-(time*.43+wind*1.09+push*1.34)
+  const knob=v3(-.695-.656*sin(lever.rotation.z),.521+.656*cos(lever.rotation.z),.468)
+  for(const {s,upper,lower,paw} of arms){
+   const root=v3(.32+s*.333,.851,.26),joint=v3((root.x+knob.x)*.5+s*.173,.662+.198*motion,.55)
+   paw.position.copy(knob).add(v3(.119*s,.04,.098))
+   rod(upper,root,joint);rod(lower,joint,paw.position)
+  }
+  plumbing()
+  pulse.visible=!boss&&wind>.5&&push<1
+  if(pulse.visible&&pipePath)pulse.position.copy(pipePath.getPoint(push))
+  if(active&&remaining<.22&&last>=.22)cue('sugar',.53)
+  last=remaining
+  for(const o of sugarBits)if(o.visible){
+   const t=time-o.birth
+   if(t>.52){o.visible=false;continue}
+   o.position.copy(o.start).addScaledVector(o.speed,t);o.position.y-=6*t*t
+   o.scale.setScalar(.045*(1-t/.52))
+  }
+ }
+ return {head,pose,crumble}
+}
+
+const baron=candy?buildChef():ocean?null:buildBaron(),poseOctopus=ocean?makeOctopus(group(scene)):null
+if(candy){cloud.visible=hose.visible=false;pulses.forEach(p=>p.visible=false)}
 if(ocean){crowRig.visible=hose.visible=false;pulses.forEach(p=>p.visible=false)}
 function buildBaron(){
  const night='#24203e',plume='#353052',coal='#17152b',shine='#51486e'
@@ -3930,6 +4436,7 @@ function connectWing(node,x,y,z,tx,ty){
 // finish their follow-through even if a drag postpones the board change.
 let airAt=-10
 function animateCrow(){
+ if(candy){baron.pose();return}
  if(ocean){poseOctopus();return}
  const {bird,tail,head,eyes,hat,jaw,ribbons,wings,handle,needle}=baron
  if(!ended&&!roundOver&&remaining>0&&remaining<=WARNING)airAt=time+remaining
@@ -4107,7 +4614,7 @@ function shellMaterial(face,shadow,rim){
  }
  return m
 }
-const tileGeo=boss?(ocean?scallopForm():new T.PlaneGeometry(1.005,1.005)):null
+const tileGeo=boss?(candy?waferBlock():ocean?scallopForm():new T.PlaneGeometry(1.005,1.005)):null
 function cloudWell(top,bottom,edge){
  const [map,c]=makeMap(192,192)
  const g=c.createLinearGradient(0,0,36,190)
@@ -4125,7 +4632,25 @@ function cloudWell(top,bottom,edge){
  c.lineWidth=15;c.strokeStyle=edge;c.stroke()
  return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
 }
-const tileMat=ocean?(boss?[
+function biscuitGlaze([surface,rim,icing],i){
+ const [map,c]=makeMap(128,128)
+ const grad=c.createLinearGradient(0,0,18,128)
+ grad.addColorStop(0,icing);grad.addColorStop(.23,surface);grad.addColorStop(1,rim)
+ c.fillStyle=grad;c.fillRect(0,0,128,128)
+ c.beginPath();c.roundRect(11,11,106,106,14)
+ c.lineWidth=3;c.strokeStyle=rim;c.stroke()
+ const rand=rng(i+59)
+ for(let k=0;k<220;k++){
+  c.fillStyle=k%3?'#73230011':'#fffcf125'
+  c.beginPath();c.arc(128*rand(),128*rand(),.5+rand()*1.6,0,tau);c.fill()
+ }
+ c.beginPath();c.roundRect(15,15,98,98,13)
+ c.lineWidth=3.2;c.strokeStyle=icing;c.setLineDash([8,7]);c.stroke()
+ return material(0xffffff,{map,roughness:.69})
+}
+const tileMat=candy?(boss?[
+ ['#9e4156','#672339','#ffd0a8'],['#ffb731','#c77722','#ffffb4'],['#ffedbd','#f3bc78','#ffffe6'],['#90eed4','#2c9781','#dcffeb'],['#ff664f','#b82c2a','#fff1ca']
+].map(biscuitGlaze):[]):ocean?(boss?[
  shellMaterial('#76c8db','#245594','#fcffff'),
  shellMaterial('#ffbc20','#b14304','#fff78c'),
  shellMaterial('#e4e5fa','#637eb9','#fff9e1'),
@@ -4179,7 +4704,7 @@ function weaveClouds(){
  rimCloud=mesh(grid,new T.PlaneGeometry(r-l,t-b),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}), (l+r)/2,(t+b)/2,.07)
  rimCloud.renderOrder=2
 }
-let cloudPitch=1,cloudStep=1,birdSize=.8
+let caramelTop=0,cloudPitch=1,cloudStep=1,birdSize=.8
 function layoutClouds(){
  const cells=Array.from(board.cells.values())
  // Reserve the full footprint so a late crossing never moves a drop target.
@@ -4190,8 +4715,9 @@ function layoutClouds(){
  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
  const rise=clamp((H-15)*.46,0,5.8)
  const wide=innerWidth/innerHeight>=1.5
- const floor=wide?-3.72:-3.035-beltOffset+.2+Math.max(1,52/scale),ceiling=wide?6.97:(innerWidth<=650&&innerHeight>innerWidth?3.18:3.96)+rise
+ const floor=wide?-3.72:-3.035-beltOffset+.2+Math.max(1,52/scale),ceiling=(wide?6.97:(innerWidth<=650&&innerHeight>innerWidth?3.18:3.96)+rise)-(candy?.84:0)
  crowRig.position.x=wide?W*.405:4.47
+ caramelTop=ceiling
  const width=wide?Math.min(W*.56,15.4):Math.min(W-.62,14.45)
  cloudStep=(ceiling-floor)/(bottom-top+1)
  cloudPitch=Math.min(width/(right-left+1),cloudStep*1.48)
@@ -4207,7 +4733,7 @@ function layoutClouds(){
   else c.tile.scale.set(cloudPitch,cloudStep,1)
   if(c.b){c.b.position.set(c.x,c.y,.35);c.b.scale.setScalar(birdSize)}
  }
- if(!ocean)weaveClouds()
+ if(!ocean&&!candy)weaveClouds()
 }
 function tint(c){
  const ix=c.locked?3:c.error>time?4:c.lines.length>1?1:c.ch==='_'?0:2
@@ -4228,7 +4754,7 @@ function paintBoard(){
   writeCell(c,c.ch)
  }
  layoutClouds()
- $('task').textContent=ocean?'金贝壳共用':'金云横竖共用'
+ $('task').textContent=candy?'金糖块横竖共用':ocean?'金贝壳共用':'金云横竖共用'
 }
 function gridHit(x,y){
  let cell,dist=Infinity
@@ -4283,7 +4809,7 @@ function growBoard(){
  }
  board.gusts=0;board.sinceGrowth=Math.max(0,board.sinceGrowth-2)
  layoutClouds()
- status((ocean?'海底长出了新贝壳！':'乌鸦召来了新词！')+(h?'横向':'竖向')+' · '+word.length+' 个字母')
+ status((candy?'焦糖棋盘长出了新糖块！':ocean?'海底长出了新贝壳！':'乌鸦召来了新词！')+(h?'横向':'竖向')+' · '+word.length+' 个字母')
 }
 function extendIfNeeded(){
  if(board.lines.length>=puzzles[boardNo].length)return
@@ -4535,13 +5061,14 @@ function weather(dt){
  }
  flashStorm()
 }
+let pourCaramel
 function bossFrame(dt){
  if(time<villain.angry)dt*=1.6
  if(queuedWord&&time>=queuedWord.at){lastWord=queuedWord.word;$('en').textContent=lastWord;$('zh').textContent=meanings[lastWord];speak(lastWord);queuedWord=null}
  if(roundOver&&time>=roundOver){
   if(boardNo===puzzles.length-1){result(true);return}
   ++boardNo;board=newBoard();paintBoard();roundOver=0;pick=null;mark.visible=false;lastTap=null
-  villain.tried=false;remaining=INTERVAL;status(boardThemes[boardNo]+(ocean?' · 金贝壳横竖共用':' · 金云横竖共用'))
+  villain.tried=false;remaining=INTERVAL;status(boardThemes[boardNo]+(candy?' · 金糖块横竖共用':ocean?' · 金贝壳横竖共用':' · 金云横竖共用'))
  }
  if(!roundOver&&remaining>0){
   remaining=Math.max(0,remaining-dt)
@@ -4550,11 +5077,11 @@ function bossFrame(dt){
  if(!remaining&&!roundOver&&!flights.some(f=>!f.reverse&&f.beforeThunder)){
   if(pressure>=LIMIT){releaseBird();result(false);return}
   villain.tried=false;pressure++;remaining=INTERVAL;board.gusts++;extendIfNeeded()
-  if(ocean)cue('ink')
+  if(candy)cue('sugar');else if(ocean)cue('ink')
   else cue('roll',.51+pressure*.026)
  }
  animateCrow()
- if(ocean)inkFrame(dt);else weather(dt)
+ if(candy)pourCaramel();else if(ocean)inkFrame(dt);else weather(dt)
  for(const c of board.cells.values()){
   tint(c)
   let size=birdSize
@@ -4572,14 +5099,14 @@ function bossFrame(dt){
  hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<pressure))
  meter.classList.toggle('danger',pressure>=LIMIT-2||remaining<=WARNING)
- hudText(clock,ocean?(roundOver?'墨汁散开啦！':pressure===LIMIT?'墨汁倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒喷墨'):roundOver?'放晴啦！':pressure===LIMIT?'雷击倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒聚云')
+ hudText(clock,candy?(roundOver?'焦糖融化啦！':(boardNo+1)+'/2 '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒'+(pressure===LIMIT?'满溢':'淋焦糖')):ocean?(roundOver?'墨汁散开啦！':pressure===LIMIT?'墨汁倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒喷墨'):roundOver?'放晴啦！':pressure===LIMIT?'雷击倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒聚云')
 }
 if(boss){
  const planLabel=document.createElement('div');planLabel.id='cloudPlan';meter.appendChild(planLabel)
- if(ocean)buildInk();else buildStorm()
+ if(candy)pourCaramel=caramelMeter();else if(ocean)buildInk();else buildStorm()
  addEventListener("resize",layoutClouds);grid.visible=true;rad=3.68
  $('dock').style.setProperty('--rowOffset','calc(3.36 * var(--unit))')
- $('howfull').childNodes[1].textContent=' / '+LIMIT+(ocean?' 墨汁':' 乌云')
+ $('howfull').childNodes[1].textContent=' / '+LIMIT+(candy?' 焦糖':ocean?' 墨汁':' 乌云')
  paintBoard()
 }
 
@@ -4592,16 +5119,16 @@ function renderMeter(){
  hudText($('count'),n); hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<n))
  meter.classList.toggle('danger',n>=LIMIT-2||remaining<=WARNING)
- let message=ocean?(remaining<=1.25?'河豚生气了！':remaining<=2.55?'章鱼在捣乱！':'下次捣乱  '+Math.ceil(remaining)+' 秒'):remaining<=.9?'乌鸦在打气！':'下次打气  '+Math.ceil(remaining)+' 秒'
+ let message=candy?(remaining<=1.38?'浣熊要压拉杆了！':'下次吹泡泡  '+Math.ceil(remaining)+' 秒'):ocean?(remaining<=1.25?'河豚生气了！':remaining<=2.55?'章鱼在捣乱！':'下次捣乱  '+Math.ceil(remaining)+' 秒'):remaining<=.9?'乌鸦在打气！':'下次打气  '+Math.ceil(remaining)+' 秒'
  if(cleared>=objective)message='目标达成！'
  else if(exam&&nextCard===deck.length)message='最后 '+n+' 个词'
  else if(n>=LIMIT)message='再加一行就爆！ '+Math.ceil(remaining)+' 秒'
- if(change)message=change.replacing?'下一词':change.adding?(ocean?'气鼓了  +1 行':'打气  +1 行'):ocean?'消消气  −1 行':'拼对了  −1 行'
+ if(change)message=change.replacing?'下一词':change.adding?(candy?'泡泡变大  +1 行':ocean?'气鼓了  +1 行':'打气  +1 行'):ocean?'消消气  −1 行':'拼对了  −1 行'
  hudText(clock,(time<villain.angry?'加速中 · ':'')+message)
 }
 function pumpDelay(n){
  if(boss)return INTERVAL
- if(!ocean&&n<=7)return [3,3,3.2,3.6,4,4.8,5.7,6.6][n]
+ if(!candy&&!ocean&&n<=7)return [3,3,3.2,3.6,4,4.8,5.7,6.6][n]
  const t=clamp((n-1)/(LIMIT-1),0,1)
  return Math.round(INTERVAL*(.55+.95*t+.85*t**5)*10)/10
 }
@@ -4629,11 +5156,11 @@ function pausePlay(){
  $('freeSwap').hidden=true
  if(ended)return
  releaseBird();paused=!paused;playMetrics.sync();syncMusic();vel=0;then=0;goal=Math.round(scroll)
- if(paused)showPanel('暂停',ocean?'海底的时间暂停了':boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
+ if(paused)showPanel('暂停',candy?'糖果机器暂停了':ocean?'海底的时间暂停了':boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
 $('pause').onclick=pausePlay
-resume.onclick=()=>{if(!ended)pausePlay();else if(!ocean&&boss&&ended.win)showAtlas('dive');else go(ended.win?level%7+1:level,ended.win&&!boss)}
+resume.onclick=()=>{if(!ended)pausePlay();else if(!candy&&boss&&ended.win)showAtlas(ocean?'bake':'dive');else if(candy&&boss)go(7);else go(ended.win?level%7+1:level,ended.win&&!boss)}
 document.addEventListener('visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
 const falling=[]
 function result(win){
@@ -4642,9 +5169,9 @@ function result(win){
  $('patchRail').hidden=true;ended={win,start:time};syncMusic()
  if(win){
   ended.bonus=boss?10:5;coins+=ended.bonus;refreshShop()
-  ended.newSlot=!(medals&(1<<(level-1)))
+  ended.newSlot=!candyPreview&&!(medals&(1<<(level-1)))
   medals|=1<<(level-1)
-  try{medals|=Number(localStorage.getItem(completedKey))&127;localStorage.setItem(completedKey,medals)}catch{}
+  if(!candyPreview)try{medals|=Number(localStorage.getItem(completedKey))&127;localStorage.setItem(completedKey,medals)}catch{}
   const next=$('list').children[level]
   worldButton()
   if(next){next.disabled=false;next.querySelector('small').textContent=next.dataset.info}
@@ -4654,6 +5181,7 @@ function result(win){
  if(arcade)rushFrame()
  hand=null;pick=null;mark.visible=false;guide.hidden=true;$('pause').hidden=true
  if(!win){
+  if(candy)cue('sugar')
   rowNodes.forEach((p,i)=>{
    if(!p.visible)return
    for(const b of things[i])if(b){
@@ -4678,7 +5206,7 @@ function burstFrame(){
   ended.shown=true
   if(lastWord){$('listen').hidden=false;$('listen').textContent='再听一次　'+lastWord+' · '+meanings[lastWord]}
   if(ended.win)celebrate()
-  else showPanel(ocean?(boss?'墨汁遮住了海湾！':'河豚撑不住啦！'):boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试重置金币和购买的槽位。','重试本关')
+  else showPanel(candy?(boss?'焦糖溢出来了！':'啵！泡泡糖破啦！'):ocean?(boss?'墨汁遮住了海湾！':'河豚撑不住啦！'):boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试重置金币和购买的槽位。','重试本关')
  }
 }
 
@@ -4712,7 +5240,7 @@ function peep(b){
 function soloPose(b,free){
  if(!free){b.solo=null;return 0}
  if(!b.solo&&time>=nextSolo&&time>=b.restUntil){
-  const call=!ocean&&time>=nextPeep&&peep(b)
+  const call=!candy&&!ocean&&time>=nextPeep&&peep(b)
   if(call)nextPeep=time+11+ready()*8
   b.solo={start:time,kind:call?3:(b.lastPose??b.ch.charCodeAt(0))%3}
   b.lastPose=b.solo.kind+1
@@ -4826,7 +5354,7 @@ function live(b,z){
   jaw.rotation.z=front?0:-dir*gape*.67
   upper.rotation.z=front?0:dir*gape*.25
   jaw.position.y=head.hinge.y-point.y-gape*(front?.033:.016)
-  if(plume)plume.rotation.z=.34*brace+.21*shake+held*.11*sin(time*19+b.phase)+.18*landing
+  if(plume)plume.rotation.z=(candy?.20*(held+landing)*sin(17*time):0)+.34*brace+.21*shake+held*.11*sin(time*19+b.phase)+.18*landing
  }
  for(const part of b.joints){
   const o=part.node,sign=part.side
@@ -4850,10 +5378,18 @@ function live(b,z){
   }
  }
  // The feet spring down after the breast, then settle onto the baseline.
- b.scale.set(z*(1+.082*landing),z*(1+.009*breath-.145*landing),z)
+ const squash=candy&&'PQRST'.includes(b.ch)?1.63:1
+ b.scale.set(z*(1+.082*landing*squash),z*(1+.009*breath-.145*landing*squash),z)
 }
 
+if(candy){
+ ambient.intensity=1.55
+ ambient.groundColor.setHex(0xd6b4b0)
+ sun.intensity=2.44;sun.position.set(-5.3,7.1,6.6)
+ rim.color.setHex(0xffd6a0);rim.intensity=1.38
+}
 if(ocean)dressReef()
+if(candy)baron.pose()
 let then=0;
 function loop(now){
  requestAnimationFrame(loop)
@@ -4887,7 +5423,7 @@ function drawFrame(dt){
  if(change?.i===i)s*=Math.max(.001,change.adding?change.gap:.001)
  if(num>=LIMIT-2&&!reduce){const beat=time*(rush.slow?.5:1);b.position.y=.045*Math.max(0,sin(beat*12+3*k+b.phase));b.rotation.x=.09*sin(beat*18+b.phase)}else{b.position.y=b.rotation.x=0}
  live(b,s);b.scale.x*=Math.min(1,gapX(i))
- if(ocean){
+ if(ocean||candy){
   const x=pad(i,k)
   b.rotation.y=Math.atan((radiusAt(x-.02)-radiusAt(x+.02))*25)
 
@@ -4974,7 +5510,7 @@ function celebrate(){
  panel.classList.add('won')
  showPanel(winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
  (arcade?rush.points+' 分 · ':'')+'拼对 '+cleared+' 个词　·　拼词 +'+(arcade?rush.gold:cleared)+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins+(ended.newSlot?'\n首次通关 · 本模式永久槽位 +1（共 '+(freeSlots+1)+' 格）':''),
- exam&&level===7?'再练第一关':boss?(ocean?'重新挑战':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
+ exam&&level===7?'再练第一关':boss?(candy?'重新挑战':ocean?'进入糖果工厂':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
  if(reduce)return
  for(let i=0;i<54;i++){
   const coin=i%3===0,el=document.createElement('i')
@@ -5040,14 +5576,15 @@ const islands=destinations.map(([name,x,y,px,py],i)=>{
  $('islands').append(b)
  return b
 })
-function paintMap(dive){
+function paintMap(dive,bake){
  const route=worldMap.querySelector('.route')
  route.querySelector('.across').setAttribute('d',(dive?'M118 840 Q205 865 330 813 C427 798 455 653 520 653':'M118 840 C239 865 239 667 330 660 S455 615 520 653')+' S639 728 706 650 S824 620 896 636 C993 650 992 260 895 272 S777 325 710 278 S597 244 523 280 S411 305 340 277 S223 230 140 272')
  route.querySelector('.down').setAttribute('d',(dive?'M254 823 Q501 862 741 812 C957 810 966 470 732 470':'M254 823 C529 858 458 702 741 700 C940 700 944 470 732 470')+' S490 487 260 470 C83 456 96 367 260 367 S517 380 740 367 C914 359 921 268 740 268 S484 255 260 268 C83 266 80 174 260 174 S526 156 740 174')
  $('seaMist').hidden=dive&&!worldMap.classList.contains('reveal')
- $('worldCount').textContent='已解锁 '+(dive?2:1)+' / 10'
+ worldMap.classList.toggle('sweets',!!bake)
+ $('worldCount').textContent='已解锁 '+(bake?3:dive?2:1)+' / 10'
  islands.forEach((b,i)=>{
-  const name=destinations[i][0],open=i===0||i===1&&dive
+  const name=destinations[i][0],open=i===0||i===1&&dive||i===2&&bake
   b.disabled=!open;b.classList.toggle('open',open)
   b.setAttribute('aria-label','世界 '+(i+1)+(open?' '+name:' 未解锁'))
   b.innerHTML='<span>'+(open?'<b>'+(i+1)+'</b>'+name:lockMark+(i+1))+'</span>'
@@ -5060,35 +5597,35 @@ function paintMap(dive){
 }
 function showAtlas(origin){
  mapOrigin=origin
- const unlock=origin==='dive',dive=canDive()||(!ocean&&!!(medals&64))||ocean
+ const bake=canBake()||ocean&&!!(medals&64)||candy,unlock=origin==='dive'||origin==='bake',dive=canDive()||!!(progressState().skyMedals&64)||ocean||bake
  worldMap.classList.remove('reveal')
  $('atlasBack').hidden=unlock
- $('mapNotice').textContent=unlock?'风暴散去，新世界出现了！':dive?'选择一座浮岛，继续冒险':'通关风暴云阵，解锁下一个世界'
- paintMap(dive&&!unlock)
+ $('mapNotice').textContent=origin==='bake'?'墨汁散去，糖果工厂出现了！':unlock?'风暴散去，新世界出现了！':dive?'选择一座浮岛，继续冒险':'通关风暴云阵，解锁下一个世界'
+ paintMap(dive&&origin!=='dive',bake&&origin!=='bake')
  worldMap.showModal()
  if(unlock){
   mapTimer=setTimeout(()=>{
-   worldMap.classList.add('reveal')
-   paintMap(true)
-   $('mapNotice').textContent='深海奇遇已解锁！'
-   mapTimer=setTimeout(()=>enterIsland(1),reduce?470:1600)
+   if(origin==='dive')worldMap.classList.add('reveal')
+   paintMap(true,bake)
+   $('mapNotice').textContent=origin==='bake'?'糖果工厂已解锁！':'深海奇遇已解锁！'
+   mapTimer=setTimeout(()=>enterIsland(origin==='bake'?2:1),reduce?470:1600)
   },reduce?0:540)
  }
 }
 function enterIsland(i){
- if(!worldMap.open||islands[i].disabled||mapOrigin==='dive'&&i!==1)return
+ if(!worldMap.open||islands[i].disabled||mapOrigin==='dive'&&i!==1||mapOrigin==='bake'&&i!==2)return
  clearTimeout(mapTimer)
  worldMap.close()
- if(i!==Number(ocean)){switchWorld();return}
+ if(i!==island){switchWorld(i);return}
  if(mapOrigin==='menu')closeMenu()
  else {
   unlock()
-  travel.show(ocean)
+  travel.show(ocean,candy)
   warmLevel(welcome)
  }
 }
 function leaveMap(){
- if(mapOrigin==='dive')return
+ if(mapOrigin==='dive'||mapOrigin==='bake')return
  worldMap.close()
  if(mapOrigin==='start'){introScreen.hidden=false;startGame.focus()}
 }
@@ -5106,7 +5643,7 @@ function warmLevel(next){
 }
 if(guided)window.speechSynthesis?.getVoices()
 if(resumeLevel){
- history.replaceState(exam?{}:ocean?{skyMedals:history.state?.skyMedals,seaMedals:medals}:{skyMedals:medals},'')
+ history.replaceState(exam?{}:progressState(),'')
  warmLevel(startAdventure)
 }else{
  // Only request the cover on visits that actually display the title screen.
@@ -5304,8 +5841,8 @@ function createPlayMetrics(endpoint, {world, level, active, known}) {
   }
   return {sync, finish, answer, reopen}
 }
-const playMetrics = exam ? {sync(){},finish(){},answer(){},reopen(){}} : createPlayMetrics("https://coco-play-events.metriccliff8.chatgpt.site/api/events", {
- world: ocean ? 2 : 1, level,
+const playMetrics = exam || candyPreview ? {sync(){},finish(){},answer(){},reopen(){}} : createPlayMetrics("https://coco-play-events.metriccliff8.chatgpt.site/api/events", {
+ world: candy ? 3 : ocean ? 2 : 1, level,
  active: () => !paused && !ended && introScreen.hidden && !worldMap.open && !$('lesson').open,
  known: word => Object.hasOwn(meanings, word)
 })
