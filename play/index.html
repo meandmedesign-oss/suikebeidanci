@@ -602,7 +602,7 @@ async function ensureDictionary(){
 let ac=null
 // Keep one player alive across loading screens so each level can resume its score.
 let bgmAudio=null,bgmGain=null,currentMusic=null
-const soundtracks={"lane":"./lane.mp3","music-sky":"./music-sky.mp3","music-reef":"./music-reef.mp3","music-candy":"./music-candy.mp3"}
+const soundtracks={"lane":"./lane.mp3?v=26ca576e","music-sky":"./music-sky.mp3?v=e5860fe0","music-reef":"./music-reef.mp3?v=ea7ae872","music-candy":"./music-candy.mp3?v=e07993d3"}
 const trackFor=route=>route.exam?'lane':['music-sky','music-reef','music-candy'][route.island]
 const originalTitle=document.title
 const stageElements=()=>Array.from(document.body.children).filter(n=>n.tagName!=='SCRIPT'&&n.id!=='worldLoader')
