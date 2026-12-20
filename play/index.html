@@ -609,7 +609,7 @@ let ac=null
 // Keep one player alive across loading screens so each level can resume its score.
 let bgmAudio=null,bgmGain=null,currentMusic=null
 const soundtracks={"lane":"./lane.mp3?v=26ca576e","music-sky":"./music-sky.mp3?v=e5860fe0","music-reef":"./music-reef.mp3?v=ea7ae872","music-candy":"./music-candy.mp3?v=e07993d3"}
-const trackFor=route=>route.exam?'lane':['music-sky','music-reef','music-candy'][route.island]
+const trackFor=route=>route.exam?'lane':['lane','music-reef','music-candy'][route.island]
 const originalTitle=document.title
 const stageElements=()=>Array.from(document.body.children).filter(n=>n.tagName!=='SCRIPT'&&n.id!=='worldLoader')
 const cleanStage=stageElements().map(n=>n.cloneNode(true))
@@ -3188,11 +3188,9 @@ function freeTrade(){
  if(q.length!==capacity||q.some(b=>!b.ch))return null
  const stock=q.map(b=>b.ch)
  const all=demand()
- const focus=focusNeeds(stock)
- const need=focus.length?focus:all
- const missing=missingLetters(need,stock)
+ const {focus:need,choices:missing,urgent}=priorities(stock,all,true)
  if(!missing.length)return null
- if(time-lastDelivery<helpDelay&&stock.some(ch=>all.includes(ch)))return null
+ if(!urgent&&time-lastDelivery<helpDelay&&stock.some(ch=>all.includes(ch)))return null
  const counts=(letters,ch)=>letters.filter(c=>c===ch).length
  let slot=-1,best=Infinity
  for(let i=0;i<q.length;i++){
@@ -3200,7 +3198,7 @@ function freeTrade(){
   if(i===pick||q[i].bought||count<=counts(need,ch))continue
   // Drop unused letters first, then surplus copies, then distant needs.
   const used=counts(all,ch)
-  const cost=!used?0:used<count?1:2+1/(all.indexOf(ch)+1)
+  const cost=!used?0:used<count?1:2+used+1/(all.indexOf(ch)+1)
   if(cost<best){slot=i;best=cost}
  }
  return slot<0?null:{slot,missing}
@@ -3221,7 +3219,7 @@ function freeSwap(inShop){
  const offer=freeTrade()
  if(!offer||button.slotBird!==q[offer.slot]){showTrade(button);return}
  const j=offer.slot,ch=draw(offer.missing)
- endGrip(q[j]);scene.remove(q[j]);entry(ch,j).born=time
+ endGrip(q[j]);scene.remove(q[j]);entry(ch,j).born=time;noteDelivery(ch)
  pick=j;mark.visible=true
  button.hidden=true;button.slotBird=null
  if(inShop)leaveStore()
@@ -3249,7 +3247,7 @@ $('reveal').onclick=()=>{
  coins-=3;pick=null;mark.visible=false;refreshShop();leaveStore();status('提示填入了 '+t.answer)
  if(boss){writeCell(t,t.answer);t.b.born=time;scoreGrid(t)}
  else{
-  scroll=goal=t.i;vel=0
+  supplyRow=rows[t.i];scroll=goal=t.i;vel=0
   put(t.i,t.k,t.answer).born=time;surface();checkRow(t.i)
  }
 }
@@ -4627,20 +4625,18 @@ arrange()
 
 // A scheduled delivery can only consume a specific vacancy, never a waiting bird.
 function demand(){
- const open=[],blocked=[]
+ const open=[]
  if(boss){
   for(const c of board.cells.values()){
    if(c.ch==='_')open.push(c.answer)
-   else if(c.ch!==c.answer)blocked.push(c.answer)
   }
  }else{
   const order=rows.map((_,i)=>i).sort((a,b)=>Math.abs(front(a))-Math.abs(front(b)))
   for(const i of order)rows[i].forEach((ch,k)=>{
    if(ch==='_')open.push(words[i][k])
-   else if(ch!==words[i][k])blocked.push(words[i][k])
   })
  }
- return open.concat(blocked)
+ return open
 }
 // Fill only vacant slots. Count repeated letters separately, including identical vowels.
 function isVowel(c){return !!c&&'AEIOU'.includes(c)}
@@ -4674,7 +4670,9 @@ function upcoming(){
 function focusNeeds(stock){
  if(!boss){
   if(!rows.length)return []
-  const i=nearestRow(),row=rows[i],word=words[i]
+  const active=rows.indexOf(supplyRow)
+  const i=active>=0&&Math.abs(front(active))<1.21&&supplyRow.includes('_')?active:nearestRow()
+  const row=rows[i],word=words[i]
   const need=row.flatMap((ch,k)=>ch==='_'?[word[k]]:[])
   // A free spelling may have diverged from the lesson word. When a
   // single gap remains, support that spelling if the game will accept it.
@@ -4697,20 +4695,47 @@ function focusNeeds(stock){
 function draw(letters){
  return letters[Math.floor(Math.random()*letters.length)]
 }
+// Count open squares, not just distinct letters. Shared crossword cells
+// appear once in demand(). Cover different letters before stocking extras.
+const supplyWait=new Map()
+let lastWasShared=false,supplyRow=null
+function noteDelivery(ch){
+ const open=demand(),held=new Set(q.map(b=>b.ch))
+ lastWasShared=open.filter(c=>c===ch).length>=3
+ for(const c of supplyWait.keys())if(held.has(c)||!open.includes(c))supplyWait.delete(c)
+ for(const c of new Set(open))if(!held.has(c))supplyWait.set(c,(supplyWait.get(c)||0)+1)
+}
+function priorities(stock,open,exchange=false){
+ const focus=focusNeeds(stock),short=missingLetters(focus,stock)
+ const counts=new Map()
+ for(const c of open)if(!stock.includes(c))counts.set(c,(counts.get(c)||0)+1)
+ // A repeated gap on the same word may require an additional copy.
+ for(const c of short)if(!counts.has(c))counts.set(c,1)
+ const letters=[...counts.keys()]
+ const shared=letters.filter(c=>counts.get(c)>=3)
+ const wait=c=>supplyWait.get(c)||0
+ // Reserve at most every other turn for letters needed in many places.
+ // On regular turns age grows without a cap, so a rare gap gets a turn too.
+ const rush=shared.length>0&&!lastWasShared
+ const candidates=rush?shared:exchange?letters.filter(c=>short.includes(c)||counts.get(c)>=2):letters
+ const score=c=>rush?counts.get(c)+wait(c):
+  Math.min(3,counts.get(c))+2*wait(c)+(short.includes(c)?(short.length===1?3:1):0)
+ const best=Math.max(...candidates.map(score))
+ return {focus,choices:candidates.filter(c=>score(c)===best),urgent:shared.length>0}
+}
+
 function chooseLetter(stock,needs,opening=false){
+ if(!opening){
+  const {choices}=priorities(stock,needs)
+  if(choices.length)return draw(choices)
+ }
  const missing=missingLetters(needs,stock)
- const pool=[...new Set(missing)]
+ // When every needed letter is already represented, leave room for
+ // variety. A third copy is still allowed when the current word needs it.
+ const pool=[...new Set(missing)].filter(c=>stock.filter(v=>v===c).length<2)
  const vowels=stock.filter(isVowel).length
  const low=vowels<vowelTarget()
  const fresh=list=>list.filter(c=>!stock.includes(c))
- if(!opening){
-  const focus=focusNeeds(stock)
-  const short=missingLetters(focus,stock)
-  // Finish a one-gap line before applying the vowel quota or drawing from
-  // later rows. Otherwise prefer a playable move without giving the order.
-  if(short.length===1&&(focus.length===1||!guided||boss))return short[0]
-  if(short.length&&(short.length===focus.length||Math.random()<.62))return draw(short)
- }
  const needVowels=low&&capacity-stock.length<=vowelTarget()-vowels
  const useful=needs.length-missing.length
  const choices=low&&pool.some(isVowel)?pool.filter(isVowel):pool
@@ -4755,6 +4780,7 @@ function supplyTick(){
   const b=entry(next,0);b.position.x=-5.89;b.born=time
   feed={start:time,k,from:q.map(v=>v.position.x)}
  }else entry(next,k).born=time
+ noteDelivery(next)
 }
 function vacancy(){
  const empty=group(scene,-5.89,bY(),2.54)
@@ -4784,6 +4810,7 @@ function available(v){
 }
 function launch(v,k,drag=false){
  if(!available(v)||!q[k]?.ch)return false
+ if(!v.cell)supplyRow=rows[v.i]
  const b=q[k]
  if(drag)letGo(b);else endGrip(b)
  b.home=null
@@ -4794,7 +4821,7 @@ function launch(v,k,drag=false){
 function clearSource(src){
  playMetrics.reopen(src)
  if(src.cell)writeCell(src.cell,'_')
- else{put(src.i,src.k,'_');surface()}
+ else{supplyRow=rows[src.i];put(src.i,src.k,'_');surface()}
 }
 function toBelt(ch,k,origin){
  const b=entry(ch,k);b.position.copy(origin);b.scale.setScalar(.87)
@@ -5038,9 +5065,10 @@ function tap(e,idx){
  if(v.q!==undefined){if(!q[v.q].ch||flights.some(f=>f.b===q[v.q])){status('下一只小鸟正在路上');return}pick=pick===v.q?null:v.q;mark.visible=pick!==null;if(pick!==null)status('点空格，让它飞过去');lastTap=null;return}
  if(boss){gridTap(v.cell);return}
  if(v.clue!==undefined){
-  patchTap(words[v.clue]);lastTap=null;return
+  supplyRow=rows[v.clue];patchTap(words[v.clue]);lastTap=null;return
  }
  let {i,k,r}=v;if(!v.ok||pending(v)||changingSlot(i)||solved?.i===i)return;
+ supplyRow=rows[i]
  if(Math.abs(front(i))>1.08){goal=r;vel=0;return}
  if(rows[i][k]==='_'){
  if(pick!==null){goal=Math.round(scroll);vel=0;launch(v,pick)}
@@ -5177,7 +5205,7 @@ stage.onpointermove=e=>{
  if(!h.rollable)return
  const d=(e.clientY-h.y)/scale/zoomY
  if(dy>h.threshold&&dy>dx*1.15)h.move=true
- if(h.move){stage.style.cursor='grabbing';const t=performance.now();h.speed=mix(h.speed,(e.clientY-h.last)*1000/scale/zoomY/Math.max(11,t-h.t),.58);h.last=e.clientY;h.t=t;scroll=h.start+d;lastTap=null}
+ if(h.move){supplyRow=null;stage.style.cursor='grabbing';const t=performance.now();h.speed=mix(h.speed,(e.clientY-h.last)*1000/scale/zoomY/Math.max(11,t-h.t),.58);h.last=e.clientY;h.t=t;scroll=h.start+d;lastTap=null}
 }
 stage.onpointerup=e=>{
  if(hand?.ptr!==e.pointerId)return
@@ -5202,11 +5230,11 @@ listen(window,'blur',releaseBird)
 
 stage.addEventListener('wheel',e=>{e.preventDefault();if(!canTurn()||!onDrum(e)||beltZone((e.clientX-innerWidth/2)/scale,(innerHeight/2-e.clientY)/scale))return;const amount=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?80:1)
  const turn=-clamp(amount/64,-1,1)
- goal+=turn
+ supplyRow=null;goal+=turn
  if(num>=slots||(goal>=0&&goal<num))vel=clamp(vel+turn*13,-24,24)
  clearTimeout(stage.s);stage.s=setTimeout(()=>goal=Math.round(goal),65)},{passive:false})
 onkeydown=e=>{if(travel.active||!introScreen.hidden||worldMap.open||$('lesson').open)return;if(hand?.belt){if(e.key==='Escape')releaseBird();return}if(!store.hidden){if(e.key==='Escape')leaveStore();return}if(!$('choose').hidden){if(e.key==='Escape')closeMenu();return}if(e.code==='Space'&&e.target===document.body){e.preventDefault();pausePlay();return}if(!hand&&!paused&&!ended&&e.key==='Escape'){pick=null;mark.visible=false}
- if(canTurn()){if(e.key==='ArrowUp'||e.key==='ArrowDown'){clearTimeout(stage.s);e.preventDefault()}if(e.key==='ArrowUp')goal--;if(e.key==='ArrowDown')goal++}}
+ if(canTurn()){if(e.key==='ArrowUp'||e.key==='ArrowDown'){supplyRow=null;clearTimeout(stage.s);e.preventDefault()}if(e.key==='ArrowUp')goal--;if(e.key==='ArrowDown')goal++}}
 // A crow on a little cloud. It grips the piston at the two ends of its crossbar.
 const crowRig=group(scene,4.04,4.48,3.9)
 const shades=new Map()
