@@ -379,17 +379,22 @@ body.candy.storm #dock #task{max-width:9.2em}
 function readMedals(key){
  try{return Number(localStorage.getItem(key))&127}catch{return 0}
 }
-const exam=/^#exam-[1-7]$/.test(location.hash)
 const examKey='coco.six.v1'
 const skyKey='sky-spelling.cleared.v1',seaKey='reef-spelling.cleared.v1'
 const canDive=()=>!!((readMedals(skyKey)|(history.state?.skyMedals||0))&64)
-const ocean=location.hash.startsWith('#reef-')&&canDive()
 const sugarKey='candy-spelling.cleared.v1'
 const canBake=()=>!!((readMedals(seaKey)|(history.state?.seaMedals||0))&64)
+function currentRoute(){
+const exam=/^#exam-[1-7]$/.test(location.hash)
+const reefPreview=(new URLSearchParams(location.search).get('trial')==='reef')&&(!location.hash||location.hash.startsWith('#reef-'))
+const ocean=reefPreview||location.hash.startsWith('#reef-')&&canDive()
 const candyPreview=new URLSearchParams(location.search).get('trial')==='candy'&&(!location.hash||location.hash.startsWith('#candy-'))
 const candy=candyPreview||location.hash.startsWith('#candy-')&&canBake()
+const trial=reefPreview||candyPreview
 const island=candy?2:ocean?1:0
 const resumeLevel=exam||ocean||candy||!!history.state?.cocoContinue
+return {exam,ocean,candy,reefPreview,candyPreview,trial,island,resumeLevel}
+}
 const travel=(()=>{
  const screen=document.getElementById('worldLoader'),art=document.getElementById('travelArt')
  const backdrop=document.getElementById('travelBackdrop').getContext('2d')
@@ -444,7 +449,8 @@ const travel=(()=>{
   next()
  }
  portrait.addEventListener('change',selectArt)
- show(ocean,candy)
+ const initial=currentRoute()
+ show(initial.ocean,initial.candy)
  return {show,finish,fail,get active(){return !screen.hidden}}
 })()
 </script>
@@ -582,12 +588,64 @@ if(/^#(?:stage|reef|candy)-[456]$/.test(location.hash))document.write('<script s
 </script>
 <script>
 "use strict";
+async function ensureDictionary(){
+ if(window.extraWords||!/^#(?:stage|reef|candy)-[456]$/.test(location.hash))return true
+ return new Promise(resolve=>{
+  const script=document.createElement('script')
+  script.src='./words.js'
+  script.onload=()=>resolve(true)
+  script.onerror=()=>{travel.fail('词库加载失败，请重试');resolve(false)}
+  document.head.appendChild(script)
+ })
+}
+// One document and one user-unlocked audio context across the entire adventure.
+let ac=null
+const originalTitle=document.title
+const stageElements=()=>Array.from(document.body.children).filter(n=>n.tagName!=='SCRIPT'&&n.id!=='worldLoader')
+const cleanStage=stageElements().map(n=>n.cloneNode(true))
+function mountGame(){
+ const {exam,ocean,candy,reefPreview,candyPreview,trial,island,resumeLevel}=currentRoute()
+ const abort=new AbortController()
+ const listen=(target,name,callback,options={})=>target.addEventListener(name,callback,{...(options===true?{capture:true}:options),signal:abort.signal})
+ let leaving=false
+ async function nextStage(){
+  if(leaving)return
+  leaving=true
+  unlock()
+  const dest=currentRoute()
+  travel.show(dest.ocean,dest.candy)
+  paused=true
+  onkeydown=null
+  clearTimeout(quietTimer);clearTimeout(stage.s);clearTimeout(mapTimer)
+  abort.abort()
+  // End the current attempt before starting another, including exits via the map.
+  if(typeof playMetrics!=='undefined')playMetrics.finish('exit')
+  ++speechId
+  if(spoken)window.speechSynthesis?.cancel()
+  if(voice){voice.onended=null;voice.stop();voice.disconnect()}
+  if(player)player.pause()
+  for(const src of fxPlaying)src.stop()
+  if(bgmAudio){bgmAudio.pause();bgmAudio.removeAttribute('src');bgmAudio.load()}
+  bgmGain?.disconnect()
+  await new Promise(resolve=>requestAnimationFrame(resolve))
+  if(!await ensureDictionary())return
+  candyRoom?.dispose()
+  renderer.dispose()
+  renderer.forceContextLoss()
+  for(const n of stageElements())n.remove()
+  document.body.classList.remove('storm','reef','candy','wideFlight','lastChance')
+  document.body.style.removeProperty('--rise')
+  document.title=originalTitle
+  for(const n of cleanStage)document.body.appendChild(n.cloneNode(true))
+  mountGame()
+ }
+
 const $=id=>document.getElementById(id), stage=$('stage'),guide=$('guide')
 if(ocean){
  document.title='深海奇遇 · Coco拼写大冒险'
  document.body.classList.add('reef')
  stage.setAttribute('aria-label','深海奇遇。上下滑动河豚肚子换行，点选或拖动海洋字母入格，双击取回。')
- $('choose').querySelector('h2').textContent='深海奇遇'
+ $('choose').querySelector('h2').textContent='深海奇遇'+(reefPreview?' · 试玩':'')
  $('choose').querySelector('p').textContent='上下拨动河豚换行。章鱼用海草惹怒河豚，它气鼓鼓地涨大一圈就会多出一行。拼对单词消行，让它消消气！前三关看中文，第四关起双击补丁花 1 金币看中文。首领战共 20 词，分 2 盘，每盘 10 词。每拼对 2 词或喷墨 2 次，就会长出新贝壳。满带缺字时可在商店免费补缺。'
 }
 if(candy){
@@ -677,7 +735,7 @@ function lagoonPaint(w,h){
   const g=grad(t.createRadialGradient(0,0,0,0,0,size),[0,clr],[1,clr.slice(0,7)+'00'])
   t.fillStyle=g;t.fillRect(-size,-size,size*2,size*2);t.restore()
  }
- t.fillStyle=span(0,h,[0,'#017d9d'],[.06,'#16b7c4'],[.24,'#0d9cb6'],[.5,'#047899'],[.68,'#076581'],[.76,'#1184a0'],[.8,'#56b4b6'],[.86,'#c7d8bd'],[.96,'#f8dfab'],[1,'#ebc894'])
+ t.fillStyle=span(0,h,[0,'#04568e'],[.06,'#16b7c4'],[.24,'#137da1'],[.5,'#0e4d7b'],[.68,'#133560'],[.76,'#155677'],[.8,'#56b4b6'],[.86,'#c7d8bd'],[.96,'#f8dfab'],[1,'#ebc894'])
  t.fillRect(0,0,w,h)
  glow(w*.4,h*.25,S*.69,'#66fff451')
  // A refracted cellular light pattern is sampled at low resolution then projected
@@ -920,10 +978,15 @@ function lagoonPaint(w,h){
 
  // Keep the foreground characters a little warmer and sharper than the reef.
  t.setTransform(1,0,0,1,0,0)
- t.fillStyle='rgba(244,219,175,.095)';t.fillRect(0,0,c.width,c.height)
- const wash=t.createLinearGradient(0,0,c.width*.8,c.height*.78)
- for(const [p,color] of [[0,'#fff4c640'],[.3,'#ffe7bd2b'],[.55,'#e6edce00'],[1,'#394a7b23']])wash.addColorStop(p,color)
+ const a=Math.min(w/12.84,h/14.84)*c.height/h
+ const floor=c.height*.5+(4.92+beltOffset)*a
+ const wash=t.createLinearGradient(0,0,0,c.height)
+ for(const [p,color] of [[0,'#17266013'],[.28,'#07266140'],[.65,'#09175066'],[1,'#00153c42']])wash.addColorStop(p,color)
  t.fillStyle=wash;t.fillRect(0,0,c.width,c.height)
+ // A soft band behind the actual delivery height on tall and wide screens.
+ const depth=t.createLinearGradient(0,floor-3.34*a,0,floor+1.55*a)
+ for(const [p,color] of [[0,'#08184200'],[.33,'#061e49ab'],[.48,'#051637e6'],[.7,'#041934df'],[1,'#04234600']])depth.addColorStop(p,color)
+ t.fillStyle=depth;t.fillRect(0,0,c.width,c.height)
 }
 function skyPaint(w,h){
  const c=$('sky'),t=c.getContext('2d'),s=Math.min(1.6,1800/w); c.width=w*s;c.height=h*s;t.scale(s,s)
@@ -949,7 +1012,7 @@ function size(){
  document.body.style.setProperty('--beltTop',(3.035+beltOffset)*scale+'px');document.body.style.setProperty('--unit',scale+'px');document.body.style.setProperty('--extra',(.31*beltOffset*scale)+'px')
  if(ocean)lagoonPaint(w,h);else if(!candy)skyPaint(w,h)
 }
-size();addEventListener('resize',size);
+size();listen(window,'resize',size);
 const ready=rng(17);
 // Build rounded articulated glyphs, in local coordinates, with one shared geometry per species.
 const ink='#322938', milk='#fff0cf',orange='#ff9d35',cream='#fff4d8',coral='#ee8054',blue='#697db2',jade='#19716d',plum='#674467',mango='#f4b139',night='#394667'
@@ -1014,18 +1077,31 @@ function seaSpecies(ch){
  const key='reef:'+ch
  if(geomCache[key])return geomCache[key]
  const palette=[
-  ['#ee4938','#ff9648'],['#9550ca','#ed91c5'],['#ff7431','#e34228'],
-  ['#3576a4','#74cadb'],['#038fb1','#52d7d2'],['#3bb3cb','#065b90'],
-  ['#81b82b','#0c9d78'],['#fc6650','#e5295a'],['#f39824','#dd492c'],
-  ['#9d62cf','#f484bf'],['#ec4740','#ffad49'],['#4b70c0','#31c6b0'],
-  ['#b468cd','#fba2c5'],['#159985','#f9a829'],['#f5ad1f','#eb5222'],
-  ['#f6536c','#ac2161'],['#248daf','#68d6aa'],['#eb8933','#bf2959'],
-  ['#009eaa','#ffc63a'],['#658fa8','#b2def0'],['#47af51','#d4db32'],
-  ['#ff724a','#922c5a'],['#b75ab1','#ff947b'],['#f25545','#ff9a42'],
-  ['#14ab9c','#f6c737'],['#5066c1','#72d3f6']
+  ['#ff6041','#ffe390'],['#ce51b9','#ffb1db'],['#ff6b30','#d92c35'],
+  ['#6892ec','#ffd55e'],['#ff7820','#ffcc32'],['#36c2cf','#ffbd32'],
+  ['#a4ca1b','#229854'],['#fb4940','#ff9631'],['#ffa92e','#ee4223'],
+  ['#ae69ec','#ff98cd'],['#fa4335','#ffaf2d'],['#8477ee','#ffc254'],
+  ['#df6acc','#ffaeca'],['#ff8b23','#fff39f'],['#ed518d','#ffba47'],
+  ['#ff5369','#af184b'],['#b575ee','#ffbcdd'],['#ffa331','#ae3043'],
+  ['#29c595','#f9c31b'],['#6b9ed8','#cde6ff'],['#96c528','#fed441'],
+  ['#ff8337','#ffcc4d'],['#d262ca','#ff9576'],['#ff4740','#ffb633'],
+  ['#ff694e','#ffbb39'],['#6f7ce4','#f9d375']
  ]
  const [coat,trim]=palette[ch.charCodeAt(0)-65],pearl='#fff0ac'
  const body=new T.Group(),parts=[],headData=[]
+ const crab='HKXY'.includes(ch),jelly='OMWQ'.includes(ch),horse='IPR'.includes(ch)
+ const clown='ENLV'.includes(ch),shark='DFTZ'.includes(ch)
+ function sail(parent,x,y,z,theta,length,width,col){
+  // A tapered, swept fin with a pale leading edge.
+  const v=(a,b,d)=>[x+cos(theta)*a*length-sin(theta)*b*width,y+sin(theta)*a*length+cos(theta)*b*width,z+d]
+  const verts=[[0,-.52,0],[.4,-.24,.035],[1,-.37,0],[.74,.092,.033],[0,.56,0],[.35,.021,.06]]
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(verts.map(vv=>v(...vv)).flat(),3))
+  g.setIndex([0,1,5,1,2,5,2,3,5,3,4,5,4,0,5]);g.computeVertexNormals()
+  const m=new T.Mesh(g,bMat);m.rgb=col;parent.add(m)
+  tube(parent,'#fff2ba',.009,[v(0,.51,0),v(.74,.094,.033),v(1,-.37,0)])
+ }
+
  const bead=seaSpecies.bead||(seaSpecies.bead=new T.SphereGeometry(1,9,6))
  function oval(parent,color,x,y,z,w,h,d,a=0){
   const m=new T.Mesh(w>.065||h>.072?globe:bead,bMat)
@@ -1040,14 +1116,20 @@ function seaSpecies(ch){
  }
  // Decoration follows the local tangent, so stripes wrap the bent body.
  function spine(pts,r=.103,pattern='spot',closed=false){
-  r*=1.047
+  r*=crab?.96:1.01
+  if(clown&&pattern!=='plain')pattern='stripe'
   const curve=tube(body,coat,r,pts,closed)
   const count=Math.round(curve.getLength()/(pattern==='stripe'?.26:.218))
   for(let i=1;i<count;i++){
    const t=i/count,p=curve.getPointAt(t),v=curve.getTangentAt(t)
    const a=Math.atan2(v.y,v.x),off=(i%2?1:-1)*r*.31
    if(pattern==='stripe'){
-    oval(body,i%2?pearl:trim,p.x,p.y,0,.039,r*1.055,r*1.055,a)
+    if(clown){
+     if(i%2===0||count<5){
+      oval(body,'#47273b',p.x,p.y,0,.078,r*1.061,r*1.061,a)
+      oval(body,'#fff7dc',p.x,p.y,0,.054,r*1.114,r*1.114,a)
+     }
+    }else oval(body,i%2?pearl:trim,p.x,p.y,0,.049,r*1.065,r*1.065,a)
    }else if(pattern==='spot'){
     const s=r*(i%2?.24:.165)
     oval(body,i%3?pearl:trim,p.x-v.y*off,p.y+v.x*off,r*.921,s,s,.012,a)
@@ -1062,11 +1144,19 @@ function seaSpecies(ch){
  }
  // A fan of three lobes shares a soft root. Angle zero points right.
  function fan(x,y,a,length=.165,tail=false,col=trim){
-  const f=new T.Group(),z=tail?.018:.083
+  const f=new T.Group(),z=tail?.083:.139
+  length*=tail?1.08:1.15
+  if(shark||clown){
+   if(tail){
+    for(const k of [-1,1])sail(f,x,y,z,a+k*.54,length*.98,.14,k<0?trim:coat)
+   }else sail(f,x,y,z,a,length,.151,trim)
+   pivot(f,v3(x,y,z),tail?'foot':'wing',cos(a)<0?-1:1)
+   return
+  }
   for(const i of [-1,1,0]){
    const angle=a+i*(tail?.49:.32),l=length*(i?1:.89)
    const u=x+l*.40*cos(angle),v=y+l*.40*sin(angle)
-   oval(f,i===0?new T.Color(col).lerp(new T.Color(pearl),.25):col,u,v,z+(i===0?.012:0),l*.57,l*.276,.035,angle)
+   oval(f,i===0?new T.Color(col).lerp(new T.Color(pearl),.25):col,u,v,z+(i===0?.012:0),l*.604,l*.322,.037,angle)
    oval(f,pearl,u,v,z+(i===0?.048:.034),l*.36,.006,.005,angle)
   }
   pivot(f,v3(x,y,z),tail?'foot':'wing',cos(a)<0?-1:1)
@@ -1074,11 +1164,23 @@ function seaSpecies(ch){
  function face(x,y,w=.144,dir=1,z=.062){
   const cap=new T.Group(),look=new T.Group(),irises=new T.Group(),upper=new T.Group(),lower=new T.Group(),crest=new T.Group()
   const point=v3(x,y,z+.11),hinge=v3(x,y-.063,z+.121)
-  oval(cap,coat,x,y-.006,z,w,.124,.108)
+  if(jelly||crab)w=.183
+  const bossEye=crab?.057:jelly?.014:0
+  oval(cap,coat,x,y-.006,z,w,jelly?.147:.124,.108)
+  if(crab){
+   for(const k of [-1,1])oval(cap,coat,x+k*.077,y+.07,z+.046,.042,.086,.046,k*-.18)
+   oval(cap,trim,x,y-.081,z+.061,.136,.051,.058)
+  }else if(jelly){
+   oval(cap,coat,x,y+.083,z-.006,.187,.132,.114)
+   for(const k of [-1,0,1])oval(cap,pearl,x+k*.074,y+.142-.025*k*k,z+.088,.024,.015,.013)
+  }else if(shark){
+   oval(cap,'#fff3d5',x,y-.051,z+.049,.136,.078,.071)
+   for(let i=0;i<3;i++)oval(cap,'#2c4469',x-.095+i*.029,y-.122,z+.021,.009,.033,.014,-.33)
+  }
   for(const s of [-1,1]){
-   const px=x+s*w*.417,py=y+.021,depth=z+.089
-   oval(look,'#fffbef',px,py,depth,.057,.069,.043,s*.095)
-   oval(irises,'#392542',px-.007*s,py-.004,depth+.033,.038,.049,.024)
+   const px=x+s*(ch==='T'?.275:w*.417),py=y+.021+bossEye,depth=z+.104
+   oval(look,'#fffbef',px,py,depth,crab?.064:.058,shark?.052:.073,.043,s*(shark?.32:.095))
+   oval(irises,'#392542',px-.007*s,py-.004,depth+.033,.041,shark?.038:.051,.024)
    oval(irises,'#14172e',px-.007*s,py-.004,depth+.043,.029,.038,.02)
    oval(irises,'#fff1cd',px-.013-.007*s,py+.015,depth+.061,.008,.009,.005)
    
@@ -1086,18 +1188,27 @@ function seaSpecies(ch){
    oval(cap,'#663046',px,py+.079,depth-.009,.031,.009,.01,s*flock[ch][3]*1.3)
   }
   // Rounded fish lips move apart when lifted.
-  oval(upper,'#863042',x,y-.067,z+.099,.034,.031,.016)
-  oval(upper,'#ff9768',x,y-.056,z+.12,.041,.015,.018)
-  oval(lower,'#ff8460',x,y-.081,z+.119,.033,.015,.016)
-  if(ch==='C'){
+  if(shark){
+   oval(upper,'#472139',x,y-.064,z+.117,.082,.035,.023)
+   for(let k=-1;k<=1;k++)oval(upper,'#ffffff',x+.041*k,y-.052,z+.139,.013,.015,.009)
+  }else oval(upper,'#863042',x,y-.067,z+.107,.037,.031,.018)
+  if(!shark)oval(upper,'#ff9768',x,y-.056,z+.12,.041,.015,.018)
+  if(!shark)oval(lower,'#ff8460',x,y-.081,z+.119,.033,.015,.016)
+  if(ch==='A'){
+   for(let j=-1;j<=1;j++)oval(crest,'#ffbd49',x+j*.052,y+.113-.025*j*j,z+.026,.031,.039,.026)
+  }else if(ch==='T'){
+   sail(crest,x-.1,y+.056,z-.039,1.33,.175,.172,coat)
+  }else if(clown){
+   for(let k=0;k<4;k++)oval(crest,trim,x+.034*k,y+.094-.012*k,z-.007,.04,.066,.029,-.22*k)
+  }else if(ch==='C'){
    for(let i=0;i<2;i++){
     tube(crest,'#ed5924',.009,[[x+.044,y+.068,z],[x+.112,y+.135,z],[x+.183,y+.138-i*.064,z],[x+.221,y+.105-i*.116,z]])
     oval(crest,pearl,x+.221,y+.105-i*.116,z,.016,.016,.016)
    }
   }else if('IPR'.includes(ch)){
    for(let i=-1;i<=1;i++)oval(crest,trim,x+i*.056,y+.109-.015*Math.abs(i),z,.033,.062,.035,-i*.45)
-   oval(cap,coat,x+.13*dir,y-.036,z+.026,.086,.036,.038,-dir*.15)
-   oval(cap,trim,x+.198*dir,y-.05,z+.027,.017,.044,.042,-dir*.15)
+   oval(cap,coat,x+.14*dir,y-.036,z+.076,.106,.044,.05,-dir*.15)
+   oval(cap,trim,x+.225*dir,y-.05,z+.085,.026,.055,.047,-dir*.15)
   }else if('GSUZ'.includes(ch)){
    for(let i=-1;i<=1;i++)oval(crest,trim,x+i*.05,y+.1-.012*i*i,z-.043,.035,.061,.03,-i*.29-.25)
   }
@@ -1108,17 +1219,18 @@ function seaSpecies(ch){
  // Articulated limbs share a root with a stroke rather than a separate badge.
  function claw(x,y,side){
   const base=new T.Group(),finger=new T.Group()
-  oval(base,coat,x,y,.069,.103,.087,.067)
-  oval(base,trim,x+.052*side,y+.061,.075,.046,.092,.045,-side*.48)
-  oval(finger,coat,x-.041*side,y+.066,.084,.044,.083,.045,side*.59)
-  oval(finger,pearl,x-.076*side,y+.119,.102,.022,.026,.017)
+  oval(base,coat,x,y,.145,.12,.104,.09)
+  oval(base,'#ffcbc0',x+.034*side,y+.026,.232,.043,.013,.01,side*.4)
+  oval(base,trim,x+.065*side,y+.089,.17,.059,.108,.065,-side*.48)
+  oval(finger,coat,x-.053*side,y+.081,.176,.054,.096,.058,side*.59)
+  oval(finger,pearl,x-.092*side,y+.143,.206,.022,.026,.017)
   pivot(base,v3(x,y,.07),'palm',side)
   pivot(finger,v3(x,y,.07),'claw',side)
  }
  function tendril(x,y,side,length,offset){
   const arm=new T.Group()
-  tube(arm,coat,.031,[[x,y,.09],[x+.038*side,y-length*.4,.111],[x+.025*side,y-length*.87,.123],[x+.09*side,y-length,.12]])
-  for(let j=1;j<4;j++)oval(arm,pearl,x+(.018+j*.006)*side,y-length*j*.235,.144,.014,.013,.01)
+  tube(arm,coat,.046,[[x,y,.09],[x+.038*side,y-length*.4,.111],[x+.025*side,y-length*.87,.123],[x+.09*side,y-length,.12]])
+  for(let j=1;j<4;j++)oval(arm,pearl,x+(.018+j*.006)*side,y-length*j*.259,.167,.02,.018,.012)
   pivot(arm,v3(x,y,.09),'arm',side)
   parts[parts.length-1].phase=offset
  }
@@ -1127,18 +1239,18 @@ function seaSpecies(ch){
   const capY=ch==='M'?-.05:ch==='W'?.05:.303
   oval(body,coat,0,capY+.038,.01,.186,.158,.123)
   for(const side of sides){
-   tendril(side*.104,capY-.028,side,.17,0)
-   tendril(side*.036,capY-.035,side,.138,1.42)
+   tendril(side*.104,capY-.028,side,.211,0)
+   tendril(side*.036,capY-.035,side,.164,1.42)
   }
  }else if('HKYX'.includes(ch)){
   const cy=ch==='Y'?0:ch==='X'?.016:-.015
   oval(body,coat,0,cy,.044,.186,.113,.08)
   for(const side of sides){
-   claw(side*(ch==='Y'?.285:.31),ch==='Y'?.273:.23,side)
+   claw(side*(ch==='K'&&side<0?.224:.29),.24,side)
    for(let j=0;j<3;j++){
     const x=side*(.10+j*.034),y=cy-.028*j
     const leg=new T.Group()
-    tube(leg,trim,.019,[[x,y,.082],[x+.099*side,y-.017,.11],[x+.129*side,y-.081,.12]])
+    tube(leg,trim,.026,[[x,y,.082],[x+.099*side,y-.017,.11],[x+.129*side,y-.081,.12]])
     pivot(leg,v3(x,y,.082),'leg',side)
    }
   }
@@ -1269,6 +1381,16 @@ function seaSpecies(ch){
   face(-.217,.294,.139,-1);fan(.207,-.302,.03,.18,true);break
  default:throw Error('Unknown reef letter '+ch)
  }
+ if(ch==='T')for(const k of [-1,1]){
+  sail(body,k*.079,.043,.017,k>0?-.52:PI+.52,.22,.142,coat)
+ }
+ if(ch==='D'||ch==='Z')sail(body,.067,.279,-.018,1.25,.184,.214,coat)
+ if(ch==='B')for(let k=-1;k<2;k++)oval(body,'#ffbed2',-.235,k*.158,.099,.059,.054,.019)
+ if(ch==='J')for(let k=-1;k<2;k++)tendril(.186,.148+.07*k,1,.145,k+.82)
+ if(ch==='A'){
+  for(const k of [-1,1])for(let j=0;j<6;j++)oval(body,'#ffdf79',k*(.091+.034*j),.135-.08*j,.099,.03,.03,.016)
+ }
+ if('GSU'.includes(ch))for(const k of [-1,1])fan(ch==='U'?-.242:.127,ch==='U'?.17:.165,k>0?-.9:-2.49,.16)
  const hull=bake(body),p=hull.getAttribute('position'),indices=[],weights=[]
  for(let i=0;i<p.count;i++){
   const x=clamp(p.getX(i)/.46+1,0,2),y=clamp(p.getY(i)/.46+1,0,2)
@@ -1314,7 +1436,7 @@ function sweetSpecies(ch){
  Z:['-25,30 25,30 -25,-30 25,-30',8,29,'a44976','ffd7ed']
  }
  const [path,hx,hy,base,icing]=art[ch],i=ch.charCodeAt(0)-65
- const rand=rng(440+i),body=new T.Group,parts=[],point=v3(hx*.01,hy*.01,.144)
+ const rand=rng(440+i),body=new T.Group,parts=[],point=v3(hx*.01,hy*.01,.169)
  const crust='#'+base,glaze='#'+icing,brown='#4b2119',sugar='#fff2ce'
  const sprinkles=['#f73856','#88ebe1','#fff7d5','#ffc72c','#ac1755']
  const colors=new Map()
@@ -1342,7 +1464,9 @@ function sweetSpecies(ch){
    let col=crust
    if(i<5){
     if('BDE'.includes(ch)&&Math.abs(z)<.039)col=glaze
-    if(ch==='A'&&y>.155+.024*sin(33*x))col=glaze
+    if(ch==='A'&&y>.105+.034*sin(38*x))col=glaze
+    if(ch==='B'&&front>.24+.13*sin(t*41))col='#ff868c'
+    if(ch==='D'&&front>.37+.17*cos(t*52))col='#fff2ce'
     if(ch==='E'&&front>.79&&sin(t*54)>0)col='#87513b'
    }else if(i<10){
     col=y>.18+.033*sin(34*x)?glaze:Math.abs(y+.064)<.03||Math.abs(y-.068)<.025?sugar:Math.abs(y)<.028?glaze:crust
@@ -1353,7 +1477,7 @@ function sweetSpecies(ch){
     else col=sin(t*curve.getLength()*29)<-.72?brown:crust
    }else if(ch==='R'){
     col=['#db245b','#ff9747','#ffe148','#259a7e','#9257b7'][Math.floor((t*4.95+1)%5)]
-   }else if('VWY'.includes(ch))col=front>.28?glaze:crust
+   }else if('VWY'.includes(ch))col=Math.abs(z)<.033?sugar:front>.78&&sin(t*14.)>-.45?glaze:crust
    else col=sin(31*t*curve.getLength()+angle+1.2)>.12?glaze:crust
    let rgb=colour(col),v=1+rough*.052+(rand()-.5)*(i<5?.32:.072)
    paint.push(rgb.r*v,rgb.g*v,rgb.b*v)
@@ -1369,12 +1493,59 @@ function sweetSpecies(ch){
    if(Math.abs(x-point.x)<.143&&Math.abs(y-point.y)<.119)continue
    if(i<5){
     const chip='BCD'.includes(ch)&&k%2===0
-    const r=chip?.023+rand()*.015:.009+rand()*.009
+    const r=chip?.029+rand()*.016:.009+rand()*.009
     ell(body,x,y,radius*.91,r,r*.93,r*.68,chip?brown:k%2?'#af6224':'#f8c977',rand()*4)
-   }else if('FGHJOLVY'.includes(ch))ell(body,x,y,radius*.98,.011,.029,.012,sprinkles[k%5],rand()*PI)
-   else if(k%3===0)ell(body,x,y,radius,.009,.024,.008,i===10?'#aa6a43':sugar,rand()*PI)
+   }else if('AFGHIJOLVWY'.includes(ch))ell(body,x,y,radius*.98,.018,.038,.018,sprinkles[(i+k)%5],rand()*PI)
+   else if(k%3===0)ell(body,x,y,radius,.013,.03,.013,i===10?'#aa6a43':sugar,rand()*PI)
   }
  }
+ // Each recipe has a distinct topping and silhouette. Dress the front of the
+ // stroke, keeping the open counters of the letter clear at phone size.
+ function icingDot(x,y,r,fruit){
+  for(let j=0;j<7;j++){
+   const a=j*tau/7
+   ell(body,x+r*.55*cos(a),y+r*.55*sin(a),.109,.45*r,.65*r,.052,sugar,a-.27)
+  }
+  ell(body,x,y,.146,r*.5,r*.48,.046,fruit)
+  ell(body,x-r*.16,y+r*.18,.184,.011,.012,.009,'#fff')
+ }
+ function candyBow(x,y,a,color){
+  for(const k of [-1,1]){
+   const dx=k*cos(a)*.073,dy=k*sin(a)*.073
+   ell(body,x+dx,y+dy,.127,.063,.082,.044,color,a+k*.3)
+   ell(body,x+dx*.89,y+dy*.89,.165,.035,.009,.012,sugar,a+k*.36)
+  }
+  ell(body,x,y,.156,.038,.046,.041,'#ffb723')
+ }
+ function chocolate(x,y,a){
+  for(let k=0;k<2;k++){
+   const shift=(k-.5)*.074
+   ell(body,x+cos(a)*shift,y+sin(a)*shift,.12,.043,.077,.047,k?'#622314':'#9d4520',a)
+   ell(body,x+cos(a)*shift-.014,y+sin(a)*shift+.021,.161,.008,.033,.008,'#ffe099',a)
+  }
+ }
+ if(ch==='A')icingDot(-.214,-.158,.083,'#f33c61')
+ if(ch==='B'){icingDot(.185,.231,.082,'#cb204e');icingDot(.20,-.194,.079,'#fa8e23')}
+ if(ch==='C')candyBow(-.235,.163,.63,'#e93858')
+ if(ch==='D')chocolate(.208,-.18,.75)
+ if(ch==='E')for(const y of [-.296,.002,.297])ell(body,y?.213:.124,y,.115,.049,.066,.031,'#fff3cc')
+ if('FGHIJ'.includes(ch)){
+  const x={F:.206,G:.202,H:.25,I:-.152,J:-.176}[ch]
+  const y={F:.286,G:-.06,H:-.23,I:-.295,J:-.242}[ch]
+  icingDot(x,y,.091,ch==='G'?'#6c2685':'#e91b41')
+ }
+ if('KLMN'.includes(ch)){
+  const x=ch==='M'?.306:ch==='N'?.258:.15
+  chocolate(x,ch==='L'?-.295:ch==='K'?-.185:.16,ch==='K'?-.97:ch==='L'?0:1.57)
+ }
+ if(ch==='O')icingDot(.227,.177,.086,'#df2c4a')
+ if('PQRST'.includes(ch)){
+  const x=({P:.211,Q:-.218,R:.221,S:-.205,T:.194})[ch],y=({P:.133,Q:-.181,R:-.238,S:.159,T:.293})[ch]
+  candyBow(x,y,Math.PI*.15,'SQT'.includes(ch)?'#f34280':'#09a881')
+ }
+ if(ch==='U'||ch==='V')icingDot(ch==='U'?.25:.242,.24,.095,'#fb3564')
+ if(ch==='W'||ch==='Y')candyBow(-.316,.219,.25,'#ea346b')
+ if(ch==='X'||ch==='Z')for(let k=0;k<3;k++)ell(body,-.253+k*.043,.299-.04*k,.114,.035,.038,.024,sprinkles[k])
  const baked=bake(body)
  const positions=[],indices=[],weights=[],normals=[],colorsOut=[],faces=[]
  for(const g of [baked,...tubes]){
@@ -1405,12 +1576,27 @@ function sweetSpecies(ch){
  }
  const eyes=new T.Group,iris=new T.Group,cap=new T.Group,top=new T.Group,jaw=new T.Group,whip=new T.Group
  for(const side of [-1,1]){
-  const x=side*.052
-  ell(eyes,x,0,0,.055,.064,.041,'#fffbee')
-  ell(iris,x-side*.009,0,.03,.032,.046,.024,'#381a19')
-  ell(iris,x-side*.009-.01,.018,.051,.011,.013,.007,'#fff')
-  ell(cap,x,.068,-.008,.04,.011,.013,brown,side*(i%3-1)*.32)
-  ell(cap,side*.105,-.047,-.036,.026,.014,.022,'#ee6856')
+  const mood=['bright','dream','bright','stern','surprise','long','wink','dream','stern','bright','stern','long','surprise','dream','wink','bright','dream','long','wink','stern','surprise','wink','long','stern','bright','dream'][i]
+  const x=side*(mood==='surprise'?.076:.065)
+  const rx=mood==='long'?.051:mood==='surprise'?.08:mood==='dream'?.068:.066
+  const ry=mood==='dream'?.044:mood==='long'?.093:mood==='stern'?.056:mood==='surprise'?.085:.075
+  const tilt=side*(mood==='stern'?.47:mood==='dream'?-.25:.07)
+  if(mood==='wink'&&side>0){
+   for(const k of [-1,1])ell(eyes,x,.021*k,.017,.053,.014,.018,brown,.49*k)
+   ell(eyes,x+.056,.023,.013,.026,.009,.009,brown,.61)
+  }else{
+   ell(eyes,x,0,-.012,rx+.009,ry+.008,.043,brown,tilt)
+   ell(eyes,x,0,0,rx,ry,.046,'#fff6de',tilt)
+   const dr=mood==='surprise'?.029:mood==='bright'?.051:.039
+   const irisColor=['#652c14','#802655','#21505d','#311c39','#3e2863'][i%5]
+   ell(iris,x-side*.01,-.003,.035,dr,ry*.73,.027,irisColor,tilt)
+   ell(iris,x-side*.011,-.002,.055,dr*.8,ry*.581,.017,'#2f1220',tilt)
+   ell(iris,x-side*.01-.012,.017,.072,.014,.016,.01,'#fff')
+   if(mood==='bright')ell(iris,x+.012,-.021,.073,.008,.008,.007,'#fff')
+   if(mood==='long'||mood==='bright')for(let k=0;k<2;k++)ell(eyes,x+side*(rx-.016+k*.012),ry*.72-k*.019,.009,.011,.027,.01,brown,-side*(.61+.35*k))
+  }
+  if(mood!=='wink')ell(cap,x,ry+.018,-.005,.046,mood==='stern'?.02:.011,.015,brown,side*(mood==='stern'?.48:mood==='dream'?-.26:.08))
+  ell(cap,side*.114,-.052,-.026,.032,.019,.021,'#fe6e83')
   const leg=new T.Group,arm=new T.Group
   ell(leg,0,-.032,0,.02,.052,.02,brown)
   ell(leg,.014*side,-.071,.021,.055,.032,.052,i%2?brown:'#9c4b25')
@@ -1422,12 +1608,12 @@ function sweetSpecies(ch){
   const elbow=anchor(side*.42,'CSZ'.includes(ch)?-.14:-.057,2.2)
   parts.push({geometry:bake(arm),pivot:v3(elbow.x+side*.067,elbow.y,.028),side,type:'wing'})
  }
- ell(top,0,0,0,.035,.012,.012,brown)
- ell(jaw,0,-.009,0,.023,.012,.01,'#ff8184')
- if('AFGHIJ'.includes(ch)){
-  for(let j=0;j<4;j++)ell(whip,.012*sin(j*3),.101+.023*j,-.094,.116-j*.021,.029,.083-j*.014,sugar)
-  ell(whip,.016,.193,-.098,.048,.055,.054,ch==='G'?'#513687':'#e33341')
-  ell(whip,.038,.244,-.09,.031,.013,.024,'#579347',.55)
+ ell(top,0,-.021,0,.042,.018,.016,brown)
+ ell(jaw,0,-.031,.012,.025,.013,.012,'#ff8184')
+ if('FGHIJ'.includes(ch)){
+  for(let j=0;j<4;j++)ell(whip,.019*sin(j*3),.127+.029*j,-.102,.136-j*.024,.038,.092-j*.014,sugar)
+  ell(whip,.016,.235,-.108,.058,.064,.063,ch==='G'?'#513687':'#e33341')
+  ell(whip,.045,.299,-.104,.031,.013,.024,'#579347',.55)
  }
  return geomCache[key]={hull,parts,headData:[{point,dir:1,front:true,hinge:point.clone().add(v3(0,-.065,.003)),look:bake(eyes),irises:bake(iris),cap:bake(cap),upper:bake(top),lower:bake(jaw),crest:whip.children.length?bake(whip):null}]}
 }
@@ -1670,23 +1856,37 @@ return geomCache[ch]={hull,parts,headData}
 const rimMat=new T.MeshBasicMaterial({color:0xfff9df,side:T.BackSide})
 rimMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed = position + normal * 0.016;')}
 const specsRing=new T.TorusGeometry(.085,.011,8,24),specsMat=material(0x923626)
+const characterMat=ocean?bMat.clone():bMat
+if(ocean){
+ characterMat.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float f=1.-clamp(normal.z,0.,1.);
+   vec3 color=mix(outgoingLight,diffuseColor.rgb,.28);
+   color*=.99-.54*smoothstep(.43,.94,f);
+   float topLight=smoothstep(.32,.85,dot(normal,normalize(vec3(-.6,.87,.02))));
+   color+=topLight*(.08+.24*f)*vec3(1.,.84,.56);
+   outgoingLight=color;
+   #include <opaque_fragment>`)
+ }
+ characterMat.customProgramCacheKey=()=>'reef-characters'
+}
 function bird(root,ch){
  const b=group(root);b.ch=ch;b.phase=ready()*9
  const {hull,parts,headData}=species(ch)
  b.traits=flock[ch];b.rig=group(b)
- b.flesh=mesh(b.rig,hull,bMat);b.flesh.castShadow=true;b.flesh.receiveShadow=true
+ b.flesh=mesh(b.rig,hull,characterMat);b.flesh.castShadow=true;b.flesh.receiveShadow=true
  b.joints=parts.map(d=>{
-  const pivot=group(b.rig);pivot.position.copy(d.pivot);mesh(pivot,d.geometry,bMat)
+  const pivot=group(b.rig);pivot.position.copy(d.pivot);mesh(pivot,d.geometry,characterMat)
   return {...d,node:pivot}
  })
  b.heads=headData.map(d=>{
   const neck=group(b.rig);neck.position.copy(d.point)
-  if(d.cap)mesh(neck,d.cap,bMat)
-  const eyes=mesh(neck,d.look,bMat)
-  const pupils=d.irises?mesh(eyes,d.irises,bMat):null
-  const upper=mesh(neck,d.upper,bMat),jaw=mesh(neck,d.lower,bMat)
+  if(d.cap)mesh(neck,d.cap,characterMat)
+  const eyes=mesh(neck,d.look,characterMat)
+  const pupils=d.irises?mesh(eyes,d.irises,characterMat):null
+  const upper=mesh(neck,d.upper,characterMat),jaw=mesh(neck,d.lower,characterMat)
   upper.position.subVectors(d.hinge,d.point);jaw.position.copy(upper.position)
-  const plume=d.crest?mesh(neck,d.crest,bMat):null
+  const plume=d.crest?mesh(neck,d.crest,characterMat):null
   if(!candy&&!ocean&&'HP'.includes(ch))mesh(neck,specsRing,specsMat,.01,.004,.103)
   return {...d,neck,eyes,pupils,upper,jaw,plume,watchX:0,watchY:0}
  })
@@ -1747,9 +1947,9 @@ const STAGES=exam?studyGroups.map((group,i)=>[
  ['风暴云阵',bossGoal,8,2.85,5.9,3]
 ]
 const completedKey=candy?sugarKey:exam?examKey:ocean?seaKey:skyKey
-let medals=exam||candyPreview?0:(history.state?.cocoContinue?history.state.medals:history.state?.[candy?'sugarMedals':ocean?'seaMedals':'skyMedals'])&127
-if(!candyPreview)try{medals|=(Number(localStorage.getItem(completedKey))||0)&127}catch{}
-const highest=()=>exam||candyPreview?7:Math.min(7,1+32-Math.clz32(medals))
+let medals=exam||trial?0:(history.state?.cocoContinue?history.state.medals:history.state?.[candy?'sugarMedals':ocean?'seaMedals':'skyMedals'])&127
+if(!trial)try{medals|=(Number(localStorage.getItem(completedKey))||0)&127}catch{}
+const highest=()=>exam||trial?7:Math.min(7,1+32-Math.clz32(medals))
 const stagePrefix=candy?'#candy-':exam?'#exam-':ocean?'#reef-':'#stage-'
 const requested=exam?Number(location.hash.slice(-1)):Number(location.hash.match(candy?/^#candy-([1-7])$/:ocean?/^#reef-([1-7])$/:/^#stage-([1-7])$/)?.[1]||1)
 const level=Math.min(highest(),requested)
@@ -1793,7 +1993,7 @@ const boardThemes=candy?['曲奇拼盘','焦糖熔炉']:ocean?["浅海伙伴","�
 const lessonWords=exam?studyGroups[level-1]:null
 const spelled=w=>lessonWords?.get(w)?.form||w
 if(exam)for(const [key,item] of lessonWords)course[key]=item.zh
-const recentKey=candy?(candyPreview?'candy-trial.history':'candy-spelling.history.v1'):exam?examKey+'.recent':ocean?'reef-spelling.history.v1':'sky-spelling.history.v2',issued=new Set(),answered=new Set()
+const recentKey=candy?(candyPreview?'candy-trial.history':'candy-spelling.history.v1'):exam?examKey+'.recent':ocean?(reefPreview?'reef-trial.history':'reef-spelling.history.v1'):'sky-spelling.history.v2',issued=new Set(),answered=new Set()
 let historyList=[]
 try{
  const prior=JSON.parse(localStorage.getItem(recentKey))
@@ -1959,7 +2159,7 @@ const locked=()=>!!(paused||ended||flights.length||solved||change)
 const meanings={...window.extraWords,...course}
 const prices=[5,10,15,20,25,30,35],base=5
 const run=history.state?.cocoContinue?history.state.run:null
-const earnedSlots=candyPreview?level-1:medals.toString(2).split('1').length-1
+const earnedSlots=trial?level-1:medals.toString(2).split('1').length-1
 const freeSlots=base+earnedSlots
 let coins=run?.coins??0,capacity=Math.min(12,freeSlots+(run?.bought??0)),lastWord=''
 const carryRun=()=>({coins,bought:capacity-freeSlots})
@@ -2052,7 +2252,18 @@ $('buy').onclick=()=>{
 }
 
 const songData="./lane.mp3"
-let ac=null,spoken=null,speechId=0
+const lessonRecording = ({"0-1":["voice-sky-1.bin",{"AIR":[0,4386],"ANT":[4386,4875],"ART":[9261,4995],"ASK":[14256,5467],"BED":[19723,4315],"BEE":[24038,3990],"BUS":[28028,5765],"CAP":[33793,4988],"CAT":[38781,5080],"CRY":[43861,5324],"CUT":[49185,5203],"DESK":[54388,5044],"EAT":[59432,4812],"EYE":[64244,4509],"FAR":[68753,5491],"FAST":[74244,6469],"FEW":[80713,5281],"FIT":[85994,5116],"FLY":[91110,5715],"GET":[96825,4461],"HAND":[101286,5295],"HAT":[106581,5073],"HEN":[111654,4814],"ICE":[116468,5057],"JAM":[121525,4733],"JOY":[126258,5018],"JUMP":[131276,5461],"LAST":[136737,6636],"LATE":[143373,5587],"LEG":[148960,5468],"LIP":[154428,5297],"LOOK":[159725,5687],"LOW":[165412,5590],"MAN":[171002,5513],"MILK":[176515,5972],"MOM":[182487,5352],"OIL":[187839,5837],"OLD":[193676,5624],"ONE":[199300,5341],"PEA":[204641,4495],"PEN":[209136,4579],"PUT":[213715,4583],"QUIZ":[218298,5109],"RAT":[223407,5452],"RED":[228859,5313],"RICE":[234172,6383],"RUN":[240555,5371],"SAD":[245926,5532],"SEE":[251458,5083],"SIX":[256541,6238],"SKI":[262779,5029],"SKY":[267808,5958],"SON":[273766,5593],"TOP":[279359,5034],"TRY":[284393,5392],"VAN":[289785,4974],"WALK":[294759,5711],"WAY":[300470,5519],"WING":[305989,5396],"YES":[311385,5683]}],"0-2":["voice-sky-2.bin",{"AWAY":[0,5309],"BABY":[5309,4984],"BAD":[10293,4684],"BAG":[14977,4467],"BAT":[19444,4571],"BEAN":[24015,4341],"BIG":[28356,4601],"BODY":[32957,4769],"BOOK":[37726,4466],"BOOT":[42192,5265],"BUG":[47457,4658],"CAKE":[52115,5157],"DOLL":[57272,4293],"DRAW":[61565,4666],"DRY":[66231,5225],"EAR":[71456,4398],"EAST":[75854,5514],"EGG":[81368,4194],"FACE":[85562,6270],"FARM":[91832,5485],"FEEL":[97317,5172],"FIVE":[102489,6010],"FOOT":[108499,4958],"FOUR":[113457,5476],"FRY":[118933,5632],"GOOD":[124565,4307],"HOME":[128872,4730],"HOT":[133602,4903],"JOB":[138505,5104],"KID":[143609,4443],"KING":[148052,4644],"KNOW":[152696,5325],"LET":[158021,5477],"LUCK":[163498,5329],"MEN":[168827,5425],"MIX":[174252,6022],"NEW":[180274,5468],"NICE":[185742,6276],"NOSE":[192018,5275],"OUT":[197293,4861],"PARK":[202154,4959],"PET":[207113,4844],"PIG":[211957,4338],"READ":[216295,5352],"RING":[221647,5191],"ROOF":[226838,5657],"ROSE":[232495,5929],"SEAT":[238424,5574],"SEND":[243998,5985],"SHOP":[249983,5366],"SNOW":[255349,5958],"SOUP":[261307,5531],"TALL":[266838,4701],"TOY":[271539,5073],"USE":[276612,5674],"WALL":[282286,5225],"WEEK":[287511,5479],"WIN":[292990,4724],"WOLF":[297714,6305],"WORK":[304019,5659],"YEAR":[309678,4894],"ZOO":[314572,5693]}],"0-3":["voice-sky-3.bin",{"BACK":[0,4798],"BEEF":[4798,5040],"BELL":[9838,4385],"BEST":[14223,5373],"BOX":[19596,5811],"BUSY":[25407,5045],"BUY":[30452,5127],"CALL":[35579,4766],"CAR":[40345,4686],"CLOCK":[45031,5432],"COW":[50463,4936],"CUTE":[55399,5473],"DATE":[60872,4806],"DRESS":[65678,5342],"FINE":[71020,6245],"FIX":[77265,6198],"FOG":[83463,5843],"FOLD":[89306,5876],"FREE":[95182,4782],"FUN":[99964,5559],"GAME":[105523,4692],"HAIR":[110215,4526],"HAVE":[114741,4903],"HEAD":[119644,4767],"HELP":[124411,5280],"HILL":[129691,5070],"KITE":[134761,5111],"KNEE":[139872,4957],"LAND":[144829,5909],"LESS":[150738,5993],"LOSE":[156731,6010],"MATH":[162741,5598],"MEAL":[168339,5320],"NAME":[173659,4990],"NEAR":[178649,4891],"NINE":[183540,5486],"ONLY":[189026,5185],"OPEN":[194211,5500],"OVER":[199711,5844],"OWL":[205555,5001],"PAGE":[210556,5465],"PAY":[216021,4904],"PIE":[220925,4876],"PINK":[225801,4990],"PLAY":[230791,5082],"POOR":[235873,4489],"QUEEN":[240362,5026],"RAIN":[245388,5049],"ROAD":[250437,5494],"ROLL":[255931,5385],"SING":[261316,5298],"SIT":[266614,5088],"SIZE":[271702,6231],"SKIP":[277933,5807],"SOAP":[283740,5491],"STORY":[289231,5584],"TEA":[294815,4418],"TELL":[299233,4692],"TEN":[303925,4798],"TIME":[308723,5054],"VERY":[313777,4869],"WANT":[318646,5700],"WELL":[324346,5468],"WIDE":[329814,5956],"YOUR":[335770,4874],"ZEBRA":[340644,5681]}],"1-1":["voice-reef-1.bin",{"ABOUT":[0,5502],"AGREE":[5502,5588],"ALWAYS":[11090,6042],"ARTIST":[17132,6000],"BLUE":[23132,4501],"BOAT":[27633,5576],"BUILD":[33209,4687],"CHOOSE":[37896,5492],"CLEARLY":[43388,5563],"CLIFF":[48951,5139],"COAST":[54090,5874],"COUSIN":[59964,5295],"CRAB":[65259,5098],"DANCER":[70357,5897],"DINNER":[76254,4378],"DIVE":[80632,4792],"DRIVER":[85424,5316],"FILL":[90740,5616],"FIN":[96356,4743],"FINGER":[101099,6438],"FISH":[107537,5932],"GULL":[113469,4492],"HEALTH":[117961,5518],"JACKET":[123479,5654],"KISS":[129133,4987],"LETTER":[134120,5519],"LIBRARY":[139639,7625],"LITTLE":[147264,5596],"LUCKY":[152860,5818],"MOVIES":[158678,7060],"NEVER":[165738,4833],"OUTSIDE":[170571,7058],"PARENT":[177629,5417],"PILLOW":[183046,5400],"PLAN":[188446,4930],"ROCK":[193376,5420],"ROCKET":[198796,6501],"SALT":[205297,5847],"SCHOOL":[211144,5725],"SEA":[216869,5021],"SHORT":[221890,5556],"SOCCER":[227446,6552],"SOFT":[233998,6213],"SPACE":[240211,6824],"SPECIAL":[247035,6582],"SPOON":[253617,5795],"SQUARE":[259412,6273],"SUNDAY":[265685,6214],"SUNRISE":[271899,7376],"SWEATER":[279275,5837],"TAIL":[285112,4946],"TEXT":[290058,6423],"TRACK":[296481,5096],"TUESDAY":[301577,6285],"UNTIL":[307862,5708],"VIDEO":[313570,5805],"WAVE":[319375,5944],"WEAK":[325319,5897],"WEEKDAY":[331216,6680],"WET":[337896,5501],"WORKER":[343397,6019]}],"1-2":["voice-reef-2.bin",{"ACROSS":[0,6538],"ADAPT":[6538,6040],"ANSWER":[12578,5605],"APRIL":[18183,5857],"AUGUST":[24040,6117],"BAKER":[30157,5131],"BAKERY":[35288,5893],"BREED":[41181,4871],"BROWN":[46052,4931],"CIRCLE":[50983,6035],"CLEAN":[57018,4923],"CLING":[61941,4982],"CLOUDY":[66923,5547],"DANGER":[72470,5582],"DESSERT":[78052,5437],"DONKEY":[83489,5691],"DRIFT":[89180,5272],"EXCITE":[94452,6246],"FEED":[100698,5617],"FINALLY":[106315,7037],"FLEET":[113352,6125],"FLOAT":[119477,6019],"GLASS":[125496,5635],"GRADE":[131131,5172],"GRASS":[136303,5827],"GREEN":[142130,5044],"GROUP":[147174,5186],"GROW":[152360,5318],"HORSE":[157678,6310],"INVITE":[163988,5872],"JANUARY":[169860,6622],"JEANS":[176482,5754],"KITCHEN":[182236,5571],"KITTEN":[187807,5467],"LAKE":[193274,5654],"LAPTOP":[198928,7247],"LAYER":[206175,5287],"LEAVES":[211462,6143],"LISTEN":[217605,6213],"LIVE":[223818,5570],"LUNCH":[229388,6312],"MANGO":[235700,6719],"OCEAN":[242419,5815],"OCTOBER":[248234,6631],"PLACE":[254865,5642],"PLANET":[260507,5648],"POOL":[266155,4495],"POPULAR":[270650,6846],"POTATO":[277496,6671],"PUBLIC":[284167,5880],"REPEAT":[290047,6433],"RESULT":[296480,6951],"ROBOT":[303431,6801],"SAVE":[310232,5866],"SEAFOOD":[316098,6700],"SHIP":[322798,4835],"SILLY":[327633,5090],"SISTER":[332723,6403],"SKATE":[339126,6156],"SLOWLY":[345282,5992],"SNAIL":[351274,6022],"SNAKE":[357296,6580],"STAND":[363876,6341],"STONE":[370217,5783],"SUBJECT":[376000,7333],"SUBWAY":[383333,7073],"TEAPOT":[390406,6396],"TODAY":[396802,5314],"TOURIST":[402116,6381],"WATER":[408497,5507]}],"1-3":["voice-reef-3.bin",{"ABOVE":[0,5335],"ALONG":[5335,5389],"ANGLER":[10724,5919],"APPLY":[16643,6278],"BECAUSE":[22921,6216],"BETTER":[29137,4543],"BISCUIT":[33680,5872],"BOARD":[39552,4710],"BRIDGE":[44262,5110],"BUBBLE":[49372,4758],"CANAL":[54130,5354],"CARRY":[59484,4912],"CASTLE":[64396,5754],"COLLEGE":[70150,5749],"CORRECT":[75899,6065],"COUNTRY":[81964,5429],"CRAZY":[87393,5804],"CROSS":[93197,5747],"CRUISE":[98944,5625],"DAILY":[104569,4464],"DEPART":[109033,6153],"DESERT":[115186,5557],"DESKTOP":[120743,7024],"EQUAL":[127767,5276],"ERASER":[133043,6238],"EXERCISE":[139281,8651],"FAMILY":[147932,6530],"FOLLOW":[154462,6735],"FRIDAY":[161197,6894],"FRIDGE":[168091,5729],"FUTURE":[173820,6591],"GUIDE":[180411,4521],"HOMEWORK":[184932,6783],"HOTEL":[191715,6967],"HUNGRY":[198682,5799],"INLAND":[204481,5508],"ISLAND":[209989,5441],"JUMPING":[215430,5788],"LATELY":[221218,6226],"LEAVE":[227444,5592],"LONELY":[233036,6050],"LOUDLY":[239086,6220],"LOVELY":[245306,5873],"MARKET":[251179,6300],"MONSTER":[257479,7008],"MOVIE":[264487,5694],"NARROW":[270181,5330],"NATURE":[275511,5893],"OBJECT":[281404,6648],"OFFICE":[288052,6103],"OYSTER":[294155,6286],"PARROT":[300441,5364],"PATROL":[305805,6214],"PEPPER":[312019,5050],"POLICE":[317069,6021],"PRETTY":[323090,4820],"PRINCE":[327910,5704],"PRINCESS":[333614,6876],"PURSE":[340490,5246],"QUESTION":[345736,6361],"REASON":[352097,5561],"RELAX":[357658,6929],"RIVER":[364587,5089],"ROUTE":[369676,5260],"SAILOR":[374936,5787],"SINGLE":[380723,5898],"SKIING":[386621,5744],"SPELL":[392365,5792],"SUNSET":[398157,7207],"TASTE":[405364,6141],"UNDER":[411505,5089],"UNIQUE":[416594,6009],"VISIT":[422603,5774],"WEST":[428377,6636],"WINDY":[435013,5869]}],"2-1":["voice-candy-1.bin",{"ALMOND":[0,8158],"BAKE":[8158,7735],"BAKING":[15893,8437],"BATTER":[24330,7728],"BISCUITS":[32058,9342],"BLENDER":[41400,8134],"BUTTER":[49534,6240],"CASHEW":[55774,8786],"CEREAL":[64560,6365],"CHEESE":[70925,8361],"CHERRY":[79286,7907],"CHESTNUT":[87193,9631],"COOKBOOK":[96824,6111],"CRACKER":[102935,5638],"CRISPY":[108573,8675],"CRUMBS":[117248,9031],"CRUNCH":[126279,8874],"CUPBOARD":[135153,8208],"FLOUR":[143361,8407],"GINGER":[151768,8461],"HANDLE":[160229,8557],"HAZELNUT":[168786,10166],"KETTLE":[178952,5093],"LUNCHBOX":[184045,11268],"MARBLE":[195313,8778],"MIXING":[204091,9048],"MUFFIN":[213139,8667],"NAPKIN":[221806,9266],"OATMEAL":[231072,9151],"PACKET":[240223,5890],"PANTRY":[246113,8804],"POWDER":[254917,5160],"RAISIN":[260077,8698],"RIBBON":[268775,5721],"ROAST":[274496,9338],"ROLLER":[283834,5855],"SERVE":[289689,7970],"SHAPES":[297659,9373],"SHELF":[307032,8643],"SILVER":[315675,8706],"SMOOTH":[324381,8564],"SPREAD":[332945,8664],"TASTY":[341609,8973],"TOASTER":[350582,8870],"TRAY":[359452,8054],"VANILLA":[367506,8456],"VELVET":[375962,8603],"WALNUT":[384565,9844],"WEIGH":[394409,7788],"WHEAT":[402197,8095]}],"2-2":["voice-candy-2.bin",{"BEATER":[0,7574],"BERRIES":[7574,8859],"BIRTH":[16433,7600],"BLEND":[24033,8117],"BLOSSOM":[32150,8883],"BOTTOM":[41033,7960],"CARDBOARD":[48993,9623],"CHEER":[58616,7391],"CHILLY":[66007,7687],"CINNAMON":[73694,8973],"CLOVER":[82667,8302],"COFFEE":[90969,5466],"COOKER":[96435,5101],"COOLER":[101536,8186],"CREAM":[109722,7947],"DAISY":[117669,8104],"FANCY":[125773,7160],"FILLING":[132933,8604],"FLAVOR":[141537,8839],"FLOWER":[150376,5631],"FLUFFY":[156007,9073],"FRESH":[165080,8652],"FROSTING":[173732,10069],"FROZEN":[183801,9165],"HAPPILY":[192966,9149],"ICING":[202115,8699],"JUICER":[210814,8588],"LAYERS":[219402,9068],"MELLOW":[228470,8357],"MIXTURE":[236827,9104],"NUTMEG":[245931,8858],"ORCHARD":[254789,8872],"PASTRY":[263661,9183],"PEACH":[272844,8345],"PIPING":[281189,8802],"ROUNDED":[289991,9270],"SCENT":[299261,8463],"SHAKE":[307724,8501],"SKETCH":[316225,9118],"SLICES":[325343,10263],"SMOOTHLY":[335606,9118],"SPATULA":[344724,10163],"SPINNING":[354887,8822],"SPIRAL":[363709,9531],"SPONGE":[373240,9505],"STRAW":[382745,8580],"SURPRISE":[391325,10242],"SWEETER":[401567,8906],"SYRUP":[410473,8405],"TENDER":[418878,5060],"TOPPING":[423938,8765],"TREATS":[432703,8805],"WARMTH":[441508,9296],"WEDDING":[450804,8737],"WHISK":[459541,8204],"YOGURT":[467745,6649]}],"2-3":["voice-candy-3.bin",{"BALLET":[0,5362],"BARISTA":[5362,9261],"BITTER":[14623,4177],"BOTTLES":[18800,8650],"BROWNIE":[27450,8301],"BUBBLES":[35751,8554],"BUCKET":[44305,5505],"BUTTONS":[49810,8948],"CANYON":[58758,8398],"CARAMEL":[67156,8505],"CASCADE":[75661,7214],"CHUNKS":[82875,9318],"CLIMBER":[92193,8287],"COATING":[100480,8424],"COCOA":[108904,8648],"COINS":[117552,8843],"COTTON":[126395,5307],"CRAFT":[131702,5886],"DARKER":[137588,8035],"DOLPHIN":[145623,8891],"DRIZZLE":[154514,8244],"DRUMMER":[162758,7683],"ENERGY":[170441,8678],"FAVOR":[179119,8689],"FIGURE":[187808,9141],"FOUNTAIN":[196949,9195],"FRIENDS":[206144,9103],"FRUITY":[215247,8600],"FUDGE":[223847,8714],"GARDENER":[232561,8512],"GLAZE":[241073,8221],"HAZEL":[249294,8530],"HEATER":[257824,7873],"HOLLOW":[265697,8445],"MAGNET":[274142,8938],"MARSH":[283080,8454],"MELTED":[291534,9102],"MILKY":[300636,8764],"MIXER":[309400,8684],"MOUSSE":[318084,8434],"MYSTERY":[326518,9330],"PACKAGE":[335848,9199],"PENCIL":[345047,5861],"PISTON":[350908,8720],"POCKETS":[359628,9311],"POLISH":[368939,8385],"POURING":[377324,8294],"PRALINE":[385618,8816],"PRESENT":[394434,8719],"SHADOW":[403153,8898],"SHIMMER":[412051,8048],"SMELL":[420099,8287],"SMILING":[428386,9589],"SMOOTHIE":[437975,9116],"SPARK":[447091,9040],"SPOONS":[456131,9525],"SPRINKLE":[465656,6612],"SQUARES":[472268,9638],"STATUE":[481906,7285],"TEMPER":[489191,8386],"TRUCK":[497577,5471],"TRUFFLE":[503048,8546],"VELVETY":[511594,8875],"WAFER":[520469,8590],"WARMER":[529059,8752]}]})[island+'-'+level]
+const audioClips = Object.create(null)
+const packReady = guided && !exam && lessonRecording ? fetch('./'+lessonRecording[0],{signal:abort.signal})
+ .then(r=>{if(!r.ok)throw Error('missing voice pack');return r.arrayBuffer()})
+ .then(data=>{
+  for(const [word,[start,size]] of Object.entries(lessonRecording[1])){
+   if(start+size>data.byteLength)throw Error('short voice pack')
+   audioClips[word]=data.slice(start,start+size)
+  }
+  return true
+ }).catch(()=>false) : Promise.resolve(false)
+let voice=null,player=null,spoken=null,speechId=0
 // Keep the soundtrack on its own gain node. Word recordings go directly to the output.
 const musicButton=$('music'),musicKey='sky-spelling.music.v1'
 let musicOn=true,musicStarted=false,bgmAudio=null,bgmGain=null,quiet=false,quietTimer=0
@@ -2204,9 +2415,9 @@ function beginMusic(e){
  if(!ac||ac.state!=='running')unlock()
  syncMusic()
 }
-document.addEventListener('pointerdown',beginMusic,true)
-document.addEventListener('pointerup',beginMusic,true)
-document.addEventListener('keydown',beginMusic,true)
+listen(document,'pointerdown',beginMusic,true)
+listen(document,'pointerup',beginMusic,true)
+listen(document,'keydown',beginMusic,true)
 musicButton.onclick=()=>{
  if(hand?.belt)return
  musicOn=!musicOn;musicStarted=true
@@ -2214,18 +2425,27 @@ musicButton.onclick=()=>{
  if(musicOn)unlock()
  musicLabel();syncMusic()
 }
-document.addEventListener('visibilitychange',syncMusic)
-window.addEventListener('pagehide',()=>{bgmAudio?.pause();for(const src of fxPlaying)src.stop()})
-window.addEventListener('pageshow',syncMusic)
+listen(document,'visibilitychange',syncMusic)
+listen(window,'pagehide',()=>{bgmAudio?.pause();for(const src of fxPlaying)src.stop()})
+listen(window,'pageshow',syncMusic)
 
+const buffers=new Map()
+function prepare(word){
+ if(!ac||!audioClips[word])return null
+ if(buffers.has(word))return buffers.get(word)
+ const decoded=ac.decodeAudioData(audioClips[word].slice(0)).catch(()=>null)
+ if(buffers.size>=48)buffers.delete(buffers.keys().next().value)
+ buffers.set(word,decoded)
+ return decoded
+}
 function unlock(){
  try{
   if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)()
   if(ac.state!=='running')ac.resume().catch(()=>{})
-
+  for(const w of words)prepare(w)
  }catch{}
 }
-document.addEventListener('pointerdown',unlock,{capture:true})
+for(const e of ['pointerdown','pointerup','keydown'])listen(document,e,unlock,true)
 
 // Extra dictionary entries may need system speech. Never use a list position or
 // an unspecified system voice. Some WebViews populate the list after startup.
@@ -2256,9 +2476,9 @@ async function readExtra(word,id){
  u.onerror=e=>{
   restoreMusic(id)
   if(spoken===u)spoken=null
-  if(candy&&id===speechId&&e.error==='not-allowed'&&guided&&!lastWord&&!navigator.userActivation?.hasBeenActive){
+  if(id===speechId&&e.error==='not-allowed'&&guided&&!lastWord&&!navigator.userActivation?.hasBeenActive){
    const retry=()=>{if(speechId===id&&!paused&&!ended&&word===words[nearestRow()])speak(word)}
-   document.addEventListener('pointerup',retry,{once:true})
+   listen(document,'pointerup',retry,{once:true})
    return
   }
   if(id===speechId&&!['canceled','interrupted'].includes(e.error))status(guided&&!lastWord?'点中文听读音':'读音未能播放，点喇叭重试')
@@ -2269,12 +2489,44 @@ async function readExtra(word,id){
 async function speak(word){
  if(!word)return
  const id=++speechId;lowerMusic(id)
+ if(voice){voice.onended=null;voice.stop();voice.disconnect();voice=null}
+ if(player){player.onerror=null;player.pause();player=null}
  if(spoken){spoken=null;window.speechSynthesis?.cancel()}
  const fallback=()=>readExtra(word,id).catch(()=>{
   restoreMusic(id)
   if(id===speechId)status(guided&&!lastWord?'点中文听读音':'读音未能播放，点喇叭重试')
  })
  if(exam&&['WHO','VR'].includes(word))return fallback()
+ if(!audioClips[word]&&guided&&!exam){
+  await Promise.race([packReady,new Promise(done=>setTimeout(done,1800))])
+  if(id!==speechId||leaving)return
+ }
+ if(!audioClips[word])return fallback()
+ unlock()
+ if(ac&&ac.state!=='closed'){
+  try{
+   const buf=await prepare(word)
+   if(ac.state!=='running')await Promise.race([ac.resume(),new Promise(ok=>setTimeout(ok,250))])
+   if(ac.state!=='running'&&buf&&id===speechId&&guided&&!lastWord){
+    // Some browsers require the first physical gesture on a fresh deep link.
+    // A pending cue is invalidated by a different clue, pause, exit or turn.
+    restoreMusic(id)
+    status('轻触开启声音')
+    listen(ac,'statechange',()=>{
+     if(ac.state==='running'&&speechId===id&&!paused&&!ended&&word===words[nearestRow()])speak(word)
+    },{once:true})
+    return
+   }
+   if(id!==speechId)return
+   if(buf){
+    const source=ac.createBufferSource()
+    source.buffer=buf;source.connect(ac.destination)
+    source.onended=()=>{restoreMusic(id);source.disconnect();if(voice===source)voice=null}
+    source.start();voice=source;return
+   }
+  }catch{}
+ }
+ if(id!==speechId)return
  return fallback()
 }
 function reward(word){
@@ -2303,27 +2555,25 @@ function progressState(){
  const record={}
  for(const [i,key] of [skyKey,seaKey,sugarKey].entries()){
   const field=['skyMedals','seaMedals','sugarMedals'][i]
-  record[field]=readMedals(key)|(history.state?.[field]||0)|(!exam&&!candyPreview&&i===island?medals:0)
+  record[field]=readMedals(key)|(history.state?.[field]||0)|(!exam&&!trial&&i===island?medals:0)
  }
  return record
 }
 function go(n,carry=false){
  if(n>highest())return
  history.replaceState({...progressState(),cocoContinue:true,medals,run:carry?carryRun():null},'',stagePrefix+n)
- travel.show(ocean,candy)
- location.reload()
+ nextStage()
 }
 function switchWorld(i){
  const saved=progressState()
  if(i===1&&!(saved.skyMedals&64)&&!canDive()||i===2&&!(saved.seaMedals&64))return
  const h=['#stage-1','#reef-1','#candy-1'][i]
  history.replaceState({...saved,cocoContinue:true,medals:[saved.skyMedals,saved.seaMedals,saved.sugarMedals][i],run:carryRun()},'',h)
- travel.show(i===1,i===2)
- location.reload()
+ nextStage()
 }
 function worldButton(){
  const btn=$('otherWorld')
- if(candyPreview){
+ if(trial){
   $('mapButton').hidden=true
   btn.textContent='返回正式游戏'
   btn.onclick=()=>location.assign(location.pathname+'?game=1')
@@ -2334,7 +2584,7 @@ function worldButton(){
   $('choose').querySelector('h2').textContent='六上百词 · '+studyGroups.reduce((n,g,i)=>n+((medals>>i)&1)*g.size,0)+' / 245'
   $('choose').querySelector('p').textContent='任选一关练习。每关全部拼对后打勾，集齐七个勾即完成整张练习单。连字符已标出，只填字母。'
   btn.textContent='返回封面'
-  btn.onclick=()=>{history.replaceState({},'',location.pathname+location.search);location.reload()}
+  btn.onclick=()=>{history.replaceState({},'',location.pathname+location.search);nextStage()}
   return
  }
  const target=candy?1:ocean?(canBake()||medals&64?2:0):1
@@ -2485,10 +2735,10 @@ function paintPufferSkin(atlas){
 }
 function pinkSkin(rows){
  const r=rng(9124)
- ctx.fillStyle='#f06994';ctx.fillRect(-6,-16,12,32)
+ ctx.fillStyle='#f15488';ctx.fillRect(-6,-16,12,32)
  for(let i=0;i<190;i++){
-  const x=r()*12-6,y=(r()-.5)*rows,sz=.012+r()**4*.094
-  ctx.lineWidth=.009;ctx.strokeStyle='rgba(255,232,207,.35)'
+  const x=r()*12-6,y=(r()-.5)*rows,sz=.012+r()**5*.114
+  ctx.lineWidth=.009;ctx.strokeStyle='rgba(255,224,213,.47)'
   ctx.beginPath();ctx.ellipse(x,y,sz,sz*.83,0,0,tau);ctx.stroke()
   ctx.fillStyle='rgba(255,239,204,.63)'
   ctx.beginPath();ctx.arc(x-sz*.4,y+sz*.49,sz*.24,0,tau);ctx.fill()
@@ -2500,7 +2750,7 @@ function pinkSkin(rows){
    const x=i*.15-6
    ctx.lineTo(x,y+.135*sin(x*1.37+k)+.065*cos(x*3.17-y))
   }
-  ctx.lineWidth=.009+r()*.033;ctx.strokeStyle='rgba(255,177,183,.11)';ctx.stroke()
+  ctx.lineWidth=.009+r()*.033;ctx.strokeStyle='rgba(255,189,204,.135)';ctx.stroke()
  }
 }
 function candyWell(x,y,missing){
@@ -2519,26 +2769,60 @@ function candyWell(x,y,missing){
   ctx.beginPath();ctx.roundRect(x-.371,y-.349,.742,.678,.11);ctx.stroke();ctx.setLineDash([])
  }
 }
+const candyRoom=candy&&!boss?new T.Texture():null
+const gumWindow={value:new T.Vector2(W,H)},stretchTime={value:0}
+if(candyRoom){
+ candyRoom.colorSpace=T.SRGBColorSpace
+ let currentRoom
+ const wall=()=>{
+  const url=getComputedStyle($('sky')).backgroundImage
+  if(url===currentRoom||!url.startsWith('url('))return
+  currentRoom=url
+  const img=new Image()
+  img.onload=()=>{
+   if(!leaving&&url===currentRoom){candyRoom.image=img;candyRoom.needsUpdate=true}
+  }
+  img.src=url.slice(4,-1).replace(/^["']|["']$/g,'')
+ }
+ wall()
+ listen(window,'resize',wall)
+}
 function gumLighting(sh){
- sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+ Object.assign(sh.uniforms,{factoryView:{value:candyRoom},roomSize:gumWindow,gumTime:stretchTime})
+ sh.fragmentShader='uniform sampler2D factoryView; uniform vec2 roomSize; uniform float gumTime;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
  vec3 n=normalize(normal);
- float fres=pow(1.-clamp(n.z,0.,1.),1.65);
- float membrane=smoothstep(.028,.14,diffuseColor.b-diffuseColor.g*.73)*smoothstep(.42,.68,diffuseColor.r);
- vec2 p=vec2(vViewPosition.x,-vViewPosition.y);
- float bands=sin(vMapUv.x*13.+vMapUv.y*18.)*.028;
- float rimLight=pow(fres,2.3);
- float gloss=exp(-1240.*pow(abs(n.y-.86+bands),2.))*(.14+.67*exp(-.37*pow(abs(p.x-3.1),2.)));
- float window=exp(-42.*pow(abs(n.y-.66+bands),2.))*exp(-.47*pow(abs(p.x-4.28),2.))*smoothstep(.12,.22,fract((p.x+p.y*.31)*1.76));
- float streak=exp(-330.*pow(abs(n.y+.87+bands),2.))*(.19+.15*sin(p.x*2.1));
- float side=exp(-15.*pow(abs(n.x+.59),2.)-19.*pow(abs(n.y-.27),2.));
- float edge=exp(-125.*pow(abs(n.z-.36),2.));
- vec3 gum=outgoingLight*vec3(1.08,.66,1.04)+vec3(.06,.002,.016);
- gum*=.68+.27*fres+.19*n.y;
- gum=mix(gum,vec3(1.,.36,.52),fres*.65);
- gum+=vec3(.74,.23,.22)*edge+vec3(.76,.46,.21)*rimLight;
- gum+=vec3(1.,.91,.76)*(window*.9+gloss+streak+.17*side);
- outgoingLight=mix(outgoingLight,gum,membrane);
- diffuseColor.a=mix(1.,min(1.,.45+.6*fres+.48*gloss+.59*window+.23*side+.29*edge+.21*streak),membrane);
+ // Sample separated layers of warm transmission, warped room reflections
+ // and pink film. Glints widen at grazing angles on the rolled shoulders.
+ float mask=smoothstep(.018,.118,diffuseColor.b-diffuseColor.g*.79)*smoothstep(.51,.76,diffuseColor.r);
+ vec2 p=-vViewPosition.xy;
+ float u=vMapUv.x*12.-6.;
+ float phase=sin(1.63*u+vMapUv.y*11.+.45*gumTime);
+ float y=n.y+.029*phase+.012*sin(p.x*3.35-p.y*2.04);
+ float rim=1.-clamp(n.z,0.,1.);
+ vec2 bend=p/roomSize;
+ vec2 filmUV=vec2(.5)+bend*(1.-.33*rim)-n.xy*vec2(.11,.16);
+ vec2 roomUV=vec2(.5)+bend*vec2(1.36,.65)+vec2(.19*n.x,-.37*y);
+ vec3 trans=texture2D(factoryView,filmUV).rgb;
+ vec3 refl=texture2D(factoryView,roomUV).rgb;
+ float thin=.5+.5*sin(3.9*u+14.*y+1.8*phase);
+ float resin=clamp(.087+.48*rim+.081*thin+.075*phase,.1,.98);
+ vec3 gum=trans*vec3(.53,.36,.47)+vec3(.029,.001,.033);
+ gum=mix(gum,vec3(.96,.034,.244),resin*.77);
+ gum+=refl*vec3(.86,.64,.58)*(.13+.52*rim+.21*thin);
+ gum+=vec3(.192,.048,.11)*(.63+.55*y+.67*phase)*rim;
+ float fold=exp(-440.*pow(abs(n.z-.265-.029*phase),2.));
+ float edge=exp(-1220.*pow(abs(n.z-.115),2.));
+ float back=exp(-230.*pow(abs(y+.855-.025*sin(u*3.)),2.));
+ float gloss=exp(-1320.*pow(abs(y-.874),2.))*(.11+.76*exp(-.29*pow(abs(u+2.5),2.)));
+ float side=exp(-80.*pow(abs(n.x+.49),2.)-35.*pow(abs(y-.312),2.));
+ vec2 grid=vec2(u*1.32+y*1.39+n.x*1.46,y*4.2-u*.31);
+ vec2 pane=smoothstep(vec2(.0),vec2(.09),.435-abs(fract(grid)-.5));
+ float sun=pane.x*pane.y*exp(-45.*pow(abs(y-.519-n.x*.18),2.)-.9*pow(abs(u+4.83),2.));
+ gum+=vec3(1.,.28,.43)*(1.1*fold+.69*back+.83*edge);
+ gum+=vec3(1.,.85,.7)*(1.1*sun+.77*side+gloss+.237*back);
+ float spark=smoothstep(.185,.42,diffuseColor.g);
+ gum+=spark*vec3(.65,.38,.49);
+ outgoingLight=mix(outgoingLight,gum,mask);
  #include <opaque_fragment>`)
 }
 function waferBlock(){
@@ -2599,13 +2883,13 @@ function paintSocket(x,y,empty){
  box(.938,.867,-.006,.099,'#d6a66f')
  const g=ctx.createLinearGradient(0,y-.42,0,y+.42)
  if(empty){
-  g.addColorStop(0,'#518b90');g.addColorStop(.67,'#356871');g.addColorStop(1,'#1e464b')
+  g.addColorStop(0,'#194065');g.addColorStop(.67,'#152b54');g.addColorStop(1,'#091d3d')
  }else{
-  g.addColorStop(0,'#e8c99e');g.addColorStop(.78,'#f8ebce');g.addColorStop(1,'#fff4db')
+  g.addColorStop(0,'#ffdcb2');g.addColorStop(.48,'#fff7df');g.addColorStop(1,'#fffdee')
  }
  box(.909,.838,.008,.092,g)
  if(empty){
-  ctx.strokeStyle='#90e4ddae';ctx.setLineDash([.052,.064]);ctx.lineWidth=.021
+  ctx.strokeStyle='#a5ebff';ctx.setLineDash([.052,.064]);ctx.lineWidth=.021
   ctx.beginPath();ctx.roundRect(x-.369,y-.316,.738,.66,.093);ctx.stroke();ctx.setLineDash([])
  }
 }
@@ -2678,7 +2962,7 @@ function reefShape(x){
  const end=x<0?Math.max(0,(-x-2.25)/3.78):Math.max(0,(x-1.18)/3.96)
  return (baseRadius+.066-.012*x*x)*Math.sqrt(Math.max(0,1-end*end))
 }
-const gumShape=x=>(baseRadius+.032*cos(x*1.36)-.0018*x*x)*Math.sqrt(Math.max(0,1-Math.max(0,(Math.abs(x)-4.47)/1.27)**2))
+const gumShape=x=>(baseRadius-.173*cos(x*.89)+.025*sin(2.7*x)-.003*x*x)*Math.sqrt(Math.max(0,1-Math.max(0,(Math.abs(x)-4.02)/1.72)**2))
 const shape=candy?gumShape:ocean?reefShape:x=>baseRadius+.066-.026*x*x-.00061*x**4
 const radiusAt=x=>shape(x)*rad/baseRadius;
 const curve=new T.BufferGeometry(),pos=[],uv=[],indices=[],segs=112,lon=154;
@@ -2703,7 +2987,7 @@ curve.setIndex(indices);curve.setAttribute('position',new T.Float32BufferAttribu
 const catchShadow=new T.Vector4()
 const gas=mesh(drum,curve,material(0xffffff,{map:skin,roughness:ocean?.98:.71,bumpMap:grain,bumpScale:.009}));gas.receiveShadow=true
 if(candy){
- gas.material.transparent=true;gas.material.roughness=.49
+ gas.material.roughness=.36
  gas.renderOrder=-2
 }
 gas.material.onBeforeCompile=sh=>{
@@ -2741,6 +3025,7 @@ gas.material.onBeforeCompile=sh=>{
   float gold=smoothstep(.08,.52,diffuseColor.r-diffuseColor.b)*smoothstep(.95,1.,diffuseColor.a);
   outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.14,1.45,2.22)+vec3(.097,.145,.234)*(.55+.45*n.z),.98*belly*gold);
   vec2 offset=(-vViewPosition.xy-catchShadow.xy)*vec2(1.,1.21);
+  outgoingLight=mix(outgoingLight,diffuseColor.rgb,.38*(1.-smoothstep(.75,1.,diffuseColor.a)));
   outgoingLight*=1.-catchShadow.w*exp(-dot(offset,offset)*catchShadow.z);
   #include <opaque_fragment>`:`
  vec3 n = normalize(normal);
@@ -2759,7 +3044,7 @@ for(let i=0;i<num;i++)rowNodes.push(group(drum))
 function alignRows(count){
  slots=Math.max(candy?11:ocean?10:8,count);pitch=tau/slots
  rad=candy?1.74+.093*Math.min(10,count)+.049*Math.max(0,count-10):ocean?1.59+.107*Math.min(10,count)+.0615*Math.max(0,count-10):1.04+.178*Math.min(count,8)+.067*Math.max(0,count-8)
- if(!ocean&&change?.adding&&!change.replacing&&!reduce)rad+=.105*sin(PI*change.gap)**2
+ if(!ocean&&change?.adding&&!change.replacing&&!reduce)rad+=candy?.166*sin(PI*change.gap)**2:.105*sin(PI*change.gap)**2
  if(ocean&&change?.adding&&!change.replacing&&!reduce)rad+=.044*sin(PI*change.gap)**2
  gas.scale.y=gas.scale.z=rad/baseRadius
  $('dock').style.setProperty('--rowOffset','calc('+Math.max(2.56,rad-.40)+' * var(--unit))') 
@@ -2793,7 +3078,7 @@ function resizeRows(i,adding,replacing=false){
  animateRows()
 }
 function animateRows(){
- const m=change,t=clamp((time-m.start)/(reduce ? .10 : m.adding ? (ocean&&!m.replacing?1.32:m.replacing?.26:.5) : .21),0,1)
+ const m=change,t=clamp((time-m.start)/(reduce ? .10 : m.adding ? (ocean&&!m.replacing?1.32:m.replacing?.26:candy?.78:.5) : .21),0,1)
  m.gap=m.adding?soft(t):1-soft(t)
  const shift=m.adding?(m.i<=m.anchor?m.gap:0):(m.i<m.anchor||m.i===m.anchor&&m.i===num-1?m.gap-1:0)
  // Apply only the incremental layout shift. Input is still free to move the drum.
@@ -2930,7 +3215,46 @@ function buildPuffer(){
  }
  const jaw=bean(face,0,0,0,1,1,1,'#ffa747')
  jaw.receiveShadow=jaw.castShadow=true
- const hotColor=new T.Color('#f23836'),goldColor=new T.Color('#f4a243')
+ // Small cheek on the far side, nearer cheek rolls out under the eye.
+ const farCheek=bean(face,0,0,0,1,1,1,'#ff7642')
+ const cheekLight=bean(face,0,0,0,1,1,1,'#ffad70',-.38)
+ const vein=group(face)
+ for(let k=0;k<4;k++){
+  const a=PI*.5*k
+  const ring=(u,v)=>[u*cos(a)-v*sin(a),v*cos(a)+u*sin(a),.08]
+  cord(vein,'#90142c',.042,[ring(.07,.25),ring(.09,.095),ring(.242,.058)])
+ }
+ pack(vein)
+ // Two bursts of hot vapour expand in an arc away from the brow.
+ const steam=[]
+ for(let k=0;k<6;k++){
+  const cluster=group(face)
+  for(const [x,y,r] of [[0,0,.3],[-.226,.062,.21],[.226,.091,.22],[.048,.218,.244],[.066,-.256,.167],[.14,-.415,.09]]){
+   bean(cluster,x,y,0,r,r*1.04,r*.9,'#ffffff')
+  }
+  const cloudlet=pack(cluster)
+  cloudlet.material=material('#fff9ee',{transparent:true,opacity:0,depthWrite:false,roughness:1,emissive:0x685e51})
+  steam.push([cluster,cloudlet.material])
+ }
+ function steamPose(heat,rage){
+  const strength=soft(clamp((heat-.32)/.58,0,1))
+  const boiling=Math.max(0,strength*.91+rage*.1)
+  steam.forEach(([cloudlet,mat],k)=>{
+   cloudlet.visible=boiling>.025&&!ended&&(!reduce||k<2)
+   if(!cloudlet.visible)return
+   const sign=k%2?1:-1
+   const a=reduce?.45:(time*(.64+.26*boiling)+Math.floor(k/2)/3+(sign>0?.12:0))%1
+   const x=sign>0?-4.48:-5.04
+   const size=(.2+1.14*a)*boiling
+   const bx=x+(-.47+sign*.54)*a+.085*sin(a*9+k)
+   const by=headR(x)*.82+.18+a*(1.36+.16*sign)+.26*sin(PI*a)
+   cloudlet.position.set(bx,by,rad+.27)
+   cloudlet.rotation.z=.18-.42*sign+.22*sin(a*6+k)
+   cloudlet.scale.set(size,size*(1.08+.26*(1-a)),size)
+   mat.opacity=.94*soft(clamp(a*5,0,1))*(1-soft(clamp((a-.5)*2,0,1)))
+  })
+ }
+ const hotColor=new T.Color('#ec3230'),goldColor=new T.Color('#f4a243')
  // Pear-shaped beads with a blue core, bright rim and a pair of reflections.
  const dripProfile=[[0,-.92],[.32,-.83],[.55,-.52],[.59,-.2],[.52,.08],[.34,.48],[.114,.9],[.044,.96],[0,.98]]
  const dripGeo=new T.LatheGeometry(dripProfile.map(p=>new T.Vector2(...p)),16)
@@ -3032,41 +3356,56 @@ function buildPuffer(){
   const twitch=reduce?0:(.44*full+.68*clench)*sin(33*time)
   const blink=reduce?0:sin(PI*clamp((time%3.8-3.50)/.155,0,1))**2*(1-clench)
   const turn=reduce?0:clamp(vel*.027,-.29,.29)
-  const anger=(1-.51*relief)*mix(.78*full,1,annoyed)
-  const pressure=mix(.71*full,1,clench)
+  const boiling=soft(clamp((full-.21)/.72,0,1))
+  const anger=(1-.48*relief)*mix(.90*full,1,annoyed)
+  const fury=clamp((boiling+.16*clench+.08*recoil)*(1-.44*relief),0,1)
+  steamPose(full*(1-.35*relief),anger)
+  const pressure=mix(.85*full,1,clench)
   flush.value=clamp(.92*full+(1-.89*full)*(.34*annoyed+.48*clench)+.041*twitch-.22*relief,0,1)
-  bulge=clamp((.46*full+.42*pressure+.112*sin(u*PI))*(1-.55*relief),0,1)
+  bulge=clamp((.55*full+.45*pressure+.14*sin(u*PI))*(1-.55*relief),0,1)
   gas.morphTargetInfluences[0]=bulge
   layoutSpines()
   paints.get('#eca34e').color.copy(goldColor).lerp(hotColor,flush.value)
   jaw.material.color.copy(goldColor).lerp(hotColor,flush.value)
-  const faceY=rad*.22+.03*calm+.12*recoil+.018*twitch+.07*glare
+  const faceY=rad*.22+.042*fury+.03*calm+.12*recoil+.018*twitch+.07*glare
   for(const {side,socket,pupil,brow,shut,open} of eyeRig){
-   const x=-4.76+.477*side-.068*recoil+.012*twitch
+   const x=-4.785+(.477+.135*fury)*side-.068*recoil+.012*twitch
    const y=faceY+(side>0?.021:-.055)
-   socket.position.set(x,y,skinZ(x,y)+.065)
-   socket.scale.setScalar((side>0?1.014:.882)+.077*full+.103*recoil+.036*clench)
-   const squint=Math.max(blink,.69*relief,.158*anger)
+   socket.position.set(x,y,skinZ(x,y)+.065+.36*fury)
+   const swell=(side>0?1.014:.882)+.082*full+.27*fury+.128*recoil+.049*clench
+   socket.scale.set(swell,swell*(1+.082*fury),1+.68*fury)
+   const squint=Math.max(blink,.65*relief,.158*anger*(1-fury))
    open.scale.y=(1-.92*squint)*(.94+.18*recoil)
    open.visible=squint<.83;shut.visible=!open.visible
    pupil.position.y=-.041+.098*glare+.046*full+.015*calm+turn*.32+.008*twitch
    pupil.position.x=mix(.047-side*.038+(hand?.drag?clamp(hand.tx*.028,-.12,.083):.024*sin(.97*time)),.176+side*.018,Math.max(glare,.62*full))
    pupil.position.z=.277-.33*(pupil.position.x**2+pupil.position.y**2)
-   pupil.scale.setScalar(1-.19*anger-.15*recoil)
-   brow.rotation.z=side*(-.18+.86*anger-.22*recoil+.028*twitch)
-   brow.position.set(-.044*side*anger,.509+.077*glare+.128*recoil+.017*calm-.233*anger-.094*relief,.193+.225*anger)
-   brow.scale.set(1.02+.49*anger,1+.21*anger,1)
+   pupil.scale.setScalar(1-.138*anger-.22*fury-.09*recoil)
+   brow.rotation.z=side*(-.18+.96*anger-.22*recoil+.028*twitch)
+   brow.position.set(-.044*side*anger,.509+.077*glare+.128*recoil+.017*calm-.202*anger+.019*fury-.094*relief,.193+.225*anger)
+   brow.scale.set(1.02+.48*anger,1+.47*anger,1)
   }
-  const mouthX=-5.47-.168*gulp-.105*clench,mouthY=-.272+.026*full+.08*recoil-.015*twitch
-  pout.position.set(mouthX,mouthY,skinZ(mouthX,mouthY)+.22)
+  const mouthX=-5.47-.168*gulp-.105*clench+.264*fury,mouthY=-.272-.081*full+.08*recoil-.015*twitch
+  pout.position.set(mouthX,mouthY,skinZ(mouthX,mouthY)+.22+.979*fury)
   pout.rotation.set(.09,-.438,-.13+.08*wave+.18*anger)
-  pout.scale.set(.88+.37*gulp+.16*full+.032*calm+.25*pressure,.66+.06*calm+.81*gulp-.31*pressure-.32*relief+.22*recoil,1)
-  const cy=faceY-.619-.081*full+.026*calm-.116*pressure
-  jaw.position.set(-4.355,cy,skinZ(-4.355,cy)-.124)
-  jaw.scale.set(.472+.204*pressure,.216+.344*pressure,.163+.308*pressure)
-  jaw.rotation.y=-.312
-  cheek.position.set(-4.16,cy+.025,jaw.position.z+jaw.scale.z+.076)
-  cheek.scale.setScalar(1+.146*pressure)
+  pout.scale.set(.88+.37*gulp+.16*full+.032*calm+.25*pressure,.66+.06*calm+.81*gulp-.218*pressure-.29*relief+.22*recoil,1)
+  const cy=faceY-.619-.24*full+.026*calm-.116*pressure-.265*fury
+  const swell=clamp(pressure*.44+fury*.62+.075*sin(u*PI),0,1)
+  jaw.position.set(-4.405-.105*fury,cy,skinZ(-4.416,cy)-.108+.148*fury)
+  jaw.scale.set(.476+.448*swell,.219+.64*swell,.177+.582*swell)
+  jaw.rotation.y=-.23
+  farCheek.position.set(-5.613,cy-.036,skinZ(-5.613,cy)+.21)
+  farCheek.scale.set(.58*swell,.65*swell,.55*swell)
+  farCheek.material.color.copy(goldColor).lerp(hotColor,flush.value)
+  farCheek.visible=swell>.045
+  cheek.position.set(-4.185,cy+.014,jaw.position.z+jaw.scale.z+.054)
+  cheek.scale.setScalar(1+.386*swell)
+  cheekLight.position.set(-4.618,cy+.29,jaw.position.z+jaw.scale.z+.006)
+  cheekLight.scale.set(.144*swell,.049*swell,.061*swell)
+  vein.visible=fury>.16
+  vein.position.set(-4.569,faceY+.757+.596*fury,skinZ(-4.569,faceY+1)+.26)
+  vein.scale.setScalar(.82*fury+.145*clench)
+  vein.rotation.z=.14+.16*twitch
   flipper.position.set(-4.282,-.418*rad,headR(-4.282)*.91+.044)
   flipper.rotation.set(.06+.264*wave,-.37,-.32+.14*wave+.15*turn-.34*annoyed+.11*twitch)
   flipper.scale.setScalar(1.18+.18*full)
@@ -3129,35 +3468,76 @@ function pill(p,w,h,d,c,x,y,z,round=h*.48){
  sh.moveTo(-u+r,-v);sh.lineTo(u-r,-v);sh.quadraticCurveTo(u,-v,u,-v+r);sh.lineTo(u,v-r);sh.quadraticCurveTo(u,v,u-r,v);sh.lineTo(-u+r,v);sh.quadraticCurveTo(-u,v,-u,v-r);sh.lineTo(-u,-v+r);sh.quadraticCurveTo(-u,-v,-u+r,-v);
  return mesh(p,new T.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelSize:.025,bevelThickness:.03,bevelSegments:h<.15?1:2,curveSegments:h<.15?3:6}),c,x,y,z)
 }
-const belt=group(scene,0,-5.45,2),checks=group(belt),pockets=[];
-pill(belt,10.97,.85,.43,'#33575a',0,-.01,-.24)
-pill(belt,10.77,.64,.16,'#eec88f',0,-.035,.20)
-pill(belt,10.55,.45,.08,'#c8905d',0,-.037,.38)
+const belt=group(scene,0,-5.45,2),checks=group(belt),pockets=[]
 function disk(p,r,d,col,x,y,z){let q=mesh(p,new T.CylinderGeometry(r,r,d,32),col,x,y,z);q.rotation.x=PI/2;return q}
+function beadOnRail(p,x,y,z,w,h,d,color,a=0){
+ const m=mesh(p,globe,color,x,y,z);m.scale.set(w,h,d);m.rotation.z=a;return m
+}
 const wheel=new T.Group
-{
+if(ocean){
+ pill(belt,10.98,.82,.4,'#052542',0,0,-.28)
+ pill(belt,10.86,.719,.21,'#3abaad',0,0,.15)
+ pill(belt,10.69,.59,.08,'#115074',0,.014,.362)
+ pill(belt,10.6,.43,.065,'#112546',0,.017,.44)
+ disk(wheel,.206,.07,'#388c9c',0,0,.034)
+ beadOnRail(wheel,0,.015,.128,.153,.154,.136,'#d9edff')
+ beadOnRail(wheel,-.046,.061,.24,.05,.032,.024,'#fff9de',.47)
+ for(let i=0;i<42;i++)beadOnRail(checks,(i-21)*.26,.414,-.06,.163,.104,.381,i%2?'#5dd4c8':'#abe8d7',.21)
+}else if(candy){
+ pill(belt,10.97,.831,.394,'#60283a',0,0,-.26)
+ pill(belt,10.85,.724,.21,'#f6b353',0,0,.126)
+ pill(belt,10.8,.568,.123,'#a25031',0,.01,.29)
+ pill(belt,10.68,.38,.065,'#ffde88',0,0,.425)
+ for(const k of [-1,1])pill(belt,10.45,.03,.022,'#ffeed2',0,.265*k,.46)
+ disk(wheel,.23,.09,'#8b3531',0,0,.018)
+ disk(wheel,.19,.04,'#fff3d8',0,0,.098)
+ for(let j=0;j<6;j++){
+  const a=j*PI/3
+  beadOnRail(wheel,.097*cos(a),.097*sin(a),.115,.104,.046,.033,'#e53955',a+.37)
+ }
+ beadOnRail(wheel,0,0,.14,.048,.048,.03,'#fff7d7')
+ for(let i=0;i<42;i++)pill(checks,.222,.156,.87,i%2?'#ffd6c4':'#f65780',(i-21)*.26,.387,-.28,.073).rotation.z=.29
+}else{
+ pill(belt,10.97,.85,.43,'#33575a',0,-.01,-.24)
+ pill(belt,10.77,.64,.16,'#eec88f',0,-.035,.20)
+ pill(belt,10.55,.45,.08,'#c8905d',0,-.037,.38)
  disk(wheel,.197,.08,'#fbe2b3',0,0,0);disk(wheel,.126,.07,'#b47648',0,0,.041)
  disk(wheel,.075,.074,'#fde6b8',0,0,.081);pill(wheel,.068,.02,.012,'#835846',0,0,.118)
+ pill(belt,10.8,.14,1.15,'#264949',0,.37,-.56)
+ for(let i=0;i<42;i++)pill(checks,.182,.088,1.16,'#518480',(i-21)*.26,.438,-.57,.02)
 }
 const rollers=new T.InstancedMesh(bake(wheel),bMat,17)
 belt.add(rollers)
 function spinRollers(angle){
  wheel.rotation.z=angle
  for(let k=0;k<17;k++){
-  wheel.position.set((k-8)*.625,-.037,.49);wheel.updateMatrix()
+  wheel.position.set((k-8)*.625,ocean||candy?.002:-.037,.49);wheel.updateMatrix()
   rollers.setMatrixAt(k,wheel.matrix)
  }
  rollers.instanceMatrix.needsUpdate=true
 }
-spinRollers(0)
-wheel.clear()
-pill(belt,10.8,.14,1.15,'#264949',0,.37,-.56)
-for(let i=0;i<42;i++)pill(checks,.182,.088,1.16,'#518480',(i-21)*.26,.438,-.57,.02)
+spinRollers(0);wheel.clear()
 pack(checks);pack(belt)
 for(let i=0;i<base+prices.length;i++){
- const p=group(belt,0,-.01,.63);pockets.push(p);
- pill(p,1.04,.47,.1,'#205457',0,0,0,.18)
- for(let k=0;k<2;k++)for(let j of [-1,1]){let tick=pill(p,.161,.042,.022,'#ffe6ad',.21*k-.145,j*.061,.126);tick.rotation.z=-j*.74}
+ const p=group(belt,0,-.01,.81);pockets.push(p)
+ if(ocean){
+  for(let j=-3;j<=3;j++){
+   const a=j*.345
+   beadOnRail(p,.194*sin(a),.167*cos(a)-.028,.032,.117,.252,.086,Math.abs(j)%2?'#ff997d':'#ffe5a5',-a)
+  }
+  beadOnRail(p,0,-.136,.132,.17,.119,.087,'#b13d52')
+  beadOnRail(p,0,-.087,.19,.093,.091,.069,'#fff7e9')
+ }else if(candy){
+  pill(p,1,.478,.072,'#732f25',0,0,0,.099)
+  pill(p,.92,.383,.035,'#df8738',0,0,.09,.065)
+  for(let j=-2;j<=2;j++)for(const k of [-1,1]){
+   pill(p,.176,.052,.023,'#ffca62',j*.157,k*.067,.153,.023).rotation.z=k*.74
+  }
+ }else{
+  p.position.z=.63
+  pill(p,1.04,.47,.1,'#205457',0,0,0,.18)
+  for(let k=0;k<2;k++)for(let j of [-1,1]){let tick=pill(p,.161,.042,.022,'#ffe6ad',.21*k-.145,j*.061,.126);tick.rotation.z=-j*.74}
+ }
  pack(p)
 }
 const bY=()=>-5.00-beltOffset+.478*bSize(),spacing=()=>10.72/capacity,bSize=()=>Math.min(1.83,spacing()*.93),bX=i=>(i-(capacity-1)/2)*spacing()
@@ -3182,7 +3562,7 @@ function beltShadows(){
  }
 }
 
-const updateContacts=ocean?beltShadows():null
+const updateContacts=ocean||candy?beltShadows():null
 const q=[]
 let pick=null,feed=null,hint=false
 function entry(ch,k){let p=bird(scene,ch);p.position.set(bX(k),bY(),2.54);q[k]=p;return p}
@@ -3410,7 +3790,7 @@ function releaseBird(){
 // Only held birds need a skinning palette. The nine springs are integrated in world space.
 function beginGrip(h,b){
  endGrip(b);b.home=null
- const body=new T.SkinnedMesh(b.flesh.geometry,bMat)
+ const body=new T.SkinnedMesh(b.flesh.geometry,characterMat)
  const rim=new T.SkinnedMesh(b.flesh.geometry,rimMat)
  const bones=Array.from({length:9},()=>new T.Bone())
  const skeleton=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()))
@@ -3576,7 +3956,7 @@ function tap(e,idx){
 }
 // A captured drag owns the gesture, including while the pointer crosses a button.
 for(const event of ['pointerdown','click','contextmenu']){
- document.addEventListener(event,e=>{
+ listen(document,event,e=>{
   if(hand?.belt&&e.target!==stage){
    e.preventDefault();e.stopImmediatePropagation()
   }
@@ -3724,7 +4104,7 @@ stage.onpointerup=e=>{
  }
 }
 stage.onpointercancel=stage.onlostpointercapture=e=>{if(hand?.ptr===e.pointerId){const rolling=hand.move;releaseBird();if(rolling){goal=Math.round(scroll);vel=0}}}
-window.addEventListener('blur',releaseBird)
+listen(window,'blur',releaseBird)
 
 stage.addEventListener('wheel',e=>{e.preventDefault();if(!canTurn()||!onDrum(e)||beltZone((e.clientX-innerWidth/2)/scale,(innerHeight/2-e.clientY)/scale))return;const amount=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?80:1)
  const turn=-clamp(amount/64,-1,1)
@@ -4090,59 +4470,108 @@ function fitRoller(){
  hose.scale.y=(crowRig.position.y-center)/(4.48-center);hose.position.y=center*(1-hose.scale.y)
  if(!wide)$('dock').style.setProperty('--rowOffset','calc('+Math.max(2.56,rad*zoomY-.4)+' * var(--unit))')
 }
-fitRoller();addEventListener('resize',()=>{
+fitRoller();listen(window,'resize',()=>{
  fitRoller()
  if(!boss){surface();things.forEach((line,i)=>line.forEach((o,k)=>{if(o){const x=pad(i,k);o.position.x=x;o.rotation.y=candy?0:.052*x+.00244*x**3}}))}
 })
 // A small confectioner on the pump. Elbows track the crank pin, so the paws
 // make contact throughout both the wind-up and the working stroke.
 function buildChef(){
- const base=group(crowRig),chef=group(base,.35,.18,.01),head=group(chef,0,1.10,.08)
- const dark='#352231',fur='#77636a',light='#fff0cb',nose='#2e1721',red='#dd3040',mint='#39aa9a',brass='#ed9d36'
+ const base=group(crowRig),chef=group(base,.356,.19,.01),head=group(chef,-.023,1.186,.08)
+ const dark='#30212a',fur='#81655a',light='#ffebc8',nose='#20121c',red='#e1222e',mint='#288a7c',brass='#eb9a31'
  const random=rng(374)
+ // Short guard hairs catch the warm window light along the fur silhouette.
+ const furMat=material('#ffffff',{vertexColors:true,roughness:.97})
+ furMat.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec2 px=gl_FragCoord.xy;
+   float tuft=fract(52.982*fract(dot(px,vec2(.06711056,.00583715))))-.5;
+   float rim=pow(1.-max(normal.z,0.),2.);
+   outgoingLight*=.89+tuft*.235;
+   outgoingLight+=rim*(.08+.47*max(0.,normal.y-.64*normal.x))*vec3(.94,.59,.29);
+   #include <opaque_fragment>`)
+ }
+ const furPack=group=>{pack(group).material=furMat}
+
  const tail=group(chef,.12,.16,-.25)
  for(let i=0;i<15;i++){
   const a=i/14
   ball(tail,.97*sin(a*1.78),.88*a*a,.02,.175+.08*sin(a*PI),.19+.072*sin(a*PI),.154,i>12?light:Math.floor(i/3)%2?dark:'#9b8680')
  }
- pack(tail)
+ for(let j=0;j<37;j++){
+  const k=j/36,x=.97*sin(k*1.78),y=.88*k*k
+  for(const side of [-1,1]){
+   const a=k*1.62
+   ball(tail,x-side*.202*sin(a),y+side*.194*cos(a),.029,.127,.041+.023*random(),.065,k>.86?light:Math.floor(k*14/3)%2?dark:'#a48674',a+side*.31)
+  }
+ }
+ furPack(tail)
  ball(chef,0,.39,0,.49,.56,.37,fur)
- ball(chef,-.06,.36,.138,.387,.432,.31,'#ffe6b0')
- ball(chef,-.025,.74,.06,.533,.146,.422,red,-.1)
- ball(chef,.32,.58,.36,.1,.23,.079,red,.55)
- for(const s of [-1,1])ball(chef,s*.277,-.018,.064,.206,.13,.22,dark)
- pack(chef)
+ // Canvas apron with a hem, pockets, dough stains, scarf and brass buttons.
+ const apron=group(chef,.05,.356,.352)
+ const bib=pill(apron,.672,.729,.105,'#fff0d1',0,-.016,0,.131)
+ bib.rotation.x=-.15
+ pill(apron,.685,.068,.091,'#e6aa71',0,-.378,.066,.032)
+ pill(apron,.326,.158,.034,'#e9bc84',.037,-.159,.104,.056)
+ for(let k=0;k<8;k++)ball(apron,.082+random()*.205,random()*.347-.294,.146,.016+.024*random(),.023,.008,'#ac5d30')
+ for(let k of [-1,1]){
+  ball(apron,k*.217,.256,.126,.044,.052,.026,brass)
+  ball(chef,.109+k*.262,-.025,.124,.19,.145,.223,dark)
+ }
+ pack(apron)
+ ball(chef,-.029,.703,.278,.56,.123,.262,red,-.156)
+ ball(chef,.338,.6,.419,.142,.118,.117,'#c71529')
+ ball(chef,.456,.46,.395,.089,.219,.08,red,.68)
+ ball(chef,.54,.58,.388,.197,.074,.072,red,.28)
+ furPack(chef)
  const eyes=[]
- ball(head,0,.04,0,.793,.638,.512,fur)
+ ball(head,0,.04,0,.78,.581,.512,fur)
+ head.scale.set(.956,.944,1)
  for(const s of [-1,1]){
   ball(head,.596*s,.45,.025,.22,.293,.13,fur,s*-.62)
   ball(head,.61*s,.46,.107,.151,.193,.095,'#59383f',s*-.61)
   ball(head,.61*s,.443,.164,.088,.124,.05,'#e69578',s*-.6)
   ball(head,s*.404,-.114,.158,.475,.312,.311,light,s*.18)
   for(let j=0;j<4;j++)ball(head,s*(.703+random()*.03),-.045-j*.066,.173,.209-j*.02,.073,.072,j===0?fur:light,s*(.25-j*.19))
-  ball(head,s*.33,.016,.347,.392,.246,.189,dark,s*-.305)
+  for(let j=0;j<10;j++){
+   const y=.069-j*.036
+   ball(head,s*(.733+random()*.04),y,.174,.196-j*.006,.043,.07,y<.001?light:'#836353',s*(.24+j*.051))
+  }
+  ball(head,s*.33,.016,.347,.395,.235,.191,dark,s*-.305)
   ball(head,s*.357,.259,.342,.317,.086,.092,light,s*.26)
   const e=group(head,s*.265,.045,.508)
-  ball(e,0,0,0,.143,.139,.075,'#ffefa9')
+  ball(e,0,-.014,0,.154,.131,.075,'#ffe3a3',s*.32)
+  ball(e,.007*s,.092,.056,.171,.058,.052,dark,s*.39)
   const pupil=group(e,-.037,-.016,.055)
   ball(pupil,0,0,0,.068,.093,.036,nose)
   ball(pupil,-.022,.03,.033,.019,.025,.008,'#ffffff')
-  const brow=ball(head,s*.268,.177,.569,.214,.059,.048,nose,s*.42)
+  const brow=ball(head,s*.268,.168,.603,.253,.066,.058,nose,s*.47)
   pack(pupil);pack(e);eyes.push({e,brow,pupil,s})
  }
  ball(head,0,-.213,.42,.313,.177,.132,light)
- ball(head,.033,-.22,.545,.192,.068,.024,nose,.19)
+ ball(head,.04,-.248,.55,.229,.085,.038,nose,.21)
+ for(let j=0;j<7;j++){
+  const a=j/6
+  ball(head,.086+a*.248,-.234+.129*a*a,.57-.047*a,.051-.025*a,.053-.024*a,.023,nose,.51)
+ }
+ ball(head,.063,-.274,.593,.079,.025,.014,'#f26055',.23)
  for(const s of [-1,1])ball(head,.075*s,-.166,.529,.146,.067,.034,light,s*.18)
  ball(head,-.01,-.108,.59,.115,.075,.078,nose)
  ball(head,-.037,-.079,.657,.028,.014,.009,'#ffdbb8')
- ball(head,.137,-.217,.569,.031,.046,.018,'#fffdf4',-.15)
- const toque=group(head,.024,.463,-.026)
- toque.rotation.z=-.24
- ball(toque,0,.104,0,.478,.209,.375,light)
- for(let k=-2;k<=2;k++)ball(toque,k*.191,.297-.023*k*k,-.03,.197,.235-.009*k*k,.304,'#fff7e2',-k*.15)
+ ball(head,.147,-.226,.603,.037,.055,.019,'#fffdf4',-.19)
+ ball(head,-.078,-.25,.59,.031,.031,.018,'#fffdf4',-.11)
+ const toque=group(head,.033,.463,-.026)
+ // Tall pleated chef's hat, tilted back so the mask stays readable.
+ const band=mesh(toque,new T.CylinderGeometry(.447,.376,.369,28),'#fff1d9',0,.181,.02)
+ for(let i=-4;i<=4;i++){
+  const q=i*.286
+  ball(toque,.392*sin(q),.198,.374*cos(q)+.02,.051,.18,.042,'#fffbec',-.052*i)
+ }
+ ball(toque,0,.045,.059,.434,.072,.412,'#f3cb91')
+ for(let k=-2;k<=2;k++)ball(toque,k*.211,.421-.028*k*k,.008,.234,.241-.014*k*k,.331,'#fff9e8',-k*.184)
  pack(toque)
  // Keep brows articulated when the rest of the face is merged.
- eyes.forEach(o=>head.remove(o.brow));pack(head);eyes.forEach(o=>head.add(o.brow))
+ eyes.forEach(o=>head.remove(o.brow));furPack(head);eyes.forEach(o=>head.add(o.brow))
  const biscuit=group(base,.019,-.144,-.066)
  ball(biscuit,.094,.008,0,1.469,.183,.39,'#a24c28')
  ball(biscuit,.094,.056,.022,1.458,.127,.396,'#f5ac54')
@@ -4152,17 +4581,24 @@ function buildChef(){
   ball(biscuit,x+.10,-.017+random()*.04,.361-.077*x*x,.032,.023,.029,j%3?'#9a441e':red)
  }
  pack(biscuit)
- const pump=group(base,-.46,.06,.19)
- pill(pump,1.36,.644,.47,mint,0,.186,-.15,.16)
+ const pump=group(base,-.703,.063,.219)
+ pill(pump,1.305,.681,.47,mint,0,.186,-.15,.16)
+ pill(pump,1.26,.063,.064,brass,0,.491,.306)
+ for(let i=0;i<4;i++){
+  const dx=-.506+.139*i
+  ball(pump,dx,.13,.378,.105,.271,.078,'#e84c6b',-.108)
+  ball(pump,dx-.026,.17,.455,.022,.167,.021,'#ffb39f',-.137)
+ }
+
  pill(pump,1.54,.126,.52,'#22625f',0,-.157,-.18)
- for(let i=0;i<2;i++)pill(pump,.924,.084,.12,i?brass:'#933c38',-.11,.087+.18*i,.33)
+ for(let i=0;i<2;i++)pill(pump,.736,.092,.118,i?brass:'#63342a',-.276,-.077+.461*i,.358)
  disk(pump,.237,.08,brass,.456,.19,.46)
  const wheel=group(pump,.455,.188,.526)
  disk(wheel,.17,.058,'#964c20',0,0,0)
  for(let j=0;j<6;j++)ball(wheel,.119*cos(j*PI/3),.119*sin(j*PI/3),.029,.031,.031,.019,brass)
  ball(wheel,0,0,.048,.059,.059,.038,'#ffca4a')
  pack(wheel);pack(pump)
- const lever=group(pump,-.235,.461,.258)
+ const lever=group(pump,.262,.461,.258)
  ball(lever,0,.322,0,.045,.378,.045,brass)
  ball(lever,0,.656,0,.153,.15,.153,red)
  ball(lever,-.042,.72,.118,.044,.03,.018,'#ffc8aa')
@@ -4176,14 +4612,18 @@ function buildChef(){
  const pipeRoot=group(scene),pulse=ball(pipeRoot,0,0,0,.119,.119,.119,'#ffdb68')
  let pipe,pipePath,prev=''
  const swivel=group(pipeRoot)
+ const gumLip=new T.LatheGeometry([[.56,-.09],[.432,-.029],[.268,.023],[.186,.085],[.14,.163],[.118,.217]].map(p=>new T.Vector2(...p)),36)
+ const throat=mesh(swivel,gumLip,material('#fb6484',{transparent:true,opacity:.77,side:T.DoubleSide,roughness:.32}))
+ throat.scale.z=.67
  ball(swivel,0,.03,0,.16,.23,.144,'#ed627d')
- ball(swivel,0,.14,0,.167,.079,.17,brass);pack(swivel)
+ ball(swivel,0,.173,0,.167,.075,.17,brass);pack(swivel)
  // A fixed neck above the rotating skin, independent of the letter rack.
  function plumbing(){
   if(boss||ended){pipeRoot.visible=false;return}
-  const x=crowRig.position.x-.91,y=crowRig.position.y+.04,z=.2
-  const tip=v3(4.37*zoomX,rollerY+rad*.982*zoomY,z)
+  const x=crowRig.position.x-1.053,y=crowRig.position.y+.04,z=.2
+  const tip=v3(4.37*zoomX,rollerY+radiusAt(4.37)*zoomY,z)
   swivel.position.copy(tip)
+  throat.scale.x=.97*zoomX
   const stamp=[x,y,tip.x,tip.y.toFixed(2)].join(':')
   if(prev===stamp)return
   prev=stamp
@@ -4214,26 +4654,26 @@ function buildChef(){
   const drop=active?Math.max(0,1-((boss?INTERVAL:pumpDelay(num))-remaining)*3.6):0
   const motion=reduce?0:wind-push
   const bounce=reduce?0:sin(time*3.2),lean=reduce?0:push+.24*drop
-  base.scale.setScalar(boss?.88:.90)
+  base.scale.setScalar(Math.min(boss?.898:.926,(H/2-crowRig.position.y-.165)/2.765))
   base.position.y=.17+.03*bounce-.07*hit
   tail.rotation.z=-.06+.15*bounce+.29*motion
   chef.rotation.z=.055+.115*lean-.08*motion
   head.rotation.z=.11*motion-.19*lean+.21*hit+.11*miss+.045*bounce
-  head.rotation.y=-.19-.19*motion+.13*sin(time*1.9)
-  head.position.y=1.105+.035*bounce+.084*motion-.097*lean-.13*jolt
-  toque.rotation.z=-.23+.081*bounce+.19*lean
+  head.rotation.y=-.271-.12*motion+.137*sin(time*1.9)
+  head.position.y=1.184+.035*bounce+.084*motion-.097*lean-.13*jolt
+  toque.rotation.z=-.32+.061*bounce+.17*lean
   for(const {e,brow,pupil,s} of eyes){
    e.scale.y=ended&&ended.win?.28:1-.89*Math.max(0,cos(time*2.24))**55
    pupil.position.x=-.031+.026*sin(time*1.9)+.03*jolt
    brow.rotation.z=s*(time<villain.angry?.68:.39+.13*motion)
    brow.position.y=.168+.045*wind+.085*miss
   }
-  lever.rotation.z=.83-.97*motion+.16*lean-.38*miss
+  lever.rotation.z=.737-.87*motion+.31*lean-.38*miss
   wheel.rotation.z=-(time*.43+wind*1.09+push*1.34)
-  const knob=v3(-.695-.656*sin(lever.rotation.z),.521+.656*cos(lever.rotation.z),.468)
+  const knob=v3(-.441-.656*sin(lever.rotation.z),.524+.656*cos(lever.rotation.z),.477)
   for(const {s,upper,lower,paw} of arms){
-   const root=v3(.32+s*.333,.851,.26),joint=v3((root.x+knob.x)*.5+s*.173,.662+.198*motion,.55)
-   paw.position.copy(knob).add(v3(.119*s,.04,.098))
+   const root=v3(.258+s*.33,.822,.314),joint=v3((root.x+knob.x)*.5+s*.197,.727+.171*motion,.61)
+   paw.position.copy(knob).add(v3(.126*s,-.056,.074))
    rod(upper,root,joint);rod(lower,joint,paw.position)
   }
   plumbing()
@@ -5104,7 +5544,7 @@ function bossFrame(dt){
 if(boss){
  const planLabel=document.createElement('div');planLabel.id='cloudPlan';meter.appendChild(planLabel)
  if(candy)pourCaramel=caramelMeter();else if(ocean)buildInk();else buildStorm()
- addEventListener("resize",layoutClouds);grid.visible=true;rad=3.68
+ listen(window,"resize",layoutClouds);grid.visible=true;rad=3.68
  $('dock').style.setProperty('--rowOffset','calc(3.36 * var(--unit))')
  $('howfull').childNodes[1].textContent=' / '+LIMIT+(candy?' 焦糖':ocean?' 墨汁':' 乌云')
  paintBoard()
@@ -5160,8 +5600,8 @@ function pausePlay(){
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
 $('pause').onclick=pausePlay
-resume.onclick=()=>{if(!ended)pausePlay();else if(!candy&&boss&&ended.win)showAtlas(ocean?'bake':'dive');else if(candy&&boss)go(7);else go(ended.win?level%7+1:level,ended.win&&!boss)}
-document.addEventListener('visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
+resume.onclick=()=>{if(!ended)pausePlay();else if(!trial&&!candy&&boss&&ended.win)showAtlas(ocean?'bake':'dive');else if((trial||candy)&&boss)go(7);else go(ended.win?level%7+1:level,ended.win&&!boss)}
+listen(document,'visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
 const falling=[]
 function result(win){
  playMetrics.finish(win?'win':'loss')
@@ -5169,9 +5609,9 @@ function result(win){
  $('patchRail').hidden=true;ended={win,start:time};syncMusic()
  if(win){
   ended.bonus=boss?10:5;coins+=ended.bonus;refreshShop()
-  ended.newSlot=!candyPreview&&!(medals&(1<<(level-1)))
+  ended.newSlot=!trial&&!(medals&(1<<(level-1)))
   medals|=1<<(level-1)
-  if(!candyPreview)try{medals|=Number(localStorage.getItem(completedKey))&127;localStorage.setItem(completedKey,medals)}catch{}
+  if(!trial)try{medals|=Number(localStorage.getItem(completedKey))&127;localStorage.setItem(completedKey,medals)}catch{}
   const next=$('list').children[level]
   worldButton()
   if(next){next.disabled=false;next.querySelector('small').textContent=next.dataset.info}
@@ -5392,6 +5832,7 @@ if(ocean)dressReef()
 if(candy)baron.pose()
 let then=0;
 function loop(now){
+ if(leaving)return
  requestAnimationFrame(loop)
  if(document.hidden||paused){then=now;return}
  if(now<=then)return
@@ -5399,6 +5840,7 @@ function loop(now){
  drawFrame(dt)
 }
 function drawFrame(dt){
+ if(candyRoom){gumWindow.value.set(W,H);stretchTime.value=reduce?0:time}
  if(ocean&&!reduce)waterPhase.value=time*.42
  if(!paused&&!ended){if(boss)bossFrame(dt);else tickPressure(dt)}
  if(ended){controls.hidden=true;burstFrame();updateSkin();renderer.render(scene,cam);return}
@@ -5479,7 +5921,7 @@ function readOpening(){
  openingRead=true
  if(!speechId)speak(words[nearestRow()])
 }
-document.addEventListener('visibilitychange',readOpening)
+listen(document,'visibilitychange',readOpening)
 function startAdventure(){
  paused=false;then=0;musicStarted=true;playMetrics.sync();unlock();syncMusic();readOpening()
 }
@@ -5508,9 +5950,9 @@ function celebrate(){
  cue('coins')
  const bonus=ended.bonus
  panel.classList.add('won')
- showPanel(winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
+ showPanel(trial&&boss?(ocean?'击退了章鱼！':'停下了糖果机！'):winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
  (arcade?rush.points+' 分 · ':'')+'拼对 '+cleared+' 个词　·　拼词 +'+(arcade?rush.gold:cleared)+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins+(ended.newSlot?'\n首次通关 · 本模式永久槽位 +1（共 '+(freeSlots+1)+' 格）':''),
- exam&&level===7?'再练第一关':boss?(candy?'重新挑战':ocean?'进入糖果工厂':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
+ exam&&level===7?'再练第一关':boss?(trial||candy?'重新挑战':ocean?'进入糖果工厂':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
  if(reduce)return
  for(let i=0;i<54;i++){
   const coin=i%3===0,el=document.createElement('i')
@@ -5635,6 +6077,7 @@ $('mapButton').onclick=()=>showAtlas('menu')
 
 const introScreen=$('intro'),startGame=$('startGame')
 function warmLevel(next){
+ if(guided)unlock()
  // Render once behind the illustration. Timers, speech and metrics wait for entry.
  requestAnimationFrame(()=>{
   drawFrame(0)
@@ -5658,12 +6101,12 @@ if(resumeLevel){
   const done=readMedals(examKey)
   const first=studyGroups.findIndex((_,i)=>!(done&(1<<i)))
   history.replaceState({},'','#exam-'+(first<0?1:first+1))
-  location.reload()
+  nextStage()
  }
  travel.finish(()=>{startGame.disabled=$('study').disabled=false},introScreen.querySelector('img'))
 }
-// One document runs one attempt. Never upload historical runs or queue a retry.
-function createPlayMetrics(endpoint, {world, level, active, known}) {
+// Each stage owns its attempt and listener lifetime. Never upload historical runs or queue a retry.
+function createPlayMetrics(endpoint, {world, level, active, known, listen}) {
   const online = !!endpoint && location.origin === 'https://meandmedesign-oss.github.io'
     && location.pathname.startsWith('/suikebeidanci/play/')
   const setting = 'coco.metrics.enabled.v1', identity = 'coco.metrics.player.v1'
@@ -5755,7 +6198,7 @@ function createPlayMetrics(endpoint, {world, level, active, known}) {
     catch { disable(); toggle.checked = false; state.textContent = '关'; return }
     preference()
   })
-  window.addEventListener('storage', e => {
+  listen(window, 'storage', e => {
     if (e.key === setting || e.key === null) preference()
     if (run && (e.key === null || (e.key === identity && e.newValue !== run.player))) {
       stopClock()
@@ -5813,18 +6256,18 @@ function createPlayMetrics(endpoint, {world, level, active, known}) {
     finished = true
     send(status)
   }
-  document.addEventListener('visibilitychange', () => {
+  listen(document, 'visibilitychange', () => {
     if (finished) return
     if (document.hidden) { stopClock(); send('playing') }
     else sync()
   })
-  window.addEventListener('pagehide', e => {
+  listen(window, 'pagehide', e => {
     if (finished) return
     // A page frozen in the back/forward cache can resume this same attempt.
     if (e.persisted) { stopClock(); send('playing') }
     else finish('exit')
   })
-  window.addEventListener('pageshow', e => { if (e.persisted) sync() })
+  listen(window, 'pageshow', e => { if (e.persisted) sync() })
 
   function answer(row, word, correct) {
     if (!run || finished || submitted.has(row)) return
@@ -5841,11 +6284,13 @@ function createPlayMetrics(endpoint, {world, level, active, known}) {
   }
   return {sync, finish, answer, reopen}
 }
-const playMetrics = exam || candyPreview ? {sync(){},finish(){},answer(){},reopen(){}} : createPlayMetrics("https://coco-play-events.metriccliff8.chatgpt.site/api/events", {
- world: candy ? 3 : ocean ? 2 : 1, level,
+const playMetrics = exam || trial ? {sync(){},finish(){},answer(){},reopen(){}} : createPlayMetrics("https://coco-play-events.metriccliff8.chatgpt.site/api/events", {
+ world: candy ? 3 : ocean ? 2 : 1, level, listen,
  active: () => !paused && !ended && introScreen.hidden && !worldMap.open && !$('lesson').open,
  known: word => Object.hasOwn(meanings, word)
 })
 playMetrics.sync()
 requestAnimationFrame(loop)
+}
+mountGame()
 </script></body></html>
