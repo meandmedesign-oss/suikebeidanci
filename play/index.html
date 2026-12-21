@@ -3983,7 +3983,7 @@ function makeBakeTray(){
  // projection of the tray, glass cooktop and cookies, tilted as one piece.
  const root=group(scene,0,0,3.60),cameraMount=group(root),pan=group(cameraMount)
  grid.position.set(0,0,0);cameraMount.add(grid)
- const tilt=.609,C=cos(tilt),S=sin(tilt)
+ const tilt=26*PI/180,C=cos(tilt),S=sin(tilt)
  let distance=34,y0=0,panW=0,panH=0
  const project=(x,y,z)=>{
   const k=1/(1+(S*y-C*z)/distance)
@@ -4199,7 +4199,7 @@ function makeBakeTray(){
   const side=wide?(12+Math.max(meter.getBoundingClientRect().right,$('modes').getBoundingClientRect().right))/scale:0
   const width=wide?Math.max(Math.min(W*.416,12),Math.min(16.7,W*.572,W-2*side)):Math.min(16.45,W-.39)
   const limit=Math.min(width/1.119-.99,width-2.41)
-  cloudStep=Math.min((top-bottom-2.05)/(.841*rows),(limit-.36)/cols*1.31)
+  cloudStep=Math.min((top-bottom-2.05)/((C+.02)*rows),(limit-.36)/cols*1.31)
   cloudPitch=Math.min((limit-.36)/cols,cloudStep*1.31)
   birdSize=Math.min(cloudPitch*.913,cloudStep*.854)
   const w=cols*cloudPitch+.36,h=rows*cloudStep+.35
