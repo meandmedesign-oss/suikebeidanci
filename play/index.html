@@ -382,6 +382,52 @@ body.candy.storm #dock #task{max-width:9.2em}
 @media(prefers-reduced-motion:reduce){#atlas.sweets #world3.open:before{animation:none}}
 :root{--sweetIsland:url("./candy-isle.webp")}
 @media(orientation:portrait){body.candy #sky{background-image:url("./factory-tall.webp")!important;background-size:100% 100%}}
+/* The tray has its own oven timer. Keep the rack of letters clear. */
+body.candy.baking #sky{filter:saturate(.86) brightness(.84)}
+body.candy.baking #meter,body.candy.baking #pause,body.candy.baking #modes{translate:none;margin:0}
+body.candy.baking #meter{
+ top:max(2.4%,env(safe-area-inset-top));left:3%;width:clamp(117px,35vw,191px);
+ box-sizing:border-box;background:linear-gradient(173deg,#fffcdf,#ffe6bb);border:2px solid #fff4d5;
+ border-radius:1.16em;box-shadow:0 3px 0 #854027,0 7px 13px #46201638;
+ color:#653120;padding:.45em .68em;font-size:clamp(11px,calc(.365 * var(--unit)),16px)
+}
+body.candy.baking #howfull{display:flex;align-items:center;justify-content:space-between;font-size:1em;line-height:1;gap:.3em}
+body.candy.baking #count{font-size:1.75em;font-weight:900;letter-spacing:.01em;color:#672719}
+body.candy.baking #score{font-weight:800;font-size:.94em;margin:0;color:#742e1f;white-space:nowrap}
+body.candy.baking #bar{height:.48em;margin:.4em 0;border-radius:1em;width:100%;position:relative;overflow:hidden;background:#633321;box-shadow:0 1px 0 #fff}
+body.candy.baking #bar:before{content:'';width:var(--done);display:block;border-radius:1em;background:linear-gradient(to right,#ffdc6e,#f58229 65%,#e93317)}
+body.candy.baking #clock{display:flex;align-items:center;justify-content:space-between;font-size:1em;line-height:1.25;white-space:nowrap}
+body.candy.baking #heatName{display:flex;align-items:center;gap:.2em}
+body.candy.baking #heatName svg{width:1.14em;height:1.22em}
+body.candy.baking #meter.danger{background:#9b2315;border-color:#ffda91}
+body.candy.baking #meter.danger :is(#count,#score,#clock){color:white}
+body.candy.baking #meter.danger #bar:before{background:#ffbf51}
+body.candy.baking #pause{top:max(2.6%,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
+body.candy.baking #modes{left:43%;top:calc(max(2.4%,env(safe-area-inset-top)) + clamp(68px,calc(2.14 * var(--unit)),98px));transform:translateX(-50%);font-size:clamp(11px,calc(.385 * var(--unit)),16px)}
+body.candy.baking #guide{color:#fff5da;text-shadow:0 1px 3px #522004,0 0 7px #400f06}
+body.candy.baking #dock #task{max-width:9em}
+body.candy.baking #panel:not(.won){background:#29102194;text-shadow:0 2px 5px #301109}
+body.candy.baking #panel:not(.won) h1{color:#ffda83;text-shadow:0 3px #772916,0 5px 12px #250d04}
+body.candy.baking #panel p{max-width:88vw}
+body.candy.baking #panel.won{background:linear-gradient(#ffe1a6,#fff6e0 52%);color:#6d321b;box-shadow:0 8px #af502a,0 0 0 110vmax #27120c9c}
+body.candy.baking #panel.won h1{color:#813419}
+@media(min-aspect-ratio:4/3){
+ body.candy.baking #meter{left:1.8%;top:5%;width:clamp(120px,16.5vw,216px);font-size:clamp(10.5px,1.37vw,17px)}
+ body.candy.baking #modes{top:max(28%,84px);left:1.8%;transform:none;font-size:clamp(10px,1.17vw,17px)}
+ body.candy.baking #pause{top:max(37%,115px);left:2.8%;transform:none}
+ body.candy.baking #dock{width:96%;top:65%}
+ body.candy.baking #dock #meaning{max-width:17%;font-size:.92em}
+ body.candy.baking #dock #task{max-width:16vw}
+ body.candy.baking #shop{flex-direction:column}
+ body.candy.baking #modes #which{padding:.4em .52em}
+}
+@media(min-aspect-ratio:4/3) and (max-height:520px){
+ body.candy.baking #guide{font-size:10px;bottom:.7%!important}
+ body.candy.baking #modes{top:max(25.5%,78px)}
+ body.candy.baking #shop{gap:.3em}
+ body.candy.baking #meter{top:3%}
+}
+@media(max-width:360px){body.candy.baking #meter{left:2%;padding:.43em .52em}}
 
 #metricsSettings {
  position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
@@ -675,7 +721,7 @@ function mountGame(){
   renderer.dispose()
   renderer.forceContextLoss()
   for(const n of stageElements())n.remove()
-  document.body.classList.remove('storm','reef','candy','wideFlight','lastChance')
+  document.body.classList.remove('baking','storm','reef','candy','wideFlight','lastChance')
   document.body.style.removeProperty('--rise')
   document.title=originalTitle
   for(const n of cleanStage)document.body.appendChild(n.cloneNode(true))
@@ -696,9 +742,10 @@ if(candy){
  $('sky').style.backgroundImage='url("./factory.webp")'
  stage.setAttribute('aria-label','糖果工厂。上下拨动泡泡糖滚轮，拖动甜品字母拼词。')
  $('choose').querySelector('h2').textContent='糖果工厂'+(candyPreview?' · 试玩':'')
- $('choose').querySelector('p').textContent='浣熊压下拉杆，泡泡糖就多一行。趁它抬爪时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战拼对单词能消除焦糖，共两盘 20 个词。'+(candyPreview?'试玩不改变正式进度。':'')
+ $('choose').querySelector('p').textContent='浣熊压下拉杆，泡泡糖就多一行。趁它抬爪时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战烤两盘曲奇，每盘 10 词，限时 90 秒。浣熊会加火，时间到还没拼完就烤糊了。'+(candyPreview?'试玩不改变正式进度。':'')
 }
 if(!window.THREE)travel.fail('游戏加载失败，请检查网络连接')
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T=THREE,PI=Math.PI,tau=2*PI, sin=Math.sin,cos=Math.cos, clamp=(v,a,b)=>Math.max(a,Math.min(v,b)), mix=(a,b,v)=>a+(b-a)*v;
 const soft=t=>t*t*(3-2*t);
 function rng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
@@ -1050,7 +1097,7 @@ const v3=(x,y,z=0)=>new T.Vector3(x,y,z)
 let W,H,scale,beltOffset=0;
 function size(){
  let w=innerWidth,h=innerHeight;scale=Math.min(w/12.84,h/14.84);
- W=w/scale;H=h/scale;Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2600000/(w*h))));renderer.setSize(w,h,false);beltOffset=document.body.classList.contains("storm")?innerWidth/innerHeight>=1.5?.85:clamp((H-14.84)*.43,0,5.2):w/h>=1.5?.86:clamp((H-13.84)*.67,0,1.45);guide.style.bottom=Math.max(1.8,(.5-(6.12+beltOffset)/H)*100-22/h*100)+'%';
+ W=w/scale;H=h/scale;Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2600000/(w*h))));renderer.setSize(w,h,false);beltOffset=document.body.classList.contains("storm")?innerWidth/innerHeight>=(document.body.classList.contains("baking")?4/3:1.5)?.85:clamp((H-14.84)*.43,0,5.2):w/h>=1.5?.86:clamp((H-13.84)*.67,0,1.45);guide.style.bottom=Math.max(1.8,(.5-(6.12+beltOffset)/H)*100-22/h*100)+'%';
  document.body.style.setProperty('--beltTop',(3.035+beltOffset)*scale+'px');document.body.style.setProperty('--unit',scale+'px');document.body.style.setProperty('--extra',(.31*beltOffset*scale)+'px')
  if(ocean)lagoonPaint(w,h);else if(!candy)skyPaint(w,h)
 }
@@ -2933,9 +2980,9 @@ const STAGES=exam?studyGroups.map((group,i)=>[
  [29,13.5,1.35,2],
  [32,13,1.40,3],
  [35,12,1.50,3],
- [bossGoal,9,1.60,3]
+ [bossGoal,candy?90:9,1.60,3]
 ].map((values,i)=>{
- const labels=candy?['黄油曲奇','奶油花园','可可瀑布','彩虹软糖','马卡龙塔','泡泡车间','焦糖棋盘']:
+ const labels=candy?['黄油曲奇','奶油花园','可可瀑布','彩虹软糖','马卡龙塔','泡泡车间','曲奇烤盘']:
   ocean?['珊瑚浅湾','海草摇篮','海龟水道','沉船寻宝','发光水母','深海暗流','章鱼墨阵']:
   ['初识云端','顺风飞行','穿过云层','逆风航线','暴风前夜','天际追逐','风暴云阵']
  return [labels[i],...values]
@@ -2949,11 +2996,11 @@ const requested=exam?Number(location.hash.slice(-1)):Number(location.hash.match(
 const level=Math.min(highest(),requested)
 if(!candy&&location.hash.startsWith('#candy-')||level!==requested||!ocean&&location.hash.startsWith('#reef-'))history.replaceState(history.state,'',stagePrefix+level)
 const [stageName,objective,INTERVAL,refillDelay,maxBlanks]=STAGES[level-1]
-const boss=!exam&&level===7,guided=exam||level<=3,LIMIT=boss?10:28,WARNING=2.25
+const boss=!exam&&level===7,baking=candy&&boss,guided=exam||level<=3,LIMIT=boss?10:28,WARNING=2.25
 const course={"ABLE":"能够","ABOUT":"关于","ABOVE":"在上方","ABSORB":"吸收","ACCEPT":"接受","ACORN":"橡树果实","ACROSS":"横穿","ACT":"行动","ACTIVE":"活跃的","ACTOR":"演员","ADAPT":"适应","ADD":"增加","ADJUST":"调整","ADMIT":"承认","ADULT":"成年人","ADVENTURE":"冒险","AFRAID":"害怕的","AFTER":"在…之后","AGAIN":"再一次","AGAR":"琼脂","AGAVE":"龙舌兰","AGE":"年龄","AGO":"以前","AGREE":"同意","AHEAD":"领先的","AID":"帮助","AIM":"瞄准","AIR":"空气","AIRFLOW":"气流","AIRLINE":"航线","AIRPLANE":"飞机","AIRPORT":"机场","AIRSHIP":"飞艇","ALARM":"惊恐","ALGAE":"藻类","ALL":"全部","ALLOW":"允许","ALMOND":"杏仁","ALONE":"独自","ALONG":"沿着","ALREADY":"已经","ALWAYS":"总是","AMAZING":"很棒的","AMBER":"琥珀","AMOUNT":"数量","ANCHOR":"船锚","ANCHOVY":"凤尾鱼","ANCIENT":"古代的","ANEMONE":"海葵","ANGEL":"天使","ANGELFISH":"神仙鱼","ANGLER":"钓鱼者","ANGRILY":"愤怒地","ANGRY":"生气的","ANIMAL":"动物","ANIMALS":"动物","ANSWER":"回答","ANT":"蚂蚁","ANY":"任何的","ANYONE":"任何人","APE":"无尾猿","APPLE":"苹果","APPLES":"苹果","APPLY":"申请","APRICOT":"杏子","APRIL":"四月","APRON":"围裙","AQUARIUM":"水族馆","AQUATIC":"水生动物","ARCH":"拱门","ARCTIC":"北极的","ARM":"手臂","ARMS":"手臂","AROMA":"浓香","AROUND":"周围","ARRIVE":"到达","ARROW":"箭","ART":"艺术","ARTIST":"艺术家","ARTISTIC":"艺术的","ASH":"灰","ASK":"问","ASLEEP":"睡着的","ASPARAGUS":"芦笋","ASSEMBLE":"组装","ATHLETE":"运动员","ATLANTIC":"大西洋","ATTEND":"参加","AUGUST":"八月","AUNT":"阿姨","AURORA":"曙光","AUTUMN":"秋天","AVENUE":"大街","AVOCADO":"鳄梨","AVOID":"避免","AWAKE":"醒着的","AWAY":"离开","BABY":"婴儿","BACK":"背部","BACKPACK":"双肩包","BACKWARD":"向后地","BACON":"熏猪肉","BAD":"坏的","BAG":"包","BAGEL":"贝果","BAGELS":"百吉饼","BAGGAGE":"行李","BAGS":"袋子","BAGUETTE":"法国棍子面包","BAIT":"鱼饵","BAKE":"烤制","BAKED":"烘烤过的","BAKER":"面包师","BAKERIES":"面包店（复数）","BAKERS":"面包师","BAKERY":"面包店","BAKESHOP":"糕点店","BAKING":"烘焙","BALANCE":"平衡","BALCONY":"阳台","BALL":"球","BALLOON":"气球","BALLOONS":"气球","BALLS":"球","BAMBOO":"竹子","BANANA":"香蕉","BANANAS":"香蕉","BAND":"乐队","BANK":"银行","BANNER":"旗帜","BAR":"条状物（如巧克力）","BARISTA":"咖啡师","BARK":"树皮","BARLEY":"大麦","BARN":"谷仓","BARNACLE":"北极雁","BARNACLES":"北极雁","BARREL":"大木桶","BARS":"条状物（复数）","BASE":"底部","BASEBALL":"棒球","BASIC":"基本的","BASIL":"罗勒属植物","BASKET":"篮子","BAT":"蝙蝠","BATH":"沐浴","BATTER":"面糊","BATTERY":"电池","BAY":"海湾","BEACH":"海滩","BEACHBALL":"密封球形救生器","BEACHES":"海滩","BEACHWEAR":"短裤","BEAD":"珠子","BEADY":"晶亮如小珠的","BEAK":"鸟喙","BEAM":"光束","BEAN":"豆子","BEAR":"熊","BEAT":"搅打","BEATER":"打蛋器","BEATING":"心跳","BEAUTIFUL":"美丽的","BEAUTY":"美丽","BECAUSE":"因为","BED":"床","BEDS":"床","BEE":"蜜蜂","BEES":"蜜蜂","BEET":"甜菜","BEETLE":"甲虫","BEFORE":"在…之前","BEGIN":"开始","BEHIND":"在…后面","BELIEVE":"相信","BELL":"铃铛","BELLS":"铃铛","BELLY":"腹部","BELONG":"属于","BELOW":"在…下方","BELT":"腰带","BELUGA":"大白鳇","BEND":"弯曲","BENEATH":"在下方","BERRIES":"浆果","BERRY":"浆果","BESIDE":"在旁边","BEST":"最好的","BETTER":"更好的","BETWEEN":"在之间","BEYOND":"超过","BICYCLE":"自行车","BIG":"大的","BIGGER":"更大的","BIKE":"自行车","BILL":"鸟嘴","BIN":"箱子","BIRCH":"桦树","BIRD":"小鸟","BIRDIE":"小鸟","BIRDS":"小鸟（复数）","BIRTH":"生日","BIRTHDAY":"生日","BISCUIT":"饼干","BISCUITS":"饼干","BIT":"少量","BITE":"咬","BITTER":"苦的","BLACK":"黑色","BLANK":"空白的","BLANKET":"毯子","BLEND":"调和","BLENDER":"搅拌机","BLENDING":"调配","BLINK":"眨眼","BLOCK":"块","BLOOD":"血","BLOOM":"花","BLOSSOM":"花朵","BLOW":"吹","BLOWFISH":"河豚","BLOWING":"吹","BLUE":"蓝色","BLUEBERRY":"蓝莓","BLUEFIN":"金枪鱼","BLUEFISH":"蓝鱼","BLUR":"使模糊","BLUSH":"脸红","BOARD":"板子","BOAT":"小船","BOATS":"船","BODY":"身体","BOIL":"煮沸","BOILING":"煮沸","BOLT":"闪电","BONBON":"夹心软糖","BONBONS":"夹心糖（复数）","BONE":"骨头","BONES":"骨头","BONUS":"额外奖励","BOOK":"书","BOOKING":"预订","BOOM":"轰隆声","BOOT":"靴子","BOOTH":"亭","BOOTS":"靴子","BORED":"感到无聊的","BORING":"令人无聊的","BORN":"出生","BORROW":"借入","BOSS":"老板","BOTH":"两者都","BOTTLE":"瓶子","BOTTLES":"瓶子","BOTTOM":"底部","BOUNCE":"弹跳","BOUNCING":"跳","BOW":"弓","BOWL":"碗","BOWLS":"碗","BOX":"盒子","BOXES":"盒子","BOXING":"拳击","BOY":"男孩","BRACELET":"手链","BRAIN":"脑","BRAKE":"刹车","BRAN":"糠","BRANCH":"树枝","BRAND":"商标","BRAVE":"勇敢的","BREAD":"面包","BREAK":"打破","BREAKFAST":"早餐","BREAKING":"掰开","BREATH":"呼吸","BREATHE":"呼吸","BREATHING":"呼吸","BREED":"繁殖","BREEDING":"种类","BREEZE":"微风","BREEZY":"有微风的","BRIDGE":"桥","BRIE":"布里奶酪","BRIGHT":"明亮的","BRIGHTLY":"生辉地","BRING":"带来","BRIOCHE":"奶油蛋卷","BRITTLE":"易碎的","BROCCOLI":"花椰菜","BROKEN":"破损的","BROOM":"扫帚","BROTHER":"兄弟","BROWN":"棕色","BROWNIE":"布朗尼","BRUNCH":"早午餐","BRUSH":"刷子","BRUSHING":"刷子","BUBBLE":"气泡","BUBBLEGUM":"泡泡糖","BUBBLES":"气泡","BUBBLING":"冒泡","BUBBLY":"多泡的","BUCKET":"水桶","BUD":"花苞","BUFFET":"自助餐","BUG":"小虫","BUGS":"小虫","BUILD":"建造","BUILDING":"建筑物","BUN":"小圆面包","BUNDLE":"一捆","BUNDT":"环形蛋糕","BUNNY":"兔子","BUNS":"小面包","BUOY":"浮标","BUOYANCY":"浮力","BUOYANT":"有浮力的","BURGER":"汉堡包","BURN":"燃烧","BURNER":"火炉","BURNT":"烧","BURROW":"洞穴","BURST":"破裂","BURSTING":"破裂","BUS":"公交车","BUSH":"矮树丛","BUSINESS":"生意","BUSY":"忙的","BUT":"但是","BUTTER":"黄油","BUTTERFLY":"蝴蝶","BUTTERY":"黄油味的","BUTTON":"纽扣","BUTTONS":"纽扣","BUY":"买","BUYER":"买主","BUYING":"买","BUZZ":"嗡嗡声","BUZZER":"蜂鸣器","CAB":"出租车","CABIN":"船舱","CABLE":"缆绳","CACKLE":"咯咯声","CAFE":"咖啡馆","CAFETERIA":"自助餐厅","CAKE":"蛋糕","CAKES":"蛋糕","CALF":"小牛","CALL":"打电话","CALLING":"呼叫","CALM":"平稳","CAME":"来了","CAMERA":"相机","CAMP":"露营","CAN":"能","CANAL":"运河","CANARY":"金丝雀","CANDIED":"糖果","CANDIES":"糖果","CANDLE":"蜡烛","CANDLES":"蜡烛","CANDY":"糖果","CANE":"甘蔗","CANNON":"大炮","CANNOT":"不能","CANOE":"独木舟","CANOPY":"天篷","CANYON":"峡谷","CAP":"帽子","CAPE":"岬","CAPITAL":"首都","CAPTAIN":"队长","CAR":"汽车","CARAMEL":"焦糖","CARAMELS":"焦糖块（复数）","CARBON":"碳","CARD":"卡片","CARDAMOM":"豆蔻","CARDBOARD":"纸板","CAREFUL":"小心的","CAREFULLY":"小心地","CARGO":"货物","CARING":"小心","CARNIVAL":"嘉年华","CARP":"鲤鱼","CARPET":"地毯","CARROTS":"胡萝卜","CARRY":"搬运","CARRYING":"搬运","CART":"手推车","CARTON":"硬纸盒","CARTOON":"动画片","CARTWHEEL":"车轮","CASCADE":"小瀑布","CASE":"箱子","CASH":"现金","CASHEW":"腰果","CASHEWS":"腰果（复数）","CASHIER":"收银员","CAST":"演员阵容","CASTLE":"城堡","CAT":"猫","CATCH":"抓住","CATCHING":"捕捉","CATERER":"餐饮商","CATFISH":"鲶鱼","CAUTION":"谨慎","CAVE":"洞","CAVES":"洞","CELEBRATE":"庆祝","CENTER":"中心","CEREAL":"谷物早餐","CHAIN":"链","CHAIR":"椅子","CHANGE":"改变","CHANGING":"变化","CHANNEL":"海峡","CHAPTER":"章节","CHARACTER":"角色","CHARMING":"迷人的","CHART":"图表","CHASE":"追求","CHASING":"追求","CHAT":"聊天","CHATTER":"饶舌","CHEAP":"便宜的","CHECK":"检查","CHEDDAR":"赛达酪","CHEEK":"颊","CHEEKS":"颊","CHEER":"欢呼","CHEERFUL":"快乐的","CHEERING":"愉快","CHEESE":"奶酪","CHEESES":"奶酪（复数）","CHEF":"厨师","CHEFS":"厨师","CHERRIES":"樱桃","CHERRY":"樱桃","CHEST":"胸","CHESTNUT":"栗子","CHEW":"咀嚼","CHEWING":"咀嚼","CHEWY":"有嚼劲的","CHICK":"小鸡","CHICKS":"小鸡","CHILD":"孩子","CHILDREN":"孩子们","CHILL":"冷藏","CHILLED":"冷藏的","CHILLER":"冷却器","CHILLING":"寒冷","CHILLY":"凉飕飕","CHIME":"钟声","CHIMNEY":"烟囱","CHIN":"下巴","CHIP":"碎片","CHIPS":"碎片（复数）","CHIRP":"鸟鸣","CHOCOLATE":"巧克力","CHOICE":"选择","CHOOSE":"选择","CHOPPING":"肋条肉","CHOPSTICK":"筷子","CHUNKS":"大块","CHURCH":"教堂","CHURRO":"西班牙油条","CHUTE":"滑槽","CHUTNEY":"酸辣酱","CIDER":"苹果汁","CINNAMON":"肉桂丝","CIRCLE":"圆形","CIRCLES":"圆周","CITY":"城市","CLAM":"蛤蜊","CLAMS":"蛤","CLAP":"拍手","CLAPPING":"拍手","CLASS":"班级","CLASSROOM":"教室","CLAW":"爪","CLAWS":"爪","CLEAN":"干净的","CLEANING":"干净的","CLEANUP":"清除","CLEAR":"清楚的","CLEARLY":"清楚地","CLERK":"店员","CLEVER":"聪明的","CLICK":"点击","CLIFF":"悬崖","CLIFFS":"悬崖","CLIMATE":"气候","CLIMB":"攀爬","CLIMBER":"攀登者","CLIMBING":"攀登","CLING":"紧贴","CLOCK":"时钟","CLOSE":"关上","CLOSER":"关闭者","CLOSING":"结束","CLOTH":"布料","CLOTHING":"衣服","CLOUD":"云","CLOUDS":"云","CLOUDY":"多云的","CLOVE":"丁香","CLOVER":"三叶草","CLOWNFISH":"小丑鱼","CLUB":"俱乐部","CLUE":"线索","CLUMSY":"笨拙的","COAST":"海岸","COASTAL":"海岸的","COASTLAND":"沿海地区","COASTLINE":"海岸线","COASTS":"海岸","COAT":"外套","COATING":"涂层","COATINGS":"外层（复数）","COBBLER":"水果酥皮派","COCKPIT":"驾驶员座舱","COCOA":"可可粉","COCONUT":"椰子","COD":"鳕鱼","CODE":"代码","CODFISH":"鳕","COFFEE":"咖啡","COIN":"硬币","COINS":"硬币","COLA":"可乐","COLD":"寒冷的","COLDER":"更冷的","COLDEST":"冷的","COLLECT":"收集","COLLEGE":"大学","COLONY":"动物群落","COLOR":"颜色","COLORFUL":"多彩的","COLORING":"上色","COLORS":"颜色","COME":"来","COMET":"彗星","COMFORT":"舒适","COMPARE":"比较","COMPASS":"指南针","COMPETE":"竞争","CONCERT":"音乐会","CONCH":"海螺壳","CONE":"蛋筒","CONFETTI":"彩纸屑","CONSERVE":"蜜饯","CONTAIN":"包含","CONTAINER":"容器","CONTROL":"控制","CONVEYOR":"传送带","COO":"咕咕地叫","COOK":"烹饪","COOKBOOK":"食谱书","COOKIE":"曲奇饼","COOKIES":"曲奇饼（复数）","COOKING":"烹饪","COOKS":"厨子","COOL":"凉爽的","COOLER":"冷却器","COOLING":"冷却","COPPER":"铜","COPY":"抄写","CORAL":"珊瑚","CORALS":"珊瑚（复数）","CORD":"绳索","CORIANDER":"芫荽","CORK":"软木塞","CORN":"玉米","CORNBREAD":"玉米面包","CORNER":"角落","CORNMEAL":"玉蜀黍粉","CORRECT":"正确的","COSMIC":"宇宙的","COST":"要花费","COSTLY":"昂贵的","COTTAGE":"小屋","COTTON":"棉花","COUNT":"数数","COUNTER":"柜台","COUNTING":"计算","COUNTRY":"国家","COUPON":"息票","COURAGE":"勇气","COURSE":"课程","COUSIN":"堂表兄妹","COVE":"小海湾","COVER":"覆盖","COW":"奶牛","COZY":"舒适的","CRAB":"螃蟹","CRABS":"螃蟹","CRACK":"裂缝","CRACKER":"薄脆饼","CRACKERS":"饼干","CRACKLE":"噼啪声","CRAFT":"手艺","CRANBERRY":"越橘","CRANE":"鹤","CRAWFISH":"蛄","CRAWL":"爬行","CRAZY":"疯狂的","CREAM":"奶油","CREAMERY":"乳品厂","CREAMY":"奶油般的","CREATE":"创造","CREATING":"创造","CREATIVE":"有创意的","CREATURE":"人","CREEK":"小溪","CREPE":"绉丝","CREW":"船员","CRICKET":"蟋蟀","CRIMSON":"深红色","CRISP":"脆的","CRISPIER":"更酥脆的","CRISPY":"松脆的","CROISSANT":"羊角包","CROOKED":"钩","CROSS":"穿过","CROSSED":"交叉的","CROSSING":"路口","CROW":"乌鸦","CROWN":"王冠","CRUISE":"乘船游览","CRUISER":"巡洋舰","CRUMB":"碎屑","CRUMBLE":"酥粒甜点","CRUMBLED":"粉碎","CRUMBLY":"酥松的","CRUMBS":"碎屑","CRUNCH":"嘎吱咬","CRUNCHY":"松脆的","CRUSHED":"压碎","CRUST":"酥皮","CRY":"哭","CRYSTAL":"水晶","CUB":"幼兽","CUBE":"立方体","CUBES":"立方体","CUCKOO":"杜鹃鸟","CUCUMBER":"黄瓜","CUP":"杯子","CUPBOARD":"碗柜","CUPCAKE":"纸杯蛋糕","CUPCAKES":"纸杯蛋糕","CUPFUL":"一杯的量","CUPS":"杯子","CURD":"凝乳","CURIOUS":"好奇的","CURL":"拳曲","CURLING":"拳曲","CURLS":"卷花（复数）","CURRANT":"葡萄干","CURRENT":"洋流","CURVED":"曲线","CUSHION":"坐垫","CUSTARD":"蛋奶酱","CUSTOMER":"顾客","CUT":"切","CUTE":"可爱的","CUTTING":"切口","CYCLONE":"龙卷风","CYGNET":"小天鹅","DAD":"爸爸","DADDY":"爸爸","DAFFODIL":"水仙花","DAILY":"每天的","DAINTY":"精致的","DAIRY":"牛奶公司","DAISY":"雏菊","DAMAGE":"损害","DAMP":"潮湿","DANCE":"跳舞","DANCER":"舞者","DANCING":"跳舞","DANGER":"危险","DANGEROUS":"危险的","DARE":"敢","DARK":"黑暗的","DARKER":"更暗的","DARKNESS":"黑暗","DART":"飞镖","DASH":"冲撞","DATE":"日期","DATES":"枣子（复数）","DAUGHTER":"女儿","DAWN":"黎明","DAY":"白天","DAYS":"天","DAYTIME":"白天","DEAL":"交易","DEAR":"亲爱的","DEBRIS":"残骸碎片","DECIDE":"决定","DECIDING":"决定","DECK":"甲板","DECKHAND":"甲板水手","DECORATE":"装饰","DEEP":"深的","DEEPER":"更深","DEEPEST":"最深的","DEEPLY":"深刻地","DEER":"鹿","DEFEND":"防护","DEFENDING":"防护","DEGREE":"程度","DELETE":"删除","DELICACY":"美味点心","DELICIOUS":"美味的","DELIGHT":"喜悦","DELIVER":"递送","DELIVERY":"配送","DENSE":"紧实的","DENTIST":"牙医","DEPART":"出发","DEPTH":"深度","DESCENT":"下降","DESERT":"沙漠","DESIGN":"设计","DESIGNER":"设计师","DESK":"书桌","DESKTOP":"桌面","DESSERT":"甜点","DETECT":"探测","DETECTIVE":"侦探","DEVICE":"装置","DEW":"露珠","DEWDROP":"露水","DIAL":"刻度盘","DIALS":"刻度盘（复数）","DIAMOND":"钻石","DIARY":"日记","DICE":"切丁","DIESEL":"柴油","DIET":"日常饮食","DIG":"挖","DIGGING":"挖","DIM":"暗淡的","DINER":"用餐者","DINGHY":"小船","DINING":"用餐","DINNER":"晚餐","DINOSAUR":"恐龙","DIP":"蘸取","DIPPING":"浸","DIRECTION":"方向","DIRT":"污垢","DIRTY":"脏的","DISCOUNT":"折扣","DISCOVER":"发现","DISCOVERY":"发现","DISH":"盘子","DISPLAY":"展示","DISTANCE":"距离","DISTANT":"远的","DIVE":"潜水","DIVER":"潜水员","DIVERS":"潜水者","DIVIDE":"分开","DIVING":"潜水","DIZZY":"晕眩的","DOCK":"码头","DOCTOR":"医生","DOG":"狗","DOGFISH":"狗鲨","DOLL":"玩偶","DOLLAR":"美元","DOLPHIN":"海豚","DOLPHINS":"海豚","DOME":"圆顶","DONE":"完成","DONKEY":"驴","DONUT":"甜甜圈","DONUTS":"油炸圈饼","DOOR":"门","DOORS":"门","DOT":"点","DOTS":"点","DOUBLE":"两倍","DOUGH":"面团","DOUGHNUT":"甜甜圈","DOVE":"鸽子","DOWN":"向下","DOWNY":"绒毛的","DOZEN":"一打","DRAGON":"龙","DRAIN":"排水","DRAW":"画画","DRAWER":"抽屉","DRAWING":"绘画","DREAM":"梦想","DREAMER":"做梦的人","DRESS":"连衣裙","DRIFT":"漂流","DRIFTING":"漂流物","DRIFTWOOD":"漂流木","DRINK":"喝","DRINKING":"饮料","DRIPPING":"水滴","DRIVE":"开车","DRIVER":"司机","DRIZZLE":"淋上糖浆","DRIZZLED":"淋上酱的","DROP":"滴","DROPS":"滴","DROUGHT":"干旱","DRUM":"鼓","DRY":"干的","DRYING":"晾干","DUCK":"鸭子","DUCKLING":"小鸭子","DUCKS":"鸭子","DUMPLING":"饺子","DUNE":"沙丘","DUST":"灰尘","DUSTY":"灰尘多的","EACH":"每个","EAGLE":"鹰","EAR":"耳朵","EARLY":"早的","EARTH":"地球","EASILY":"容易地","EAST":"东方","EASY":"容易的","EAT":"吃","EATER":"吃的人","EATING":"吃","ECHO":"回声","ECOSYSTEM":"生态系统","EDGE":"边缘","EDIBLE":"可食用的","EEL":"鳗鱼","EGG":"蛋","EGGPLANT":"茄子","EGGS":"蛋","EGRET":"白鹭","EIGHT":"八","ELASTIC":"有弹性的","ELBOW":"手肘","ELECTRIC":"电动的","ELEGANT":"优雅的","ELEMENT":"元素","ELEVEN":"十一","ELM":"榆树","ELSE":"别的","EMERALD":"翡翠","EMPTY":"空的","EMU":"鸸鹋","END":"结尾","ENDURE":"忍受","ENEMY":"敌人","ENERGY":"能量","ENGINE":"发动机","ENGINEER":"工程师","ENJOY":"享受","ENOUGH":"足够的","ENTRANCE":"入口","EQUAL":"相等的","EQUIPMENT":"装备","ERASER":"橡皮擦","EROSION":"腐蚀","ERROR":"错误","ESCAPE":"逃脱","ESCAPING":"逃亡","ESPRESSO":"浓咖啡","EVEN":"平坦的","EVENING":"傍晚","EVENLY":"均匀地","EVERY":"每个","EXACT":"精确的","EXAM":"考试","EXAMINE":"检查","EXAMPLE":"例子","EXCITE":"使兴奋","EXCITED":"兴奋的","EXCITING":"刺激的","EXERCISE":"锻炼","EXPAND":"使膨胀","EXPLAIN":"解释","EXPLORE":"探索","EXPLORER":"探险家","EXPLORING":"探险","EXPRESS":"快车","EXTRA":"额外的","EXTRACT":"提取物","EYE":"眼睛","EYES":"眼睛","FABRIC":"织物","FACE":"脸","FACT":"事实","FACTORIES":"工厂（复数）","FACTORY":"工厂","FAINT":"微弱的","FAIR":"公平的","FAIRY":"仙女","FALCON":"猎隼","FALL":"秋天","FALLING":"落下","FAMILY":"家庭","FAN":"扇子","FANCY":"精致的","FANTASTIC":"极好的","FANTASY":"幻想","FAR":"远的","FARM":"农场","FARMER":"农民","FARTHER":"更远的","FAST":"快的","FASTEN":"拴紧","FASTER":"加快","FASTEST":"最快速的","FAT":"胖的","FATHER":"爸爸","FAVOR":"最爱","FAVORITE":"最喜欢的","FAWN":"小鹿","FEAR":"恐怖","FEARLESS":"大胆的","FEATHER":"羽毛","FEATHERS":"羽毛","FEED":"喂养","FEEDER":"饲养者","FEEL":"感觉","FEELING":"感受","FEET":"双脚","FENCE":"围墙","FENNEL":"茴香","FERRY":"渡船","FESTIVAL":"节日","FEW":"少数","FIELD":"田野","FIELDS":"领域","FIFTY":"五十","FIG":"无花果","FIGHT":"打架","FIGHTING":"打架","FIGURE":"造型","FILL":"填满","FILLING":"馅料","FILLINGS":"馅料（复数）","FILTER":"过滤","FIN":"鱼鳍","FINAL":"最后的","FINALLY":"终于","FINCH":"雀科鸣鸟","FIND":"找到","FINDING":"发现","FINE":"很好的","FINGER":"手指","FINISH":"完成","FINISHED":"完成的","FINS":"鱼鳍（复数）","FIR":"枞树","FIRE":"火","FIRM":"公司","FIRST":"第一","FISH":"鱼","FISHERMAN":"渔夫","FISHING":"鱼","FIT":"合适","FITTING":"适宜","FIVE":"五","FIX":"修理","FIZZ":"嘶嘶响","FIZZY":"嘶嘶作响的","FLAG":"旗帜","FLAGS":"旗帜","FLAME":"火焰","FLAMINGO":"火烈鸟","FLAN":"焦糖布丁","FLAP":"拍动翅膀","FLAPJACK":"烤饼","FLASH":"闪光","FLAT":"平坦的","FLATFISH":"比目鱼","FLATTEN":"压扁","FLAVOR":"口味","FLAVORED":"调味的","FLAVORS":"口味","FLEET":"船队","FLEXIBLE":"易曲的","FLICKER":"闪烁不定","FLIER":"飞行者","FLIGHT":"飞行","FLIGHTS":"飞行","FLIP":"掷","FLIPPER":"鳍状肢","FLIPPING":"掷","FLIT":"轻快掠过","FLOAT":"漂浮","FLOATING":"漂浮的","FLOCK":"鸟群","FLOOD":"洪水","FLOOR":"地板","FLOUNDER":"挣扎","FLOUR":"面粉","FLOW":"流动","FLOWER":"花朵","FLOWERS":"花朵","FLOWING":"流程","FLUFFY":"蓬松的","FLUSHING":"流溢","FLUTTER":"扑扇","FLY":"飞翔","FLYER":"飞鸟","FLYING":"飞翔","FOAM":"泡沫","FOAMY":"全是泡沫的","FOCUS":"专注","FOG":"雾","FOGGY":"雾深的","FOIL":"锡纸","FOLD":"折叠","FOLDING":"翻拌","FOLLOW":"跟随","FOLLOWING":"跟随","FONDANT":"软糖料","FONDUE":"奶酪火锅","FOOD":"食物","FOOT":"脚","FOOTPRINT":"足迹","FORCE":"力量","FOREIGN":"外国的","FOREST":"森林","FORGET":"忘记","FORGOT":"忘了","FORK":"叉子","FORKED":"叉子","FORKS":"叉子","FORM":"形状","FORMING":"成形","FORWARD":"向前的","FOSSIL":"化石","FOSSILS":"化石","FOUNTAIN":"喷泉","FOUR":"四","FOURTH":"第四","FOX":"狐狸","FRAGILE":"易碎的","FRAGRANT":"香气浓郁的","FRECKLES":"雀斑","FREE":"空闲的","FREEDOM":"自由","FREEZE":"结冰","FREEZER":"冷冻柜","FREEZING":"冻结","FRESH":"新鲜的","FRESHNESS":"新鲜度","FRIDAY":"星期五","FRIDGE":"冰箱","FRIED":"油炸的","FRIEND":"朋友","FRIENDLY":"友好的","FRIENDS":"朋友","FRIES":"薯条","FRIGHT":"惊骇","FRITTER":"浪费","FROG":"青蛙","FROM":"从","FRONT":"前面","FROST":"霜","FROSTED":"裹糖霜的","FROSTING":"糖霜","FROSTY":"结霜的","FROTHY":"泡沫丰富的","FROZEN":"冷冻的","FRUIT":"水果","FRUITCAKE":"水果蛋糕","FRUITS":"水果","FRUITY":"水果味的","FRY":"油煎","FUDGE":"软糖","FUEL":"燃料","FULL":"满的","FUN":"乐趣","FUNNY":"有趣的","FUR":"毛皮","FURIOUS":"狂怒的","FURRY":"毛皮的","FUTURE":"未来","FUZZY":"有微毛的","GALAXY":"银河","GALLON":"加仑","GAME":"游戏","GAMES":"比赛","GANACHE":"巧克力甘纳许","GARBAGE":"垃圾","GARDEN":"花园","GARDENER":"园丁","GARDENS":"花园","GAS":"气体","GASP":"喘气","GATE":"大门","GATES":"门","GATHER":"集合","GAUGE":"标准度量","GAZE":"注视","GEAR":"齿轮","GEARS":"齿轮","GEESE":"鹅","GELATIN":"明胶","GELATO":"意式冰淇淋","GEM":"珠宝","GEMSTONE":"宝石","GENTLE":"温和的","GENTLY":"温和地","GET":"得到","GHEE":"印度液体奶油","GHOST":"鬼","GIANT":"巨人","GIFT":"礼物","GIFTS":"礼物","GIGANTIC":"巨大的","GIGGLE":"咯咯笑","GILL":"鱼鳃","GILLS":"鱼鳃（复数）","GINGER":"生姜","GIRL":"女孩","GIVE":"给","GLACIER":"冰川","GLAD":"高兴的","GLANCE":"一瞥","GLASS":"玻璃杯","GLASSES":"眼镜","GLAZE":"釉面","GLIDE":"滑翔","GLIDER":"滑翔机","GLIDING":"滑动","GLISTEN":"闪亮","GLITTER":"闪光","GLITTERY":"闪光的","GLOBAL":"通用的","GLOBE":"地球仪","GLOSSY":"有光泽的","GLOVE":"手套","GLOVES":"手套","GLOW":"赤热","GLOWING":"发光的","GLOWWORM":"萤火虫","GLUE":"胶水","GLUTEN":"面筋","GOAL":"目标","GOAT":"山羊","GOGGLES":"眼睛瞪视","GOLD":"金子","GOLDEN":"金色的","GOLDFISH":"金鱼","GOLF":"高尔夫球","GOOD":"好的","GOODBYE":"再见","GOODS":"货物","GOOEY":"胶粘的","GOOSE":"鹅","GOSLING":"小鹅","GOT":"谷草转氨酶","GRAB":"抓握","GRABBING":"抓握","GRADE":"年级","GRAIN":"谷粒","GRAM":"克","GRANDPA":"爷爷","GRANDSON":"孙子","GRANOLA":"烤燕麦片","GRAPE":"葡萄","GRAPES":"葡萄","GRAPEVINE":"葡萄藤","GRASS":"草","GRATE":"擦成丝","GRATEFUL":"感激的","GRAVITY":"地心引力","GRAY":"灰色","GREAT":"很棒的","GREATEST":"最棒的","GREEDY":"贪婪的","GREEN":"绿色","GRILL":"烤架","GRILLED":"烤过的","GROUND":"地面","GROUP":"小组","GROVE":"小树林","GROW":"生长","GROWING":"生长","GUARD":"守卫","GUARDING":"守卫者","GUAVA":"番石榴","GUESS":"猜","GUEST":"客人","GUIDE":"导游","GUIDING":"引导的","GUITAR":"吉他","GULF":"海湾","GULL":"海鸥","GUM":"口香糖","GUMDROP":"软糖","GUMDROPS":"软糖","GUMMIES":"软糖粒","GUMMY":"软糖","GUPPY":"古比","GUST":"一阵风","GUSTY":"刮风的","HABITAT":"栖息地","HADDOCK":"黑线鳕","HAIL":"冰雹","HAIR":"头发","HALF":"一半","HALFWAY":"中途的","HALL":"门厅","HAM":"火腿","HAMMOCK":"吊床","HAND":"手","HANDLE":"把手","HANG":"悬挂","HANGAR":"棚厂","HAPPILY":"高兴地","HAPPINESS":"幸福","HAPPY":"开心的","HARBOR":"港口","HARD":"困难的","HARE":"野兔","HARMONY":"和声","HAS":"有","HAT":"帽子","HATCH":"孵化","HATS":"帽子","HAVE":"有","HAWK":"鹰","HAY":"干草","HAZE":"薄雾","HAZEL":"榛树","HAZELNUT":"榛子","HAZY":"朦胧的","HEAD":"头","HEADS":"头","HEALTH":"健康","HEALTHY":"健康的","HEAR":"听到","HEARING":"听到","HEART":"心脏","HEARTS":"心","HEAT":"加热","HEATER":"加热器","HEATING":"热","HEAVY":"重的","HEDGE":"树篱","HEIGHT":"高度","HELM":"船舵","HELMET":"钢盔","HELP":"帮助","HELPER":"帮忙者","HELPFUL":"有帮助的","HELPING":"帮忙","HEN":"母鸡","HER":"她的","HERE":"在这里","HERMIT":"隐士","HERO":"英雄","HEROINE":"巾帼英雄","HERON":"鹭","HERRING":"青鱼","HIDDEN":"隐藏的","HIDE":"藏","HIDEOUT":"隐匿处","HIDING":"兽皮","HIGH":"高的","HIGHER":"上扬","HIGHEST":"最高","HIKING":"徒步旅行","HILL":"小山","HILLS":"小山","HILLTOP":"小山顶","HIM":"他","HIS":"他的","HISS":"嘶嘶声","HIT":"打击","HITCH":"猛拉","HOLD":"握住","HOLDING":"把握","HOLE":"孔","HOLIDAY":"假日","HOLLOW":"中空的","HOME":"家","HOMEWORK":"家庭作业","HONEY":"蜂蜜","HONEYCOMB":"蜂巢","HOOF":"蹄","HOOK":"钩","HOOKS":"钩","HOOT":"叫嚣","HOP":"跳跃","HOPE":"希望","HOPING":"希望","HOPPING":"单脚跳","HORIZON":"地平线","HORN":"号角","HORNS":"角","HORSE":"马","HORSES":"马","HOT":"热的","HOTEL":"酒店","HOUR":"小时","HOURS":"小时","HOUSE":"房子","HOUSES":"房子","HOVER":"盘旋","HOW":"怎样","HUG":"紧抱","HUGE":"极大的","HULL":"船体","HUM":"哼唱","HUMID":"潮湿的","HUNDRED":"一百","HUNGRY":"饿的","HUNT":"狩猎","HUNTER":"猎人","HUNTING":"狩猎","HURRICANE":"飓风","HURRY":"匆忙","HUT":"小屋","ICE":"冰","ICEBERG":"冰山","ICECAP":"常积不消的冰","ICED":"加冰的","ICICLE":"冰柱","ICING":"糖衣","ICINGS":"糖霜（复数）","ICY":"冰的","IDEA":"主意","IMAGINE":"想像","INCLUDE":"包括","INDOORS":"在室内","INFLATE":"使膨胀","INK":"墨汁","INLAND":"内陆的","INLET":"小海湾","INSECT":"昆虫","INSIDE":"里面","INTEREST":"兴趣","INTERNET":"互联网","INVENTION":"发明","INVENTOR":"发明家","INVITE":"邀请","ISLAND":"岛屿","ISLANDS":"岛","ITEM":"物品","IVORY":"象牙色","JACKET":"夹克","JAM":"果酱","JAMS":"果酱（复数）","JANUARY":"一月","JAR":"广口瓶","JARS":"广口瓶","JAW":"颚","JAY":"松鸦","JEANS":"牛仔裤","JELLIES":"果冻","JELLY":"果冻","JELLYBEAN":"豆形软糖的一种","JELLYFISH":"水母","JET":"喷气机","JEWEL":"珠宝","JOB":"工作","JOIN":"加入","JOKE":"笑话","JOLLY":"愉快的","JOURNEY":"旅程","JOY":"喜悦","JUG":"水壶","JUICE":"果汁","JUICER":"榨汁机","JUICY":"多汁液的","JULY":"七月","JUMP":"跳跃","JUMPING":"跳跃","JUNE":"六月","JUNGLE":"丛林","JUST":"刚刚","KAYAK":"皮划艇","KEEP":"保留","KEEPER":"监护人","KEFIR":"开菲尔酸奶","KELP":"海带","KETCHUP":"番茄酱","KETTLE":"水壶","KEY":"钥匙","KEYBOARD":"键盘","KEYS":"钥匙","KICK":"踢","KID":"小孩","KIND":"善良的","KINDNESS":"善良","KING":"国王","KINGDOM":"王国","KISS":"亲吻","KITE":"风筝","KITES":"风筝","KITTEN":"小猫","KITTENS":"小猫","KIWI":"猕猴桃","KNEAD":"揉","KNEADING":"揉面","KNEE":"膝盖","KNIFE":"小刀","KNIVES":"小刀","KNOCK":"敲门","KNOT":"结","KNOW":"知道","KRILL":"磷虾","KUMQUAT":"金橘","LAB":"实验室","LABEL":"标签","LABELS":"标签","LADDER":"梯子","LADLE":"勺子","LADYBUG":"瓢虫","LAGOON":"环礁湖","LAKE":"湖泊","LAKES":"湖","LAMB":"小羊","LAMP":"灯","LAND":"陆地","LANDING":"陆地","LANDS":"陆地","LANE":"小路","LANGUAGE":"语言","LANTERN":"灯笼","LAPTOP":"笔记本电脑","LARGE":"大的","LARK":"云雀","LAST":"最后的","LATE":"迟到的","LATELY":"最近","LATER":"稍后","LATTE":"拿铁咖啡","LAUGH":"笑","LAUGHING":"笑","LAUGHTER":"笑声","LAUNCH":"下水","LAVENDER":"薰衣草","LAWN":"草地","LAY":"产卵","LAYER":"层","LAYERS":"层次","LAZY":"懒惰的","LEAD":"铅","LEADER":"领袖","LEADING":"铅","LEAF":"叶子","LEAP":"跳跃","LEARN":"学习","LEARNING":"学习","LEAVE":"离开","LEAVES":"树叶","LEEK":"韭","LEFT":"左边","LEG":"腿","LEGEND":"传说","LEGS":"腿","LEMON":"柠檬","LEMONADE":"柠檬水","LEMONS":"柠檬","LEND":"借给","LENGTH":"长度","LESS":"更少的","LESSON":"课","LET":"让","LETTER":"字母","LETTERS":"信","LETTUCE":"生菜","LEVER":"操纵杆","LEVERS":"控制杆（复数）","LIBRARY":"图书馆","LICORICE":"甘草","LID":"盖子","LIE":"躺下","LIFE":"生活","LIFEBOAT":"救生艇","LIFEGUARD":"卫兵","LIFT":"升起","LIFTING":"举起","LIGHT":"光","LIGHTER":"更轻的","LIGHTNING":"闪电","LIGHTS":"光","LIKE":"喜欢","LILAC":"丁香","LILY":"百合","LIMB":"四肢","LIME":"青柠","LINE":"线","LION":"狮子","LIONFISH":"狮子鱼","LIONS":"狮子","LIP":"嘴唇","LIQUID":"液体","LIST":"清单","LISTEN":"听","LITER":"公升","LITTER":"垃圾","LITTLE":"小的","LIVE":"居住","LIVELY":"活泼的","LIVING":"生活的","LOAD":"负荷","LOAF":"一条面包","LOBBY":"大厅","LOBSTER":"龙虾","LOBSTERS":"龙虾","LOCAL":"当地的","LOCATE":"找到位置","LOCK":"锁","LOG":"原木","LOLLIPOP":"棒棒糖","LONELY":"孤单的","LONG":"长的","LONGER":"比较久","LONGEST":"最长的","LOOK":"看","LOOKING":"一看","LOOKOUT":"注意","LOOP":"环","LOSE":"输掉","LOST":"迷路的","LOT":"许多","LOUD":"大声的","LOUDER":"大声一点","LOUDLY":"大声地","LOVE":"爱","LOVELY":"可爱的","LOW":"低的","LOWER":"低的","LOWEST":"最低的","LOWLAND":"低地","LOYAL":"忠诚的","LUCK":"运气","LUCKIER":"更幸运的","LUCKY":"幸运的","LUGGAGE":"行李","LUNCHBOX":"午餐盒","LUNGS":"肺","LYCHEE":"荔枝","MACARON":"马卡龙","MACAROON":"椰蓉小甜饼","MACAW":"金刚鹦鹉","MACHINE":"机器","MACHINERY":"机械设备","MACHINES":"机器","MACKEREL":"鲭鱼","MAD":"疯狂的","MADE":"人工制成的","MAGIC":"魔法","MAGICAL":"神奇的","MAGNET":"磁铁","MAGPIE":"鹊","MAIL":"邮件","MAKE":"制作","MAKING":"制造","MALT":"麦芽","MALTED":"麦芽","MAMMAL":"哺乳动物","MAN":"男人","MANATEE":"海牛","MANGO":"芒果","MANTA":"蝠鲼","MANY":"多数","MAP":"地图","MAPLE":"枫","MAPS":"地图","MARBLE":"大理石","MARINE":"舰队","MARK":"记号","MARKET":"市场","MARMALADE":"果酱","MARS":"损毁","MARSH":"沼泽","MARZIPAN":"杏仁糖","MASCOT":"吉祥物","MASH":"捣碎","MASK":"潜水面罩","MAST":"桅","MAT":"垫","MATCH":"比赛","MATE":"伙伴","MATH":"数学","MAY":"可能","MAYBE":"也许","MEADOW":"草地","MEAL":"一餐","MEAN":"意思是","MEASURE":"测量","MEDAL":"奖牌","MEDIUM":"中等的","MEET":"见面","MEETING":"会","MELLOW":"香醇的","MELON":"瓜","MELT":"融化","MELTED":"融化的","MELTING":"融化中","MEN":"男人们","MENU":"菜单","MERCHANT":"商人","MERINGUE":"蛋白霜","MERMAID":"美人鱼","MESSAGE":"消息","METAL":"金属","METEOR":"流星","MICE":"老鼠","MIDDLE":"中间","MIDWAY":"中途","MIGRATE":"移动","MILE":"英里","MILK":"牛奶","MILKSHAKE":"奶昔","MILKY":"奶香的","MILL":"压榨机","MILLET":"小米","MIND":"思想","MINERAL":"矿物","MINI":"迷你的","MINNOW":"小鱼","MINNOWS":"小鱼（复数）","MINT":"薄荷","MINTY":"有薄荷香的","MINUTE":"分","MIRROR":"镜子","MISS":"想念","MISSING":"失误","MISSION":"任务","MIST":"雾","MISTY":"有雾的","MITTEN":"连指手套","MIX":"混合","MIXER":"搅拌机","MIXING":"混合","MIXTURE":"混合物","MOCHA":"穆哈上等咖啡","MOIST":"潮湿的","MOLASSES":"糖蜜","MOLD":"模具","MOLLUSK":"软体动物","MOM":"妈妈","MONDAY":"星期一","MONEY":"钱","MONKEY":"猴子","MONSOON":"季风","MONSTER":"怪兽","MONTH":"月份","MONTHS":"月","MONUMENT":"纪念碑","MOON":"月亮","MOOSE":"麋","MORE":"更多的","MORNING":"早晨","MOSS":"苔藓","MOST":"最多","MOTH":"蛾害","MOTHER":"妈妈","MOTION":"运动","MOTOR":"马达","MOUNTAIN":"高山","MOUSE":"老鼠","MOUSSE":"慕斯","MOUTH":"嘴","MOVE":"移动","MOVEMENT":"运动","MOVIE":"电影","MOVIES":"电影","MOVING":"移动的","MUCH":"大量","MUD":"泥","MUFFIN":"松饼","MUFFINS":"松饼","MUG":"马克杯","MUSCLE":"肌肉","MUSIC":"音乐","MUSICAL":"音乐的","MUSSEL":"贻贝","MUSSELS":"贻贝","MUST":"必须","MYSTERY":"谜团","NAME":"名字","NAP":"小睡","NAPKIN":"餐巾","NAPKINS":"餐巾（复数）","NARROW":"狭窄的","NARWHAL":"独角鲸","NASTY":"讨厌的","NATIONAL":"国家的","NATURAL":"自然的","NATURE":"大自然","NAUGHTY":"顽皮的","NAUTILUS":"鹦鹉螺","NAVY":"海军","NEAR":"近的","NEARBY":"附近的","NEARER":"较近","NEAREST":"最近的","NEARLY":"几乎","NEAT":"整洁的","NECK":"脖子","NECTAR":"花蜜","NEED":"需要","NEEDLE":"针","NEIGHBOR":"邻居","NERVOUS":"紧张的","NEST":"鸟巢","NESTS":"鸟巢","NET":"网","NETS":"网","NEVER":"从不","NEW":"新的","NEWS":"新闻","NEXT":"下一个","NICE":"美好的","NIGHT":"夜晚","NIGHTS":"夜","NINE":"九","NOBODY":"没有人","NOD":"点头","NOISE":"噪音","NOISY":"嘈杂的","NOODLE":"面条","NOON":"中午","NORTH":"北方","NORTHERN":"北方人","NOSE":"鼻子","NOTE":"便条","NOTEBOOK":"笔记本","NOTICE":"注意到","NOUGAT":"牛轧糖","NOW":"现在","NOZZLE":"裱花嘴","NUMBER":"数字","NURSE":"护士","NURSERY":"托儿所","NUT":"坚果","NUTMEG":"肉豆蔻","NUTS":"坚果","NUTTY":"坚果味的","OAK":"橡树","OAR":"桨","OAT":"燕麦","OATCAKE":"燕麦饼","OATMEAL":"燕麦粥","OATS":"燕麦","OBJECT":"物体","OBSERVE":"觉察到","OCEAN":"海洋","OCEANIC":"海洋的","OCTOBER":"十月","OCTOPUS":"章鱼","ODD":"奇数的","OFF":"关着的","OFFER":"提供","OFFICE":"办公室","OFTEN":"经常","OIL":"油","OILY":"油的","OLD":"老的","OLIVE":"橄榄","ONCE":"一次","ONE":"一","ONLINE":"在线的","ONLY":"只有","OPEN":"打开","OPENING":"打开","ORANGE":"橙子","ORANGES":"柑橘","ORBIT":"轨道","ORCA":"虎鲸","ORCHARD":"果园","ORDER":"点餐","ORDERS":"订单（复数）","ORGAN":"风琴","ORGANIZE":"整理","OTHER":"其他的","OTTER":"水獭","OTTERS":"水獭","OUNCE":"盎司","OUT":"外面","OUTDOOR":"户外的","OUTSIDE":"外面","OVAL":"椭圆形","OVEN":"烤箱","OVER":"结束","OVERFLOW":"溢出","OWL":"猫头鹰","OWLET":"小猫头鹰","OWLS":"猫头鹰","OWN":"自己的","OWNER":"拥有者","OXYGEN":"氧","OYSTER":"牡蛎","OYSTERS":"牡蛎","PACIFIC":"太平洋","PACK":"打包","PACKAGE":"包装盒","PACKET":"小包","PACKING":"打包中","PADDING":"衬垫","PADDLE":"桨","PADDLING":"桨","PAGE":"书页","PAIL":"桶","PAINT":"绘画","PAINTER":"画家","PAINTING":"绘画","PAIR":"一双","PAIRING":"配对","PALACE":"宫殿","PALE":"栅栏","PALETTE":"调色板","PALM":"手掌","PAN":"平锅","PANCAKE":"煎饼","PANCAKES":"薄烤饼","PANDA":"熊猫","PANTRY":"食品柜","PANTS":"裤子","PAPAYA":"番木瓜树","PAPER":"纸","PAPRIKA":"红椒粉","PARCEL":"包裹","PARENT":"父亲或母亲","PARK":"公园","PARKING":"停车","PARROT":"鹦鹉","PARSLEY":"皱叶欧芹","PART":"部分","PARTNER":"伙伴","PARTY":"派对","PASS":"经过","PASSENGER":"乘客","PASSING":"经过","PASSION":"激情","PASSPORT":"护照","PASSWORD":"密码","PAST":"过去","PASTA":"意面","PASTRIES":"油酥点心","PASTRY":"酥皮点心","PASTURE":"牧场","PATCH":"片","PATH":"路径","PATHS":"路径","PATHWAY":"路径","PATIENCE":"耐性","PATROL":"巡逻","PATTERN":"图案","PAW":"爪","PAY":"付款","PAYMENT":"付款","PEA":"豌豆","PEACEFUL":"平静的","PEACH":"桃子","PEACHES":"桃子","PEACHY":"桃子味的","PEACOCK":"孔雀","PEAK":"山峰","PEANUT":"花生","PEANUTS":"花生","PEAR":"梨","PEARL":"珍珠","PEARLS":"珍珠","PEARS":"梨（复数）","PEBBLE":"小圆石","PEBBLES":"鹅卵石","PECAN":"美洲山核桃","PECK":"啄","PEEL":"削皮","PEELED":"皮","PEEP":"一瞥","PELICAN":"鹈鹕","PELICANS":"鹈鹕（复数）","PEN":"钢笔","PENCIL":"铅笔","PENGUIN":"企鹅","PENGUINS":"企鹅","PENINSULA":"半岛","PEOPLE":"人们","PERCH":"栖木","PERFECT":"完美的","PERSON":"人","PERSONAL":"个人的","PET":"宠物","PETAL":"花瓣","PETALS":"花瓣","PETS":"宠物","PHANTOM":"幻影","PHONE":"电话","PHOTO":"照片","PIANO":"钢琴","PICK":"挑选","PICKING":"精选","PICKLE":"盐卤","PICKUP":"拾起","PICNIC":"野餐","PICTURE":"图片","PIE":"馅饼","PIECE":"块","PIECES":"块","PIER":"码头","PIES":"馅饼","PIG":"猪","PIGEON":"鸽子","PIKE":"梭子鱼","PILLOW":"枕头","PILOT":"飞行员","PILOTS":"飞行员","PIN":"别针","PINCH":"捏","PINE":"松树","PINEAPPLE":"菠萝","PINK":"粉色","PIPE":"管道","PIPED":"挤花的","PIPEFISH":"海龙","PIPELINE":"管道","PIPES":"管","PIPING":"裱花","PIRATE":"海盗","PIRATES":"海盗","PISTACHIO":"开心果","PISTON":"活塞","PISTONS":"活塞（复数）","PIZZA":"披萨","PLACE":"地方","PLAN":"计划","PLANE":"飞机","PLANES":"平面","PLANET":"行星","PLANKTON":"浮游生物","PLANT":"植物","PLANTS":"植物","PLASTIC":"塑料","PLATE":"盘子","PLAY":"玩耍","PLAYER":"运动员","PLAYFUL":"爱打趣的","PLAYING":"游戏","PLEASANT":"令人愉快","PLEASE":"请","PLUM":"李子","PLUMAGE":"羽毛","PLUMS":"李子","PLUNGE":"猛地跃入","POCKET":"口袋","POD":"鲸群","POINT":"指向","POINTED":"点","POINTING":"点","POISON":"毒药","POISONOUS":"有毒的","POLAR":"两极的","POLICE":"警察","POLISH":"抛光","POLITE":"有礼貌的","POLLUTION":"污染","POND":"池塘","PONY":"矮种马","POOL":"水池","POOR":"贫穷的","POP":"砰然声","POPCORN":"爆米花","POPPING":"砰然声","POPPY":"虞美人","POPSICLE":"冰棍","POPULAR":"受欢迎的","PORK":"猪肉","PORPOISE":"海豚","PORRIDGE":"粥","PORT":"港口","POST":"邮寄","POSTCARD":"明信片","POSTER":"海报","POTATO":"土豆","POUND":"磅","POUR":"倒入","POURING":"倾倒","POWDER":"粉末","POWDERED":"粉末状的","POWER":"力","POWERFUL":"有力的","PRACTICE":"练习","PRAIRIE":"大草原","PRALINE":"果仁糖","PRANK":"开玩笑","PRAWN":"明虾","PRECIOUS":"珍贵的","PREDATOR":"食肉动物","PREEN":"用嘴整理","PREPARE":"准备","PRESENT":"礼物","PRESERVE":"保存","PRESS":"压","PRESSING":"压","PRESSURE":"压力","PRETTY":"漂亮的","PRETZEL":"椒盐卷饼","PREY":"被掠食者","PRICE":"价格","PRICES":"价格","PRICKLY":"多刺的","PRINCESS":"公主","PRINT":"打印","PRINTER":"打印机","PRIZE":"奖品","PROBLEM":"问题","PROMISE":"承诺","PROTECT":"保护","PROUD":"自豪的","PRUNE":"西梅干","PRUNES":"西梅干（复数）","PUBLIC":"公共的","PUDDING":"布丁","PUDDLE":"小池","PUFF":"鼓起","PUFFER":"河豚","PUFFIN":"海鹦","PUFFING":"一阵喷烟","PUFFS":"泡芙（复数）","PULL":"拉","PULLING":"拉","PUMP":"抽水机","PUMPKIN":"南瓜","PUNCH":"打洞器","PUP":"小狗","PUPPIES":"小狗","PUPPY":"小狗","PURE":"纯的","PURPLE":"紫色","PURSE":"零钱包","PUSH":"推","PUSHING":"推","PUT":"放","PUZZLE":"拼图","QUACK":"鸭叫声","QUAIL":"鹌鹑","QUARTER":"四分之一","QUESTION":"问题","QUICK":"快的","QUICKLY":"迅速地","QUIET":"安静的","QUIETER":"消音装置","QUIETLY":"安静地","QUIZ":"小测验","RABBIT":"兔子","RABBITS":"兔子","RACCOON":"浣熊","RACE":"比赛","RACING":"赛跑","RACK":"置物架","RADAR":"雷达","RADIANT":"光彩照人","RADIO":"收音机","RADISH":"小萝卜","RAFT":"木筏","RAG":"碎布","RAIN":"雨","RAINBOW":"彩虹","RAINCOAT":"雨衣","RAINY":"下雨的","RAISE":"上升","RAISIN":"葡萄干","RAISINS":"葡萄干","RAPID":"迅速的","RAPIDLY":"飞快地","RARE":"稀罕的","RASPBERRY":"覆盆子","RAT":"老鼠","RAVEN":"渡鸦","RAW":"生的","RAY":"鳐鱼","RAYS":"光线","REACH":"到达","REACHING":"伸出","READ":"阅读","READING":"阅读","READY":"准备好的","REAL":"真的","REALLY":"真的","REASON":"原因","RECEIPT":"收据","RECEIVE":"收到","RECIPE":"食谱","RECIPES":"食谱","RECORD":"记录","RECYCLE":"使再循环","RECYCLING":"回收利用","RED":"红色","REDUCE":"减少","REED":"芦苇","REEF":"珊瑚礁","RELAX":"放松","RELAXING":"放松","RELEASE":"释放","REMEMBER":"记得","REPAIR":"修理","REPEAT":"重复","REPLY":"回复","REPORT":"报告","REPTILE":"爬行动物","RESCUE":"救援","RESEARCH":"研究","RESERVE":"保护区","RESIST":"抵抗","RESORT":"度假胜地","REST":"休息","RESTING":"休息","RESULT":"结果","RETURN":"返回","REUSABLE":"可以再度使用的","REUSE":"再使用","REWARD":"奖赏","RHUBARB":"大黄","RHYTHM":"节奏","RHYTHMIC":"有节奏的","RIBBON":"丝带","RIBBONS":"缎带","RICE":"米饭","RICH":"浓郁的","RIDE":"骑车","RIGHT":"正确的","RING":"戒指","RINSE":"清洗","RIPE":"成熟的","RIPPLE":"涟波","RIPPLES":"涟波","RISE":"上升","RISING":"上升","RIVER":"河流","RIVERBANK":"河堤","RIVERBED":"河床","RIVERS":"河","ROAD":"道路","ROADS":"路","ROAM":"漫游","ROAST":"烘烤","ROBIN":"知更鸟","ROBOT":"机器人","ROCK":"岩石","ROCKET":"火箭","ROCKFISH":"岩鱼","ROCKING":"岩石","ROCKS":"岩石","ROCKY":"岩石的","ROD":"竿","ROLL":"卷起","ROLLER":"滚轮","ROLLING":"滚动","ROLLS":"面包卷","ROOF":"屋顶","ROOFTOP":"屋顶","ROOM":"房间","ROOST":"栖木","ROOSTER":"公鸡","ROOT":"根","ROPE":"绳","ROPES":"绳","ROSE":"玫瑰","ROSEBUD":"蔷薇花蕾","ROSEMARY":"迷迭香","ROSES":"玫瑰","ROSY":"蔷薇色的","ROTATE":"辐状的","ROTATING":"转动的","ROTATION":"转动","ROTOR":"转子","ROUGH":"粗糙的东西","ROUND":"圆","ROUNDED":"圆润的","ROUTE":"路线","ROW":"排","ROWING":"排","RUBBER":"橡皮","RUBBING":"摩擦","RUBY":"红宝石","RUDDER":"舵","RULE":"规则","RULER":"尺子","RUN":"跑","RUNNING":"跑步","RUNNY":"稀的","RUNWAY":"跑道","RURAL":"乡下的","RUSH":"冲刺","RUSHING":"奔涌","RUSTLE":"沙沙声","RUSTY":"生锈的","RYE":"黑麦","SACK":"麻袋","SAD":"伤心的","SAFE":"安全的","SAFEGUARD":"保卫","SAFELY":"安全地","SAFETY":"安全","SAFFRON":"藏红花","SAID":"说过","SAIL":"帆","SAILBOAT":"帆船","SAILFISH":"旗鱼","SAILING":"帆船运动","SAILOR":"水手","SAILORS":"水手","SAILS":"帆","SALAD":"沙拉","SALE":"出售","SALES":"销售","SALMON":"鲑鱼","SALT":"盐","SALTWATER":"盐水的","SALTY":"有盐分的","SAME":"相同的","SAMPLE":"样品","SAND":"沙子","SANDALS":"凉鞋","SANDBAG":"沙袋","SANDBANK":"沙洲","SANDBAR":"沙洲","SANDWICH":"三明治","SANDY":"沙的","SAP":"树液","SARDINE":"沙丁鱼","SATIN":"缎子","SATURDAY":"星期六","SAUCE":"酱汁","SAUCER":"茶碟","SAVE":"保存","SAVING":"救球","SAW":"看见了","SAY":"说","SCALE":"秤","SCALES":"秤","SCALLOP":"扇贝","SCARE":"惊吓","SCARED":"害怕的","SCARF":"围巾","SCARLET":"鲜红色","SCARY":"容易受惊的","SCATTER":"撒开","SCENERY":"风景","SCENT":"香气","SCHEDULE":"时间表","SCHOOL":"学校","SCIENCE":"科学","SCIENTIST":"科学家","SCONE":"司康饼","SCONES":"司康饼（复数）","SCOOP":"舀取","SCOOPING":"铲子","SCOOTER":"滑板车","SCORE":"得分","SCREAM":"尖叫声","SCREAMING":"尖叫声","SCREEN":"屏幕","SCREW":"螺丝","SCULPTURE":"雕塑","SEA":"大海","SEABED":"海底","SEABIRD":"海鸟","SEAFLOOR":"海底","SEAFOOD":"海鲜","SEAGULL":"鸥","SEAGULLS":"鸥","SEAHORSE":"海马","SEAL":"海豹","SEALS":"海豹（复数）","SEAPORT":"海港","SEARCH":"寻找","SEARCHING":"搜寻","SEASHELL":"海贝壳","SEASHORE":"海岸","SEASICK":"晕船的","SEASIDE":"海滨","SEASON":"季节","SEASONAL":"季节的","SEASONS":"季节","SEAT":"座位","SEAWEED":"海藻","SECOND":"第二","SECRET":"秘密","SECURE":"系牢","SEE":"看见","SEED":"种子","SEEDLESS":"无核的","SEEDS":"种子","SEEING":"看见","SEEK":"寻求","SEEM":"象是","SELL":"卖","SELLING":"卖","SEND":"发送","SENSE":"感应","SEPARATE":"独立件","SERVE":"端上","SERVER":"服务员","SERVICE":"服务","SERVING":"可作用","SERVINGS":"份数","SESAME":"芝麻","SET":"落下","SETTING":"日落","SETTLE":"有背长椅","SEVEN":"七","SEVERAL":"几个的","SEW":"缝纫","SHADE":"荫","SHADOW":"影子","SHADOWY":"有影的","SHAKE":"摇晃","SHAKES":"奶昔（复数）","SHAKING":"摇动","SHALLOW":"浅的","SHAPE":"形状","SHAPES":"形状","SHARE":"分享","SHARK":"鲨鱼","SHARKS":"鲨鱼","SHARP":"半升音调","SHE":"她","SHEEP":"绵羊","SHEET":"薄片","SHELF":"架子","SHELL":"贝壳","SHELLFISH":"贝","SHELLS":"贝壳","SHELTER":"庇护所","SHELVES":"架子","SHERBET":"冰冻果子露","SHIMMER":"微光","SHINE":"照耀","SHINIEST":"最闪亮的","SHINING":"闪耀的","SHINY":"有光泽的","SHIP":"船","SHIPMATE":"同船水手","SHIPS":"船","SHIPWRECK":"遇难船","SHIRT":"衬衫","SHOE":"鞋子","SHOES":"鞋","SHOP":"商店","SHOPPING":"购物","SHORE":"海岸","SHORELINE":"海岸线","SHORT":"短的","SHORTCAKE":"奶油酥饼","SHORTS":"短裤","SHOULDER":"肩","SHOUT":"呼喊","SHOVEL":"铲","SHOW":"展示","SHOWER":"淋浴","SHOWERS":"阵雨","SHOWING":"显示","SHRIEK":"尖锐的响声","SHRIMP":"虾","SHRINK":"收缩","SHUT":"关上","SHY":"害羞的","SICK":"生病的","SIDE":"旁边","SIFT":"过筛","SIGH":"叹息","SIGHING":"叹息","SIGN":"签名","SIGNAL":"信号","SIGNS":"符号","SILENCE":"沉默","SILENT":"安静的","SILK":"丝绸","SILKY":"丝的","SILLY":"傻乎乎的","SILVER":"银色的","SING":"唱歌","SINGER":"歌手","SINGING":"唱歌","SINGLE":"单个的","SINK":"下沉","SINKING":"藏垢的场所","SIP":"小口喝","SIREN":"警报器","SISTER":"姐妹","SIT":"坐","SITTING":"坐","SIX":"六","SIZE":"尺寸","SIZZLING":"发出嘶嘶声","SKATE":"滑冰","SKETCH":"素描","SKI":"滑雪","SKIES":"天空","SKIING":"滑雪","SKILL":"技术","SKILLFUL":"熟练的","SKIN":"皮肤","SKIP":"跳过","SKIPPER":"船长","SKIRT":"短裙","SKULL":"头盖骨","SKY":"天空","SKYLARK":"云雀","SKYWARD":"向着天空","SKYWAY":"航线","SLEEP":"睡觉","SLEEPING":"睡眠","SLEEPY":"困倦的","SLEET":"雨夹雪","SLICE":"薄片","SLICED":"切片的","SLICES":"薄片","SLICING":"薄的切片","SLIDE":"滑","SLIDING":"滑","SLIM":"瘦的","SLIP":"滑","SLIPPER":"拖鞋","SLIPPERS":"拖鞋","SLIPPERY":"湿滑的","SLIPPING":"滑","SLOPE":"倾斜","SLOW":"慢的","SLOWLY":"慢慢地","SLUSH":"烂泥","SMALL":"小的","SMALLER":"较小","SMART":"聪明的","SMELL":"气味","SMELLING":"闻味道","SMILE":"微笑","SMILING":"微笑着","SMOKE":"烟","SMOOTH":"光滑的","SMOOTHER":"更光滑的","SMOOTHIE":"冰沙","SMOOTHLY":"平稳地","SNACK":"零食","SNAIL":"蜗牛","SNAKE":"蛇","SNAP":"啪的一声","SNAPPER":"咬人的狗","SNEAK":"溜走","SNEAKING":"鬼鬼祟祟做事","SNIFFING":"以鼻吸气","SNORKEL":"潜水呼吸管","SNOW":"雪","SNOWBALL":"雪球","SNOWMAN":"雪人","SNOWY":"下雪的","SOAP":"肥皂","SOAR":"翱翔","SOARING":"高扬","SOCCER":"足球","SOCK":"袜子","SODA":"苏打水","SOFA":"沙发","SOFT":"柔软的","SOFTER":"更柔软","SOFTLY":"柔和地","SOFTNESS":"柔软","SOIL":"土壤","SOLAR":"太阳的","SOLID":"固体","SOLUTION":"解决办法","SOME":"一些","SON":"儿子","SONAR":"声纳","SONG":"歌曲","SONGS":"歌","SOON":"很快","SORBET":"果汁冰糕","SORRY":"对不起","SORT":"种类","SORTING":"分类","SOUFFLE":"杂音","SOUND":"声音","SOUR":"酸的","SOUTH":"南方","SOUTHERN":"南方人","SOYBEAN":"大豆","SPACE":"太空","SPADE":"铲子","SPAN":"跨度","SPARK":"火花","SPARKLE":"闪闪发光","SPARKLING":"闪亮的","SPARKLY":"闪闪发光","SPARROW":"麻雀","SPATULA":"刮刀","SPATULAS":"刮刀（复数）","SPEAK":"说话","SPEAKING":"说话","SPECIAL":"特别的","SPECIES":"物种","SPEED":"速率","SPEEDBOAT":"高速游艇","SPEEDY":"快速的","SPELL":"拼写","SPELLING":"拼写","SPEND":"花费","SPHERE":"球","SPICY":"香的","SPIDER":"蜘蛛","SPIKE":"长钉","SPILL":"溢出","SPIN":"旋转","SPINE":"尖刺","SPINES":"背骨","SPINNER":"旋转器","SPINNING":"旋转","SPIRAL":"螺旋","SPIRIT":"精神","SPIT":"唾液","SPLASH":"飞溅","SPLASHING":"飞溅","SPLATTER":"飞溅","SPLIT":"劈开","SPONGE":"海绵","SPOON":"勺子","SPOONFUL":"一匙","SPOONS":"勺子","SPOT":"斑点","SPOTLESS":"一尘不染","SPOTS":"污点","SPOTTED":"污点","SPOTTING":"污点","SPRAY":"水沫","SPREAD":"涂抹","SPRING":"春天","SPRINGS":"弹簧（复数）","SPRINKLE":"撒上","SPRINKLED":"撒上糖粒的","SPRINKLES":"洒","SPROUT":"芽","SPRUCE":"云杉","SPY":"间谍","SQUARE":"正方形","SQUARES":"方块","SQUASH":"挤压","SQUAWK":"嘎嘎叫","SQUEEZE":"挤压","SQUID":"枪乌贼","SQUIRREL":"松鼠","SQUISH":"挤扁","STACK":"堆叠","STACKING":"堆叠","STAIRS":"楼梯","STAMP":"印","STAND":"站立","STANDING":"站立","STAR":"星星","STARCH":"淀粉","STARE":"注视","STARFISH":"海星","STARLIGHT":"星光","STARRY":"星光照耀的","STARS":"星","START":"开始","STATION":"车站","STATUE":"雕像","STAY":"停留","STEADY":"平稳的","STEAK":"牛排","STEAL":"剽窃","STEALING":"偷走","STEAM":"蒸汽","STEEL":"钢","STEERING":"引导","STEMS":"茎","STEP":"脚步","STEPS":"步骤","STICK":"小棒","STICKER":"贴纸","STICKY":"黏糊糊","STIFF":"坚硬的","STILL":"仍然","STING":"叮","STINGER":"毒刺","STINGRAY":"黄貂鱼","STIR":"搅拌","STIRRING":"搅拌中","STOMACH":"胃","STONE":"石头","STONES":"石头","STOOL":"凳子","STOP":"停止","STORAGE":"储藏","STORE":"商店","STORK":"鹳","STORM":"暴风雨","STORMS":"暴风雨","STORMY":"暴风雨的","STORY":"故事","STRAIGHT":"直线","STRANGE":"奇怪的","STRANGER":"陌生人","STRAW":"吸管","STREAM":"水流","STREAMS":"水流","STREET":"街道","STRENGTH":"力量","STRETCH":"拉伸","STRETCHY":"可延伸的","STRING":"线","STRIP":"长条","STRIPE":"条纹","STRIPED":"条纹的","STRIPES":"条纹","STROKE":"笔划","STRONG":"强壮的","STRONGER":"更强壮的","STRUDEL":"果馅卷","STUDIO":"工作室","STUDY":"学习","STUDYING":"学习","STUMP":"残株","STURGEON":"鲟鱼","SUBJECT":"科目","SUBMARINE":"潜水艇","SUBWAY":"地铁","SUDDEN":"突然的","SUDDENLY":"突然","SUGAR":"糖","SUGARCANE":"甘蔗","SUGARCOAT":"裹上糖衣","SUGARED":"加了糖的","SUIT":"套装","SUMMER":"夏天","SUN":"太阳","SUNBEAM":"阳光","SUNDAE":"圣代冰淇淋","SUNDAY":"星期日","SUNFISH":"翻车鱼","SUNFLOWER":"向日葵","SUNHAT":"遮阳帽","SUNLIGHT":"阳光","SUNLIT":"阳光照射的","SUNNY":"晴朗的","SUNRAY":"阳光","SUNRISE":"日出","SUNSCREEN":"遮光剂","SUNSET":"日落","SUNSHINE":"阳光","SUPPER":"晚饭","SUPPLIES":"用品","SUPPLY":"补给","SURE":"确定的","SURF":"海浪","SURFACE":"表面","SURFBOARD":"冲浪板","SURFER":"冲浪运动员","SURFING":"海浪","SURPRISE":"惊喜","SURPRISED":"惊奇","SURVIVE":"比活得长","SWALLOW":"燕子","SWAN":"天鹅","SWARM":"群","SWAYING":"摇摆","SWEAT":"汗水","SWEATER":"毛衣","SWEEP":"扫地","SWEET":"甜的","SWEETCORN":"甜玉米","SWEETEN":"使变甜","SWEETENER":"甜味剂","SWEETER":"更甜的","SWEETEST":"最甜蜜的","SWEETLY":"甜美地","SWEETNESS":"甜度","SWEETS":"甜蜜","SWELL":"膨胀","SWELLING":"增大","SWIFT":"迅速的","SWIM":"游泳","SWIMMER":"游泳者","SWIMMERS":"游泳者","SWIMMING":"游泳","SWIMSUIT":"游泳衣","SWIMWEAR":"游泳衣","SWING":"秋千","SWINGING":"摇摆","SWIRL":"漩涡","SWITCH":"开关","SWOOP":"俯冲","SWORD":"剑","SWORDFISH":"箭鱼","SYRUP":"糖浆","SYRUPS":"糖浆（复数）","SYRUPY":"糖浆的","TABLE":"桌子","TACKLE":"工具","TADPOLE":"蝌蚪","TAFFY":"太妃软糖","TAG":"标签","TAIL":"尾巴","TAKE":"拿走","TAKEOFF":"起飞","TALK":"交谈","TALL":"高的","TALLER":"高的","TANGERINE":"橘子","TANK":"水箱","TANKER":"坦克手","TAP":"轻拍","TAPE":"带子","TAPPING":"轻敲","TART":"果挞","TARTLET":"小果馅饼","TARTS":"果挞（复数）","TASTE":"味道","TASTIER":"更美味的","TASTING":"品尝","TASTY":"可口的","TAXI":"出租车","TEA":"茶","TEACH":"教","TEACHER":"老师","TEACHING":"教","TEAL":"蓝绿色","TEAM":"队伍","TEAPOT":"茶壶","TEASE":"逗弄","TEASING":"逗弄","TEASPOON":"茶匙","TEATIME":"下午茶时间","TEEN":"青少年","TEETH":"牙齿（复数）","TELL":"告诉","TEMPER":"脾气","TEMPEST":"暴风雨","TEN":"十","TENDER":"柔嫩的","TENT":"帐篷","TENTACLE":"触手","TENTACLES":"触手（复数）","TEST":"测验","TETHER":"系绳","TEXT":"文字","TEXTURE":"质地","THAN":"比","THANK":"感谢","THAT":"那","THAW":"融解","THEIR":"他们的","THEM":"他们","THEN":"然后","THERE":"在那里","THEY":"他们","THICK":"厚的","THIEF":"小偷","THIN":"薄的","THING":"事物","THIRD":"第三","THIRSTY":"口渴的","THIS":"这","THORN":"刺","THREE":"三","THROUGH":"穿越","THROW":"投","THUNDER":"雷","THYME":"百里香","TICKET":"票","TICKETS":"票券","TICKLE":"胳肢","TICKLING":"挠痒痒","TIDAL":"潮汐的","TIDE":"潮汐","TIDY":"整洁的","TIE":"领带","TIGER":"老虎","TIGHTEN":"勒紧","TIME":"时间","TIMER":"计时器","TIMES":"时间","TIN":"锡罐","TINY":"微小的","TIP":"顶","TIPTOE":"脚尖","TIRE":"轮胎","TIRED":"疲倦的","TOAST":"吐司","TOASTED":"烤过的","TOASTER":"烤面包机","TODAY":"今天","TOE":"脚趾","TOFFEE":"太妃糖","TOGETHER":"一起","TOKEN":"代币","TOMORROW":"明天","TONGUE":"舌","TONIGHT":"今晚","TOO":"也","TOOL":"工具","TOOLS":"工具","TOOTH":"牙齿","TOP":"顶部","TOPPING":"配料","TORCH":"火把","TORNADO":"旋风","TORRENT":"急流","TORTOISE":"龟","TOSS":"投掷","TOSSING":"投掷","TOTAL":"总计","TOUCAN":"巨嘴鸟","TOUCH":"触摸","TOUR":"旅游","TOURIST":"游客","TOWARD":"向","TOWEL":"毛巾","TOWER":"塔","TOWN":"小镇","TOY":"玩具","TOYS":"玩具","TRACK":"跑道","TRAFFIC":"交通","TRAIL":"踪迹","TRAIN":"火车","TRANSPORT":"运输","TRAP":"圈套","TRAPDOOR":"地板门","TRASH":"垃圾","TRAVEL":"旅行","TRAVELER":"旅行者","TRAY":"托盘","TREACLE":"糖蜜","TREASURE":"宝藏","TREASURES":"宝物","TREAT":"小点心","TREATS":"点心","TREE":"树","TREES":"树","TREETOP":"树稍","TRENCH":"渠","TRIANGLE":"三角形","TRICK":"诡计","TRIFLE":"英式水果奶油甜点","TRILL":"颤声","TRIP":"旅行","TRIPLE":"三倍","TROLLEY":"电车","TROPICAL":"热带的","TROUT":"鲑鱼","TRUCK":"卡车","TRUE":"真的","TRUFFLE":"松露糖","TRUNK":"树干","TRUNKS":"树干","TRUST":"信任","TRUTH":"事实","TRY":"尝试","TRYING":"尝试","TSUNAMI":"海啸","TUB":"桶","TUBE":"管子","TUCK":"缝褶","TUESDAY":"星期二","TUG":"用力拉","TULIP":"郁金香","TUNA":"金枪鱼","TUNE":"歌曲","TUNNEL":"隧道","TURKEY":"火鸡","TURN":"转弯","TURNING":"转弯","TURNIP":"芜菁","TURQUOISE":"绿松石","TURTLE":"海龟","TURTLES":"海龟","TWEET":"啁啾","TWELVE":"十二","TWICE":"两次","TWIG":"细枝","TWINKLE":"闪烁","TWIRL":"旋转","TWIST":"扭转","TWISTED":"扭转的","TWISTING":"扭动","TWO":"二","TYPHOON":"台风","UMBRELLA":"伞","UNCLE":"叔叔","UNDER":"在…下面","UNFOLD":"展开","UNICORN":"独角兽","UNIFORM":"制服","UNIQUE":"独特的","UNIVERSE":"宇宙","UNKNOWN":"不知道的","UNLOAD":"卸货","UNLOCK":"开锁","UNTIL":"直到","UNUSUAL":"不寻常的","UPHILL":"上坡的","UPPER":"上面的","UPSET":"弄翻的","UPWARD":"向上的","URCHIN":"淘气鬼","URGENT":"紧急的","USE":"使用","USEFUL":"有用的","USUALLY":"通常","VACATION":"假期","VACUUM":"真空","VALLEY":"山谷","VALVE":"活瓣","VAN":"面包车","VANILLA":"香草","VANISH":"消失","VAPOR":"水汽","VEGETABLE":"蔬菜","VELVET":"天鹅绒","VELVETY":"柔滑的","VENUS":"金星","VERY":"非常","VESSEL":"船","VEST":"背心","VICTORY":"胜利","VIDEO":"视频","VIEW":"景色","VILLAGE":"村庄","VINE":"藤蔓","VINEGAR":"醋","VIOLET":"紫罗兰","VISION":"视觉","VISIT":"拜访","VISITOR":"访客","VOICE":"声音","VOLCANO":"火山","VOLUNTEER":"志愿者","VOYAGE":"航行","VULTURE":"秃鹫","WAFER":"威化饼","WAFFLE":"华夫饼","WAFFLES":"胡扯","WAIT":"等待","WAITER":"服务生","WAITING":"等待","WAITRESS":"女侍者","WAKE":"醒来","WALK":"走路","WALKING":"走","WALL":"墙","WALLET":"钱包","WALNUT":"核桃","WALNUTS":"核桃（复数）","WALRUS":"海象","WANT":"想要","WARM":"温暖的","WARMER":"更暖和","WARMEST":"暖和的","WARMING":"变暖","WARMTH":"温暖","WARNING":"警告","WARSHIP":"军舰","WAS":"曾是","WASH":"洗","WASHING":"洗","WASTE":"浪费","WATCH":"手表","WATCHING":"观察","WATER":"水","WATERFALL":"瀑布","WATERLINE":"吃水线","WATERSIDE":"水边","WATERWAY":"航道","WAVE":"海浪","WAVES":"波","WAVING":"波","WAY":"道路","WEAK":"虚弱的","WEAR":"穿戴","WEARING":"穿着","WEATHER":"天气","WEAVER":"织布者","WEAVING":"编法","WEB":"网","WEDDING":"婚礼","WEED":"水草","WEEDS":"很小的","WEEK":"星期","WEEKDAY":"工作日","WEEKEND":"周末","WEEKS":"星期","WEIGH":"称重","WEIGHING":"称重量","WEIGHT":"重","WELCOME":"欢迎","WELL":"健康的","WENT":"去了","WERE":"曾是","WEST":"西方","WET":"湿的","WETLAND":"湿地","WETSUIT":"潜水服","WHALE":"鲸","WHALES":"鲸","WHAT":"什么","WHEAT":"小麦","WHEEL":"轮子","WHEELS":"轮子","WHEN":"何时","WHERE":"哪里","WHILE":"一会儿","WHIP":"打发","WHIPPED":"打发的","WHIRLING":"回旋","WHIRLPOOL":"漩涡","WHISK":"打蛋器","WHISKED":"搅打过的","WHISKS":"掸","WHISTLE":"口哨","WHITE":"白色","WHO":"谁","WHOLE":"全部","WHY":"为什么","WICKED":"坏的","WIDE":"宽的","WIDTH":"宽度","WILD":"野生的","WILDLIFE":"野生动植物","WILDLY":"狂暴地","WILL":"将会","WILLOW":"柳树","WIN":"赢","WIND":"风","WINDOW":"窗户","WINDOWS":"窗户","WINDS":"风","WINDY":"刮风的","WING":"翅膀","WINGS":"翅膀","WINGTIP":"翼尖","WINNER":"获胜者","WINNING":"赢","WINTER":"冬天","WINTRY":"如冬的","WIPE":"擦拭","WIRE":"电线","WISH":"愿望","WISHES":"希望","WISHING":"许愿","WITH":"和在一起","WITHIN":"内部","WOBBLE":"摆动","WOLF":"狼","WONDER":"惊奇","WONDERFUL":"美好的","WOOD":"木头","WOODEN":"木制的","WOODLAND":"林地","WOODS":"木材","WOOL":"羊毛","WOOLLY":"羊毛制的","WORD":"单词","WORK":"工作","WORKER":"工人","WORKERS":"工人","WORKING":"工作","WORKSHOP":"工坊","WORLD":"世界","WORM":"虫","WORMS":"虫","WORRIED":"担心","WORRY":"担心","WOULD":"将会","WRAP":"包装","WRAPPED":"包装好的","WRAPPER":"包装纸","WRAPPING":"外套","WRECK":"失事","WRECKAGE":"残骸","WRIGGLE":"扭动","WRITE":"写字","WRITER":"作家","WRONG":"错误的","YACHT":"快艇","YARD":"院子","YAWN":"哈欠","YEAR":"年","YEARS":"年","YEAST":"酵母","YELLOW":"黄色","YES":"是的","YET":"还","YOGURT":"酸奶","YOLK":"蛋黄","YOU":"你","YOUNG":"年轻的","YOUR":"你的","YUMMY":"好吃的","ZEBRA":"斑马","ZERO":"零","ZEST":"柑橘皮屑","ZESTY":"清香的","ZIP":"拉链","ZOO":"动物园","ZOOM":"飞驰"},pools=[["AGAIN","AIM","AIR","ANT","ART","ASK","AUNT","BAG","BAMBOO","BAT","BATH","BED","BEE","BELL","BIRDS","BOW","BUD","BUG","BUT","CAMP","CAT","CROW","DARE","DAY","DEER","DEW","DIM","DOG","DOT","DRY","EAR","EGG","ELSE","EYE","FACT","FALL","FAR","FIR","FOOT","FORK","FOX","FROM","FUN","GAME","GET","GIFT","GLUE","HAT","HAY","HEN","HERE","HIM","HIT","HOME","HOP","HUT","ICY","ITEM","JAY","JOB","JOKE","JOY","JUST","KID","LAST","LAZY","LEG","LIE","LIP","LOSE","MAY","MEET","NEAR","NEST","NINE","NOD","NOW","OAK","OWL","OWN","PAGE","PAY","PECK","PET","PICK","POOR","QUIZ","REAL","RED","REST","RIGHT","RING","ROW","SAME","SCARF","SCORE","SEED","SHY","SICK","SKI","SKY","SLEEP","SOIL","SON","STEP","SUN","TEACH","TEN","THAN","TOO","TOP","USE","VINE","VOICE","WAY","WENT","WHEN","WHO","WING","YEAR","YET","YOU","ZERO","ZOO"],["ABLE","AGO","BANK","BARN","BEAM","BEGIN","BEST","BIG","BILL","BIN","BIRD","BOOM","BORED","BOY","BUSH","CAB","CAME","CHAT","CHILD","CHIME","CITY","CORN","COST","COW","CUB","DADDY","DANCE","DEAR","DOOR","DOVE","DOWN","DROP","EACH","ELEVEN","EMU","EVERY","FACE","FARM","FAST","FIELD","FINAL","FLAP","FLY","GLAD","GLIDE","GOAL","GOLF","GOOD","HANG","HAS","HAZY","HER","HIGH","HOW","HUM","IDEA","KITE","KNOW","LAY","LEAVE","LIFT","LOT","LOVE","MARK","MEAN","MOM","MOVE","NAP","NEVER","OFF","ONE","ONLY","OUT","OVAL","PALM","PARK","PART","PIANO","PIG","RACE","RAT","READ","RICE","RULE","RUN","SACK","SAID","SAW","SEE","SEW","SING","SIT","SIX","SKIRT","SMALL","SOAR","SOCK","SPAN","SPEAK","SPIN","SQUAWK","STAY","TAKE","TALK","TALL","TAP","TAXI","THAT","THEM","THEY","TODAY","TOE","TOWN","TRY","TUG","TUNE","TURKEY","VAPOR","WANT","WAS","WEB","WHERE","WIDE","WILL","WINDY","WOOD","YARD","YOUNG","ZIP","ZOOM"],["ACTOR","ADULT","AFTER","ALL","ANY","APE","ASLEEP","BACK","BASKET","BEADY","BEAN","BELLS","BIKE","BLOOM","BOLT","BOSS","BOTH","BRING","BUGS","CABLE","CALF","CHIRP","CLAP","CLUB","COLD","COOL","CORD","DAWN","DOME","DONE","DUST","ECHO","EXAM","FAIR","FAT","FIG","FIRST","FIVE","FLIT","FOG","FOUR","FUR","GIVE","GOAT","GRAY","HAIR","HALF","HATCH","HAWK","HAZE","HIS","HOLD","HORSES","HOUR","HOUSE","ICE","JULY","JUNE","KEEP","LATE","LATER","LAWN","LEAF","LEFT","LIKE","LILY","LIVE","LUCK","MACAW","MAN","MATCH","MICE","MISS","MIST","MISTY","NAME","NECK","NEWS","NOTE","NURSE","OLD","OTHER","PAW","PEN","PINE","PONY","QUACK","RAIN","RHYTHM","ROAD","ROBIN","ROSE","SAD","SEND","SET","SIFT","SIP","SKIP","SNAP","SNOW","SOFA","SOLAR","SOON","STILL","STOP","STORY","STUDY","SUNNY","SUNRAY","SURE","TAG","TEEN","TELL","TENT","THERE","THIN","TOY","TRAIL","TREE","TWIG","TWO","UNDER","VALLEY","WAIT","WALK","WARM","WERE","WHAT","WHITE","WHY","WIN","WINDS","WINTER","WOLF","WOOL","WORD"],["AIRPORT","ALONE","ANGEL","ARCH","ARRIVE","BABY","BAND","BARK","BEAR","BEDS","BIRCH","BLACK","BLINK","BLUR","BOOT","BORN","BREED","BREEZY","GROUND","CAP","CAR","CARD","CHECK","CHURCH","COME","COMET","CONTROL","HIKING","COZY","CYGNET","DAYS","DESK","DIRT","DOLLAR","DRUM","DUNE","EAST","FAN","FASTEN","FASTER","FATHER","FAWN","FEEDER","FIT","FOLD","FOURTH","FREE","FULL","FUZZY","GATE","GROVE","GUIDE","GUST","HAPPY","HEADS","HEIGHT","HILL","HOLLOW","HOOF","HOOT","ICICLE","JET","JOURNEY","JUMP","KISS","KITES","KIWI","LAMB","LAND","LANE","MIDWAY","LEND","HANGAR","MADE","MAGPIE","MATH","MAYBE","MIND","MONDAY","MONTH","MOSS","NEW","NOON","OAT","OVER","LAUNCH","PANDA","PATH","PHONE","PLACE","PLAN","PLANE","POINT","PREEN","PULL","PUPPY","RAINY","REACH","RIDE","ROAM","ROPE","ROSES","RURAL","RUSTLE","SEVEN","SHEEP","SHOE","SHOW","SHUT","SIGN","SIGNS","SILK","SLOW","SNAKE","SONG","SONGS","SPHERE","PILOTS","SWING","SWOOP","THANK","THING","TIME","SKYLARK","TONIGHT","TOSS","TREES","TRILL","TRUNK","TURN","TWEET","TWELVE","WARMTH","WIND","WISH","WITH","YAWN","ZEBRA"],["ACORN","AIRSHIP","ALWAYS","AURORA","AVENUE","BAGGAGE","BASE","BEETLE","BEFORE","BIGGER","BIRDIE","BOOTS","BREEZE","BUNNY","CACKLE","WINTRY","CAST","CHICK","CHICKS","CHILLY","CLOSER","CLOUD","CLOUDY","COAT","COLDER","COSMIC","CRANE","CREEK","CRIMSON","CURVED","DEAL","DEPART","DISTANT","DOWNY","DRESS","DRIVE","DROUGHT","DUSTY","EARLY","EGRET","EMPTY","EVEN","FABRIC","FARMER","FEAR","FINCH","FINE","FLASH","FLIER","FLUTTER","FLYER","FRONT","FURRY","GALAXY","GEESE","GUESS","GUITAR","GUSTY","HAIL","HALFWAY","HARE","HATS","HELP","HIDE","HIGHER","METEOR","HOPING","HOUSES","HUMID","HURRY","LAKES","LEADING","AUTUMN","LID","MEADOW","LOYAL","MARS","NARROW","NEARBY","NEARLY","NEAT","NEEDLE","NERVOUS","NESTS","NIGHT","NIGHTS","OUTDOOR","PANTS","PASTURE","PATHS","CANOPY","PEOPLE","PLANES","PLEASE","PUDDLE","RAINCOAT","READY","REED","RIVERS","WARMER","RUBBER","SAFE","SEASON","SEEDS","SETTLE","SHADE","SHELTER","SHORT","SHOUT","SHOWER","SHRIEK","SKILL","SKYWARD","SOAP","SORRY","SORT","SPIDER","SPRUCE","STEMS","SUNSHINE","SWALLOW","TALLER","TEAL","THEIR","THEN","THUNDER","TIGER","TIRE","TOUR","TOWARD","UNFOLD","UPHILL","VEST","VULTURE","WARMEST","WEATHER","WELL","WINNING","WOOLLY","WRONG","YOUR"],["AIRLINE","AIRPLANE","ANIMALS","LEAP","BETWEEN","BRAVE","CALLING","CANARY","PEEP","CARING","CATCH","CHASE","CHATTER","CHIMNEY","CLASS","CLEVER","CLIMB","COCKPIT","COLDEST","COMPETE","COURAGE","CRICKET","CROOKED","CUCKOO","CYCLONE","DASH","DAYTIME","DEWDROP","DOORS","DRAGON","DREAMER","DUCKS","EAGLE","EIGHT","ERROR","ESCAPE","FARTHER","FASTEST","FEATHER","FEATHERS","FIELDS","FIFTY","FLIGHT","FLIGHTS","FREEDOM","GARDENS","GLANCE","GLIDER","GOSLING","BUZZ","LOOP","HAVE","HEAD","HIGHEST","COO","HILLTOP","HITCH","HORIZON","KITTEN","KNOCK","LADYBUG","LANDING","OWLS","LESSON","LIGHTNING","LIVING","LONGER","LONGEST","LOWLAND","LOUD","HISS","LARK","MONSOON","MONTHS","MOUNTAIN","NEARER","NEAREST","PAINT","PARROT","PATCH","PATHWAY","PEACOCK","PEAK","PIGEON","PILOT","SWAN","PLAYER","PLUMAGE","POINTED","PRAIRIE","PUPPIES","QUAIL","QUIETER","RABBIT","RABBITS","RAISE","ROOSTER","ROSEBUD","RUNWAY","SANDBAG","SAVING","SEASONS","SETTING","SHADOWY","SHOWERS","SISTER","SITTING","SKIES","SKYWAY","SLEET","SMALLER","SNOWBALL","SNOWMAN","SOARING","SPARROW","STREAMS","SUNBEAM","SUNLIGHT","TAKEOFF","TEMPEST","TETHER","TIGHTEN","TORNADO","TREETOP","TRYING","TULIP","TWICE","UPWARD","VENUS","ROOF","WATCH","WEARING","WEAVER","WEAVING","WEEKS","WHILE","WHISTLE","WILLOW","WINGTIP","CALL","WOODS","WORLD","WORMS","WOULD","YEARS"],["ADAPT","ALGAE","ANCHOVY","APRIL","ARTIST","AUGUST","AVOID","BEACH","BEACHES","BECAUSE","BELLY","BEYOND","BLUE","BOAT","BONE","BORROW","BUCKET","CABIN","CARGO","CARP","CAVES","CHAIN","CHEER","CLEANUP","CLIFF","COAST","CORAL","COUSIN","COVER","CRAB","CRAZY","DELETE","DESCENT","DETECT","DIESEL","DIVE","DIVING","DOCK","DOLPHIN","EARTH","EGGS","ELBOW","EXPLORE","FAVORITE","FEELING","FIGHT","FIN","FINS","FISH","FIX","FLAG","FLOCK","FLOW","FOAM","FOOD","FORGOT","GAS","GHOST","GLASSES","GLOBE","GULL","HEALTH","HEARING","HERO","HIDDEN","HOLE","HOMEWORK","HOOKS","HUG","INFLATE","JUMPING","JUNGLE","KEYBOARD","KEYS","KNEE","LAPTOP","LEGS","LETTERS","LION","LITTER","LOVELY","LUCKY","LUGGAGE","MAPS","MARSH","MINNOWS","MOVING","NASTY","NATURE","OIL","ORCA","PAIL","PAIR","PARKING","PASSPORT","PEARL","PHOTO","POSTER","PRETTY","PRICKLY","PUBLIC","RAFT","REEF","REPEAT","RESORT","RIPPLE","RISE","ROCK","SAILING","SAILS","SALT","SAND","SCHOOL","SCREAM","SEA","SEASHORE","SHALLOW","SHARK","SHELL","SHINE","SHORE","SHRIMP","SINGING","SNORKEL","SOLID","SPINE","STARE","STARFISH","STRIP","SUIT","SUNSET","SWAYING","SWIM","SWIMMER","TEAM","THROW","TOUCH","TRACK","TROPICAL","URGENT","USEFUL","VIDEO","VIEW","WALLET","WARMING","WET","WOODEN","WORRY"],["ALLOW","ALREADY","ANEMONE","ANSWER","APPLY","ATTEND","BASIC","BEND","BENEATH","BESIDE","BITE","BLANK","BLANKET","BLUSH","BONES","BOOKING","BOTTLE","BROTHER","CARBON","CLAPPING","CLING","COASTAL","COCONUT","COLONY","CORRECT","COUNTRY","CRABS","CREATE","CREW","DEBRIS","DEEPEST","DESKTOP","DIG","DINGHY","DOLPHINS","DONKEY","DOTS","DRIFT","EATING","ENDURE","EVENING","EXAMINE","EXCITE","EXERCISE","FAINT","FEED","FIGHTING","FILTER","FLAGS","FLICKER","FLOAT","FOCUS","FOREST","FOSSILS","FRIES","GARBAGE","GILLS","GLASS","GRADE","GRASS","GREEN","GROUP","HADDOCK","HOPPING","HOVER","HUNTING","IMAGINE","INLET","JAW","KAYAK","KELP","KINGDOM","LADDER","LATELY","LETTER","LIMB","LITTLE","LONELY","LOST","MANTA","MASK","MOLLUSK","MOTION","OCEAN","OCTOBER","ONLINE","OYSTER","PASSING","PEBBLES","PELICANS","PICNIC","PIRATES","PLANT","POND","POOL","POPULAR","POWER","PRAWN","PUFF","RADIO","RAPID","RAY","REACHING","READING","REASON","RESTING","RIVERBED","ROCKFISH","ROOT","SANDALS","SANDBANK","SATURDAY","SCARE","SEAGULLS","SEAHORSE","SEAL","SEAWEED","SECURE","SHORELINE","SIGH","SINGER","SINK","SKIN","SNAIL","SOCCER","SPEAKING","SPECIES","SPELLING","SPOT","STAND","STOMACH","STONE","STRENGTH","SUBJECT","SUMMER","SUNLIT","SUPPLY","TEASING","TICKLING","TIDE","TORRENT","UNCLE","UNIQUE","USUALLY","WATER","WAVE","WETLAND","WHALES","WILD","WILDLIFE","WORK","WRIGGLE","YELLOW"],["ABOUT","ABOVE","ABSORB","ACCEPT","ACROSS","AFRAID","AGREE","ANGRILY","ANYONE","AQUARIUM","ARROW","BAIT","BAY","BELIEVE","BETTER","BORING","BOXING","BRIDGE","BROKEN","BUBBLING","BUILD","BUOYANT","BURROW","CANAL","CANNOT","CANOE","CARTWHEEL","CHANNEL","CHEEK","CHOICE","CLAMS","CLAWS","CLEARLY","CLICK","CLIMBING","COASTLAND","CORALS","CROSS","CRUISE","DARKNESS","DENTIST","DIARY","EDGE","FAMILY","FEET","FINALLY","FISHERMAN","FLAMINGO","FLAT","FLEET","FLIPPER","FLOOR","FLYING","FOLLOW","FRECKLES","FRIEND","FUTURE","GLACIER","HARBOR","HEALTHY","HEAVY","HELM","HOLDING","HOOK","HORN","INK","INLAND","LAKE","LEADER","LIFE","LIONFISH","LIONS","MACKEREL","MAKING","MEAL","MERMAID","MINNOW","MOVIES","MUSSELS","NATURAL","NOBODY","NORTH","OAR","OBJECT","PADDLE","PALACE","PEBBLE","PICKING","PIER","PIPEFISH","PLANET","POLICE","POLITE","PORT","POSTCARD","POWERFUL","PUZZLE","QUESTION","RECEIVE","REDUCE","REPLY","RESERVE","RIVER","ROPES","ROUTE","RUDDER","RUSHING","SAFELY","SAIL","SAILBOAT","SAILOR","SAVE","SCREEN","SEABED","SEABIRD","SEAFOOD","SEAPORT","SEASIDE","SHELLS","SHOULDER","SIREN","SKIPPER","SKULL","SLEEPY","SLOWLY","SOUTH","SPECIAL","SPEED","STINGER","STONES","STRANGE","STRIPED","SUDDENLY","SUNHAT","SUNRISE","SURFBOARD","TANK","TEASE","TOMORROW","TRANSPORT","TRAVEL","TRIP","TSUNAMI","TUBE","TURTLE","TYPHOON","UNLOCK","VILLAGE","VISITOR","VOYAGE","WALKING","WASH","WATERSIDE","WEEKEND","WEST","WETSUIT","WINDOW","WRITER"],["ALARM","ANCHOR","ANCIENT","ANGLER","ANIMAL","BACKPACK","BALANCE","BARNACLE","BARNACLES","BARREL","BEACHBALL","BEACHWEAR","BEAUTY","BLOOD","BLUEFIN","BOARD","BOX","BRAIN","BUOY","CAPE","CAPTAIN","CARPET","CARRY","CAUTION","CAVE","CHAIR","CHEST","CLAM","CLIFFS","CLIMATE","CLOSE","CLUE","COASTLINE","COASTS","COIN","COINS","COMPASS","COPPER","CROSSING","CROWN","CURL","DAMP","DECK","DEGREE","DIGGING","DIZZY","DOCTOR","DRAIN","EXCITED","EXPLORER","EXPLORING","FALLING","FIND","FISHING","FLEXIBLE","FLIP","FLOUNDER","FOLLOWING","FOREIGN","FREEZE","FRIGHT","FROG","GILL","GOLD","GOLDEN","GRANDSON","GREEDY","GUARD","HEART","HUNTER","INSECT","ISLAND","JEANS","JEWEL","KEY","LAGOON","LANGUAGE","LEGEND","LIFTING","LOCK","LOOKING","LOUDLY","MANATEE","MAP","MAT","MIRROR","MISSING","MONSTER","MONUMENT","MOVIE","NARWHAL","NORTHERN","OBSERVE","OPEN","ORGAN","OTTERS","PAINTER","PENGUIN","PENINSULA","PERCH","PERFECT","PIRATE","POISON","HULL","PRIZE","PROUD","RARE","RECORD","RESULT","RETURN","REUSE","REWARD","ROCKING","RUBBING","RUBY","RULER","RUNNING","SAILFISH","SCALLOP","SCIENCE","SEARCH","SEASICK","SECRET","SEEK","SHIP","SHORTS","SILENCE","SILVER","SKATE","SKIING","SLIPPER","SLIPPERS","SNAPPER","SOUTHERN","SPLASHING","SPOTTED","SPRAY","STARRY","STEADY","STUDYING","SUBWAY","SUDDEN","SURFER","SWEATER","SWIMMING","SWIMSUIT","SWIMWEAR","SWORD","TEACHER","TEACHING","TEXT","THROUGH","TOURIST","TRASH","TREASURE","UNKNOWN","VACATION","WARSHIP","WEAK","WRECK"],["ATLANTIC","BACKWARD","BEAUTIFUL","BELONG","BOATS","BODY","BRANCH","BREEDING","CAMERA","CANNON","CAPITAL","CASTLE","CATFISH","CHEEKS","CLEAR","CODFISH","COLOR","COLORFUL","CONCERT","CONCH","CONSERVE","DAMAGE","DANCER","DART","DECKHAND","DETECTIVE","DIET","DINOSAUR","DISCOVER","DISTANCE","DOGFISH","DRIFTING","DRINKING","DRIVER","DUCKLING","ERASER","EROSION","ESCAPING","FENCE","FINDING","FLATFISH","FLOATING","FLOWING","FOSSIL","FRIDAY","FRIENDLY","FURIOUS","GEAR","GENTLE","GLOW","GLOWING","GOLDFISH","GOODBYE","GRANDPA","GRAVITY","HABITAT","HAPPILY","HEROINE","HIDEOUT","HOLIDAY","HUGE","HURRICANE","ICECAP","INCLUDE","INTERNET","JACKET","JELLYFISH","LAMP","LANTERN","LEARNING","LIGHT","LISTEN","LIVELY","LUNGS","MAGIC","MIGRATE","MISSION","MOON","MOVEMENT","MUSSEL","NEIGHBOR","NOSE","NOTICE","NURSERY","OFFICE","OTTER","PACIFIC","PAPER","PEACEFUL","PEARLS","PERSON","PILLOW","PLAYING","PLUNGE","POCKET","POISONOUS","PORPOISE","PROTECT","PUFFIN","PURPLE","PURSE","QUIET","RAINBOW","RAPIDLY","RECYCLE","RELAX","RIPPLES","SARDINE","SCIENTIST","SCREAMING","SEAFLOOR","SEAGULL","SEASONAL","SENSE","SHADOW","SHARKS","SHIPWRECK","SIGHING","SILENT","SINKING","SLEEPING","SLIPPERY","SLOPE","SNEAKING","SOFT","SOUND","SPARKLE","SPEEDBOAT","SPELL","SPINES","SPIT","SPOTTING","SQUID","STAR","STEERING","STINGRAY","STROKE","SUNSCREEN","SURF","SURVIVE","SWEAT","SWIFT","TADPOLE","TAIL","TANKER","TICKLE","TORCH","TRAPDOOR","TRAVELER","TRUTH","TUESDAY","UMBRELLA","UNTIL","UNUSUAL","VISION","VOLCANO","WALRUS","WATCHING","WATERLINE","WAVING","WHIRLPOOL","WORRIED","WRECKAGE"],["ADVENTURE","AMAZING","ANGELFISH","ANGRY","AQUATIC","ARCTIC","ATHLETE","BASEBALL","BELOW","BLOWFISH","BLUEFISH","BREATH","BREATHE","BREATHING","BRIGHTLY","BUILDING","BUOYANCY","CALM","CAREFUL","CAREFULLY","CATCHING","CHANGING","CIRCLE","CLOWNFISH","COLLECT","COLLEGE","COMPARE","CRAWFISH","CREATURE","CRUISER","CURLING","CURRENT","DAILY","DANGER","DANGEROUS","DARK","DECIDE","DEEP","DEFEND","DEFENDING","DESERT","DIRECTION","DISCOVERY","DIVER","DRIFTWOOD","DRINK","ECOSYSTEM","EMERALD","EQUIPMENT","EXAMPLE","EXCITING","EXPLAIN","FEARLESS","FLUSHING","FOOTPRINT","FORGET","FORWARD","FRAGILE","FREEZING","GIANT","GLIDING","GLISTEN","GLOWWORM","GOGGLES","GRABBING","GUARDING","GUIDING","GUPPY","HAMMOCK","HELMET","HERMIT","HERON","HERRING","ICEBERG","INTEREST","ISLANDS","JANUARY","LIBRARY","LIFEBOAT","LIFEGUARD","LOBSTER","LOBSTERS","LOCAL","LOCATE","LOOKOUT","MARINE","MORNING","NAUTILUS","NOTEBOOK","OCEANIC","OCTOPUS","OXYGEN","OYSTERS","PADDLING","PARTNER","PASSENGER","PASSWORD","PATROL","PELICAN","PENGUINS","PICTURE","PLANKTON","POINTING","POLLUTION","PRACTICE","PREDATOR","PRESSURE","PRINCESS","PROBLEM","PUFFER","QUICKLY","QUIETLY","REALLY","RELAXING","RELEASE","REPAIR","REPORT","REPTILE","RESCUE","RESEARCH","RESIST","REUSABLE","RIVERBANK","ROCKS","ROWING","SAFEGUARD","SAFETY","SAILORS","SALMON","SALTWATER","SANDBAR","SCARY","SEARCHING","SEASHELL","SHELLFISH","SHIPMATE","SHOVEL","STORM","STORMS","STRAIGHT","STRANGER","STRONG","STURGEON","SUBMARINE","SUNDAY","SUNFISH","SURFING","SURPRISED","SWIMMERS","SWORDFISH","TEETH","TENTACLE","TENTACLES","TORTOISE","TRAFFIC","TREASURES","TRENCH","TRUNKS","TUNNEL","TURNING","TURTLES","UPSET","VOLUNTEER","WATERWAY","WEEDS","WEEKDAY","WHALE","WILDLY"]]
 const sweetLessons=[["ALMOND","AMOUNT","BAD","BAKE","BAKING","BATTER","BEAD","BLENDER","BLOCK","BOTTOM","BOWL","BRIE","BUN","BUTTER","CANE","CART","CENTER","CEREAL","CHEESE","FLATTEN","CHIP","CHUNKS","CIDER","CLOCK","COOKIE","CORNER","COTTON","CRACKER","CROSSED","CRUMB","CRUMBS","CUBE","CURD","DAUGHTER","DECORATE","DENSE","DESIGN","DICE","DINER","DONUT","DOUGH","DRAWING","DROPS","ESPRESSO","EXTRACT","FANCY","FEW","FLOUR","FONDUE","FRUITCAKE","FRY","GEMSTONE","GIGGLE","GINGER","GLITTERY","GLOSSY","GLOVE","GLUTEN","GOODS","GRAIN","GRAM","GRATE","GUAVA","IVORY","JAM","JAR","KETTLE","LAUGH","LEARN","LENGTH","LOBBY","MALT","MEASURE","MELLOW","MINTY","MIX","MOLD","MUFFIN","MUG","NAPKIN","NATIONAL","NOISE","BUNDLE","NUT","OATMEAL","OFFER","OVEN","PADDING","PALETTE","PARTY","PASTRIES","PAYMENT","PEANUTS","PETAL","PIE","PLATE","POLISH","POPPY","PORK","RACK","RAISIN","RECIPE","RHYTHMIC","RICH","ROOFTOP","ROOM","SALAD","SALE","SCENT","SCOOP","SHAKE","SHEET","SHELF","SHELVES","SHRINK","SLICES","SMELL","SNACK","SOLUTION","SPLIT","SPOON","SQUISH","STIFF","STRAW","SUGARCOAT","SUPPER","SWEEP","TART","TASTING","TEST","THIEF","THIRSTY","TIMER","TOAST","TRAY","TRICK","TRUCK","UNICORN","VAN","WAFFLE","WALNUT","WHEAT","WHISK","WINGS","WRAPPER"],["ADD","ARTISTIC","AVOCADO","BACON","BAGS","BALLS","BANANA","BARLEY","DELICACY","BERRIES","BERRY","BICYCLE","BIRTH","BLOSSOM","BOUNCE","BRACELET","BREAK","BROOM","BUNS","BURST","CAFE","CAKE","CANDLE","CASCADE","CASH","CASHEWS","CASHIER","CHERRY","CHILL","CHUTE","CLASSROOM","CLERK","CLOVER","COLORS","CONE","COOKS","COTTAGE","COUNT","CREAM","CREAMY","CRUSHED","DAISY","DATE","DECIDING","DISH","DIVIDE","DOZEN","DRIZZLE","DRYING","EXACT","FANTASY","FESTIVAL","FIZZ","FLAME","FLOWER","FLUFFY","FONDANT","FORM","FREEZER","FRESH","FROSTY","FROZEN","GARDEN","BONUS","GREAT","GRILL","HEDGE","HONEY","ICING","JUG","KNOT","LATTE","LAVENDER","LAYER","LETTUCE","LITER","LOAD","MANGO","MARBLE","MILK","MILKSHAKE","MILKY","MINERAL","MINI","MINT","MOUSSE","MUSICAL","ORCHARD","PANTRY","PEACH","PEANUT","PEAR","PENCIL","PETALS","PIPING","PLUM","PLUMS","PREPARE","PULLING","PUMPKIN","PURE","QUARTER","REMEMBER","RUNNY","RYE","SAFFRON","SALTY","SATIN","SAUCER","SCALES","SCONE","SCREW","SESAME","SHORTCAKE","SIZE","SLICE","SORBET","SPINNER","SPREAD","SQUARES","SQUASH","STICKER","STORAGE","STRUDEL","SUGAR","SWINGING","TARTLET","TEATIME","TICKETS","TOKEN","TOWEL","TREAT","TREATS","TRIFLE","TURNIP","TWISTED","WAITER","WAITING","WELCOME","WHIPPED","WHOLE","WISHING","WOBBLE","WOODLAND","YOGURT"],["ADMIT","APPLE","BAGEL","BAR","BIRTHDAY","BITTER","BROWN","BROWNIE","BRUNCH","BURNER","BUTTERY","BUZZER","CANDIES","CARAMEL","CARNIVAL","CASE","CASHEW","CATERER","CHARMING","CHESTNUT","CHILLED","CHURRO","COCOA","COFFEE","COOKIES","COOLER","CORNBREAD","CRACKERS","CRAFT","CRISP","CRUNCH","CUP","CUPCAKE","DAFFODIL","DELIGHT","DESSERT","DIAMOND","DIPPING","DUMPLING","ENERGY","EXPRESS","FINISH","FINISHED","FLAVORED","FOIL","FOUNTAIN","FRIENDS","FRUITY","FUDGE","GALLON","GIFTS","GRAPES","GRAPEVINE","HALL","HANDLE","HOT","HUNDRED","ICED","INDOORS","JELLIES","JUICER","KETCHUP","KING","CAFETERIA","LARGE","LEAVES","LEMONADE","LIGHTS","LILAC","LIQUID","LIST","LUCKIER","MARZIPAN","MELT","MELTED","MESSAGE","MIDDLE","MILL","MILLET","MIXING","MOIST","NAUGHTY","NUTMEG","NUTS","NUTTY","ORANGES","ORDERS","PANCAKE","PAPRIKA","PEARS","PECAN","SPLATTER","PIPELINE","PLEASANT","POPCORN","POUR","POWDER","PRALINE","PRESSING","PRICES","PRUNE","PUDDING","PUSHING","ROAST","SALES","SAUCE","SCOOTER","SERVER","SERVICE","SHARE","SHINIEST","SHINY","SKETCH","SKILLFUL","SLIDING","SMELLING","SMOKE","SMOOTH","SCATTER","SOYBEAN","SPATULA","SPIRAL","SPLASH","SPOONS","STATION","STEALING","STRING","STRONGER","SURPRISE","SWEET","SWEETEN","SWEETLY","SWIRL","SYRUP","TAPPING","TASTE","TEMPER","TOASTED","TOASTER","TOSSING","TREACLE","TRIPLE","TRUFFLE","UNIVERSE","WATERFALL","WEIGH","WHIP","WIPE","WIRE"],["APPLES","BAKED","BAKER","BALCONY","BANANAS","BARISTA","BASIL","BATTERY","BEATING","BISCUITS","BOIL","BOTTLES","BOWLS","BRAN","BRAND","BRIGHT","BURNT","CANDLES","CANDY","CARDAMOM","CHAPTER","CHEDDAR","CHEW","CHEWY","SLICED","CHOPPING","CHUTNEY","CLIMBER","CLOSING","CLOTHING","COLA","CORNMEAL","COUNTING","CREATIVE","CROISSANT","CRYSTAL","CUBES","CUPBOARD","CURIOUS","CURRANT","DESIGNER","DINNER","DISCOUNT","DOUGHNUT","DRAWER","ENTRANCE","FAVOR","FENNEL","FIGURE","FIRM","FLIPPING","FRUIT","GARDENER","GAUGE","GEARS","CRUMBLE","GLITTER","GLOVES","GOOEY","GRANOLA","GRAPE","GRATEFUL","GUMDROP","GUMDROPS","GUMMY","HARMONY","HAZEL","HEARTS","HELPFUL","HELPING","HIDING","ELASTIC","INVENTOR","JARS","JELLY","JELLYBEAN","JUICY","KITTENS","CRACKLE","LEMON","LEMONS","LIME","LOLLIPOP","LUNCHBOX","MAGICAL","MAGNET","MANY","MAPLE","MASCOT","MOLASSES","MONEY","WRAPPED","MUFFINS","CUPFUL","NOODLE","ORANGE","SPRINKLED","OWNER","PASTA","PATTERN","PERSONAL","PHANTOM","PINK","POPSICLE","POURING","PRESS","PUNCH","RAISINS","RHUBARB","RISING","ROSEMARY","SCARLET","SCENERY","SEPARATE","SERVING","SHAKING","SHAPES","SIDE","SLICING","SLIDE","SOFTER","SOUR","ICINGS","SPARKLY","CHEWING","SQUIRREL","BONBONS","STAIRS","START","STATUE","STICK","STICKY","STIR","STIRRING","STOOL","STRETCHY","STRIPE","SWEETENER","SWEETEST","SWELLING","TRIANGLE","PEACHY","TWIST","UNIFORM","VANISH","VEGETABLE","VICTORY","WASHING","WEDDING","WEIGHT","WHIRLING","WHISKS","WINDOWS","WISHES","WONDER","WRAPPING","YEAST"],["ADJUST","CRISPIER","APRICOT","ASSEMBLE","BAGELS","BAGUETTE","BAKERY","BAKESHOP","BALLOONS","BISCUIT","BLENDING","BLOWING","BLUEBERRY","ZESTY","BOXES","BREAKING","BRITTLE","BRUSH","BRUSHING","BUBBLES","BUBBLY","BURGER","BURSTING","BUSINESS","BUTTERFLY","CRUMBLY","CAKES","SYRUPS","CARROTS","CARRYING","CARTOON","WALNUTS","SERVINGS","WHISKED","CHEAP","CHERRIES","CHILLING","CHIPS","CHOCOLATE","CINNAMON","CLOTH","CLUMSY","COBBLER","COMFORT","CONTAIN","CONTAINER","COOKBOOK","CORIANDER","COUNTER","CRACK","CREAMERY","CREATING","CRISPY","CRUMBLED","CRUNCHY","CRUST","DRIZZLED","CUSHION","CUSTARD","CUSTOMER","CUT","BAKERIES","DANCING","DARKER","DELICIOUS","DELIVER","DEVICE","DIAL","DINING","DOUBLE","FILLINGS","EATER","EDIBLE","ELEGANT","ELEMENT","FROSTED","ENOUGH","EQUAL","FILLING","FIRE","FITTING","FLAVOR","FLAVORS","FLOWERS","FOLDING","FORKS","FORMING","FRAGRANT","FRIED","FROSTING","FROTHY","TASTIER","GANACHE","GELATIN","GIGANTIC","GLAZE","GREATEST","GRILLED","GUEST","GUMMIES","HAZELNUT","HEATING","HONEYCOMB","OATCAKE","KEEPER","KEFIR","KINDNESS","KNEADING","KNIFE","LABELS","LAUGHING","LAUGHTER","LAYERS","LOWER","MACARON","MACAROON","MACHINES","MEDIUM","MEETING","MENU","MERCHANT","MERINGUE","MIXTURE","PIPED","MYSTERY","NECTAR","NOUGAT","OATS","FLAN","SCONES","PACKET","PACKING","PAINTING","PAIRING","PARSLEY","PASSION","PASTRY","PEACHES","PICKUP","PINCH","PINEAPPLE","PIPES","PISTACHIO","PLAYFUL","NOZZLE","POPPING","PORRIDGE","POUND","POWDERED","PRECIOUS","PRESENT","PRETZEL","NAPKINS","PRINT","PRINTER","COATINGS","RASPBERRY","RECIPES","RECYCLING","RIBBON","ROLLER","ROLLING","ROLLS","ROTATION","SPATULAS","SANDWICH","CHEESES","SCALE","SCHEDULE","SECOND","SEEDLESS","SELLING","SMOOTHER","SHAPE","SHIMMER","SLIPPING","SMILING","SMOOTHIE","SNEAK","SNIFFING","SOFTNESS","SORTING","SPARK","SPARKLING","DAINTY","SPONGE","SPOTLESS","SPRINGS","SPRINKLE","SQUEEZE","STACK","STACKING","STARCH","STARLIGHT","STEEL","STRIPES","SUGARCANE","SUNFLOWER","SUPPLIES","SURFACE","SWEETER","SWEETNESS","SWELL","TABLE","TARTS","TEASPOON","TENDER","TEXTURE","THICK","TICKET","TIDY","TINY","CARAMELS","TOOLS","TOPPING","TOTAL","TOWER","TWINKLE","TWISTING","UNLOAD","VANILLA","VINEGAR","VIOLET","WAITRESS","WARNING","WONDERFUL","WORKING","YUMMY"],["ASPARAGUS","MACHINERY","DIALS","BALLOON","BANNER","BEATER","BELT","BLOW","BOILING","BOOTH","BOUNCING","BREAKFAST","BRIOCHE","BROCCOLI","BUBBLE","BUBBLEGUM","BUFFET","BUTTON","BUTTONS","CANDIED","CARDBOARD","CELEBRATE","CHARACTER","CHASING","CHEERFUL","CHEERING","CHEF","CHILDREN","CHOPSTICK","CIRCLES","CHILLER","CLEANING","COATING","COLORING","CONFETTI","COOK","PISTONS","COOKING","CRANBERRY","CUCUMBER","CUPCAKES","CUTTING","DAIRY","DELIVERY","DISPLAY","DONUTS","DRIPPING","EGGPLANT","ELECTRIC","ENGINE","ENGINEER","EXPAND","FACTORY","FANTASTIC","ROTATING","FIZZY","FLAPJACK","FRESHNESS","FRITTER","FRUITS","GROW","GROWING","GUM","HAM","HEATER","INVENTION","KNEAD","KUMQUAT","LEVER","LICORICE","LIGHTER","LINE","MACHINE","MALTED","COOLING","MARMALADE","MELTING","MINUTE","MITTEN","MIXER","FACTORIES","MOTOR","OPENING","ORDER","ORGANIZE","OUNCE","OUTSIDE","OVERFLOW","PACK","PACKAGE","PANCAKES","PARCEL","PATIENCE","PICKLE","PIPE","PISTON","PLASTIC","POP","PRANK","PRESERVE","PRICE","PROMISE","PUFFING","PUMP","PUSH","RACCOON","RADIANT","CONVEYOR","RECEIPT","RIBBONS","ROBOT","ROLL","ROTATE","ROUND","ROUNDED","AIRFLOW","SCOOPING","SCULPTURE","SEVERAL","SHERBET","SHINING","SHOES","SHOPPING","SHOWING","SIZZLING","SMOOTHLY","SOUFFLE","SPINNING","SPOONFUL","SPRINKLES","STANDING","STEAM","LEVERS","STREET","STRETCH","STUDIO","SUGARED","SWEETCORN","SWITCH","TANGERINE","TOGETHER","TROLLEY","TURQUOISE","VELVET","VELVETY","WAFFLES","WEIGHING","WHEEL","WHEELS","WICKED","WIDTH","WORKER","WORKERS","WORKSHOP","WRAP"]]
 const featured=[["AIR","ANT","BEE","BUD","BUG","CAT","CROW","DAY","DOG","EAR","EGG","EYE","FUN","HAT","HAY","HEN","HOME","HOP","JOY","LEG","NEST","OAK","OWL","PECK","PET","RED","SEED","SKY","SUN","TOP","WING"],["BARN","BIRD","DOVE","FAST","FIELD","FLAP","FLY","GLIDE","HIGH","KITE","LIFT","PARK","RACE","RUN","SOAR","SPIN","WINDY","ZIP","ZOOM"],["BLOOM","COLD","COOL","DAWN","FOG","GRAY","ICE","LEAF","MIST","MISTY","PINE","RAIN","ROSE","SNOW","SUNNY","SUNRAY","TRAIL","TREE","VALLEY","WARM","WHITE"],["AIRPORT","CONTROL","EAST","GATE","GUIDE","GUST","HEIGHT","HILL","JET","JOURNEY","JUMP","LAND","PATH","PLANE","RIDE","ROPE","SWING","TURN","WIND","HIKING","GROUND","MIDWAY","HANGAR","LAUNCH","PILOTS"],["BOOTS","CHILLY","CLOUD","CLOUDY","COAT","FEAR","FLASH","HAIL","HIDE","NIGHT","RAINCOAT","SHADE","SHELTER","THUNDER","WEATHER","WINTRY","METEOR","AUTUMN","MEADOW","CANOPY","WARMER"],["BRAVE","CANARY","CATCH","CHASE","CLEVER","CLIMB","COURAGE","DASH","EAGLE","ESCAPE","FEATHER","FLIGHT","GLIDER","PARROT","PILOT","WATCH","WHISTLE","COO","BUZZ","LARK","LOOP","OWLS","SWAN","CALL","HISS","LEAP","LOUD","PEEP","ROOF"],["BEACH","BLUE","BOAT","CLIFF","COAST","CORAL","CRAB","DIVE","FIN","FINS","FISH","GULL","PEARL","REEF","ROCK","SALT","SAND","SEA","SEASHORE","SHALLOW","SHARK","SHELL","SHORE","SHRIMP","SNORKEL","STARFISH","SWIM","WET"],["DRIFT","FEED","FLOAT","FOREST","GRASS","GREEN","INLET","KELP","OCEAN","PLANT","POND","POOL","RAY","ROOT","SEAHORSE","SEAL","SEAWEED","SNAIL","TIDE","WATER","WAVE","YELLOW"],["BRIDGE","CANAL","CANOE","CHANNEL","CRUISE","HARBOR","NORTH","PADDLE","PIER","PORT","RIVER","ROUTE","SAIL","SAILBOAT","SAILOR","SPEED","TRAVEL","TRIP","TURTLE","WEST"],["ANCHOR","ANCIENT","BARREL","BOX","CAPTAIN","CAVE","CHEST","CLUE","COIN","COMPASS","CROWN","DECK","FIND","GOLD","GOLDEN","GUARD","ISLAND","JEWEL","KEY","LEGEND","LOCK","MAP","OPEN","PIRATE","PRIZE","RUBY","SEARCH","SECRET","SHIP","SILVER","SWORD","TREASURE","WRECK"],["CAMERA","CLEAR","COLOR","COLORFUL","GENTLE","GLOW","GLOWING","JELLYFISH","LAMP","LANTERN","LIGHT","MOON","PURPLE","QUIET","RAINBOW","SHADOW","SILENT","SOFT","SPARKLE","SQUID","STAR"],["ARCTIC","BLOWFISH","BREATH","CURRENT","DANGER","DARK","DEEP","DIVER","FREEZING","GIANT","ICEBERG","OCEANIC","OCTOPUS","OXYGEN","PRESSURE","PUFFER","RESCUE","SAFETY","STORM","STRONG","SUBMARINE","TEETH","TENTACLE","TUNNEL","WHALE"],["ALMOND","BAKE","BAKING","BATTER","BOWL","BUTTER","CEREAL","CHEESE","CHIP","COOKIE","CRACKER","CRUMB","CRUMBS","DOUGH","FLOUR","GINGER","GRAIN","MEASURE","MIX","MUFFIN","NUT","OATMEAL","OVEN","RAISIN","SCOOP","SPOON","TOAST","TRAY","WALNUT","WHEAT","WHISK"],["BERRIES","BERRY","BLOSSOM","CAKE","CHERRY","CLOVER","CREAM","CREAMY","DAISY","FLOWER","FLUFFY","FRESH","GARDEN","HONEY","ICING","LAVENDER","LAYER","MILK","MOUSSE","PEACH","PEAR","SUGAR","WHIPPED","YOGURT"],["BAR","BITTER","BROWN","BROWNIE","BUTTERY","CARAMEL","COCOA","COFFEE","CUP","FUDGE","HOT","LIQUID","MELT","MELTED","MIXING","POUR","POWDER","SAUCE","SHINY","SMOOTH","SWEET","SWIRL","SYRUP","TRUFFLE","WATERFALL"],["BRIGHT","CANDY","CHEW","CHEWY","CRYSTAL","FRUIT","GLITTER","GRAPE","GUMDROP","GUMMY","JELLY","JELLYBEAN","JUICY","LEMON","LIME","ORANGE","PINK","SOUR","STICK","STICKY","STRETCHY","STRIPE","TWIST"],["APRICOT","BAKERY","BISCUIT","BLENDING","BLUEBERRY","CHOCOLATE","CRISPY","CRUNCHY","CRUST","CUSTARD","DELICIOUS","ELEGANT","FILLING","FLAVOR","FRAGRANT","FROSTING","GANACHE","GLAZE","HAZELNUT","HONEYCOMB","MACARON","MACAROON","MERINGUE","MIXTURE","PAIRING","PASTRY","PISTACHIO","POWDERED","RASPBERRY","SANDWICH","SPONGE","SPRINKLE","SQUEEZE","STACK","SWEETNESS","TENDER","TEXTURE","TOWER","VANILLA","VIOLET"],["BALLOON","BELT","BLOW","BUBBLE","BUBBLEGUM","BUTTON","CHEF","COOK","DELIVERY","ELECTRIC","ENGINE","ENGINEER","EXPAND","FACTORY","GROW","GUM","LEVER","LINE","MACHINE","MIXER","MOTOR","OVERFLOW","PACK","PACKAGE","PIPE","POP","PUMP","PUSH","RACCOON","ROBOT","ROLL","ROTATE","ROUND","SPINNING","STEAM","STRETCH","SWITCH","WHEEL","WORKER","WORKSHOP","WRAP"]]
-const boardThemes=candy?['糖果拼盘','焦糖熔炉']:ocean?['珊瑚迷宫','章鱼墨阵']:['云间小径','乌鸦风暴']
+const boardThemes=ocean?['珊瑚迷宫','章鱼墨阵']:['云间小径','乌鸦风暴']
 const lessonWords=exam?studyGroups[level-1]:null
 const spelled=w=>lessonWords?.get(w)?.form||w
 if(exam)for(const [key,item] of lessonWords)course[key]=item.zh
@@ -3099,7 +3146,7 @@ const words=initial.map(c=>c[0]),rows=initial.map(c=>[...c[1]])
 let boardNo=0,pressure=0,roundOver=0,board=null
 function newBoard(){
  const cells=new Map(),lines=[]
- for(const [word,x,y,h] of puzzles[boardNo].slice(0,7)){
+ for(const [word,x,y,h] of (candy?puzzles[boardNo]:puzzles[boardNo].slice(0,7))){
   const line={word,cells:[],done:false,h}
   lines.push(line);exposeWord(word)
   for(let k=0;k<word.length;k++){
@@ -3109,10 +3156,15 @@ function newBoard(){
    cell.lines.push(line);line.cells.push(cell)
   }
  }
- for(const c of cells.values())if(c.lines.length>1)c.ch='_'
+ // A tray starts with all ten cookies. Keep one clue visible even
+ // when a short word has a crossing at every position.
+ for(const c of cells.values())if(c.lines.length>1){
+  if(candy&&c.lines.some(l=>l.cells.filter(x=>x.ch==='_').length>=Math.min(maxBlanks,l.cells.length-1)))continue
+  c.ch='_'
+ }
  for(const l of lines){
   const needed=Math.min(maxBlanks,Math.floor(l.word.length/2))-l.cells.filter(c=>c.ch==='_').length
-  const open=shuffle(l.cells.slice(1).filter(c=>c.ch!=='_'))
+  const open=shuffle(l.cells.slice(1).filter(c=>c.ch!=='_'&&(!candy||c.lines.length===1)))
   open.sort((a,b)=>(b.answer==='V')-(a.answer==='V'))
   for(const c of open.slice(0,Math.max(0,needed)))c.ch='_'
  }
@@ -3254,7 +3306,7 @@ $('leave').onclick=leaveStore
 $('buy').onclick=()=>{
  if(locked()||hand||feed||roundOver){if(!paused&&!ended)status('等小鸟站稳后再打开商店');return}
  paused=true;syncMusic();then=0;playMetrics.sync();vel=0;goal=Math.round(scroll);trade=pick;lastTap=null
- store.hidden=false;$('receipt').textContent=candy?'商店打开时，浣熊暂停操作。':ocean?'商店打开时，章鱼暂停行动。':boss?'商店打开时，风暴暂停。':'商店打开时，乌鸦暂停打气。';refreshShop()
+ store.hidden=false;$('receipt').textContent=baking?'烤盘计时已暂停。':candy?'商店打开时，浣熊暂停操作。':ocean?'商店打开时，章鱼暂停行动。':boss?'商店打开时，风暴暂停。':'商店打开时，乌鸦暂停打气。';refreshShop()
 }
 
 const lessonRecording = ({"0-1":["voice-sky-1-b4d3a4ce.bin",{"AGAIN":[0,5358],"AIM":[5358,7604],"AIR":[12962,4386],"ANT":[17348,4875],"ART":[22223,4995],"ASK":[27218,5467],"AUNT":[32685,4685],"BAG":[37370,4467],"BAMBOO":[41837,8777],"BAT":[50614,4571],"BATH":[55185,7601],"BED":[62786,4315],"BEE":[67101,3990],"BELL":[71091,4385],"BIRDS":[75476,8192],"BOW":[83668,7474],"BUD":[91142,7601],"BUG":[98743,4658],"BUT":[103401,7458],"CAMP":[110859,8501],"CAT":[119360,5080],"CROW":[124440,5363],"DARE":[129803,6988],"DAY":[136791,4516],"DEER":[141307,4075],"DEW":[145382,7411],"DIM":[152793,7063],"DOG":[159856,4566],"DOT":[164422,7468],"DRY":[171890,5225],"EAR":[177115,4398],"EGG":[181513,4194],"ELSE":[185707,8360],"EYE":[194067,4509],"FACT":[198576,8550],"FALL":[207126,5362],"FAR":[212488,5491],"FIR":[217979,7789],"FOOT":[225768,4958],"FORK":[230726,5663],"FOX":[236389,6481],"FROM":[242870,8366],"FUN":[251236,5559],"GAME":[256795,4692],"GET":[261487,4461],"GIFT":[265948,5041],"GLUE":[270989,4632],"HAT":[275621,5073],"HAY":[280694,8276],"HEN":[288970,4814],"HERE":[293784,8041],"HIM":[301825,8020],"HIT":[309845,8013],"HOME":[317858,4730],"HOP":[322588,7857],"HUT":[330445,8046],"ICY":[338491,8286],"ITEM":[346777,8023],"JAY":[354800,7648],"JOB":[362448,5104],"JOKE":[367552,5197],"JOY":[372749,5018],"JUST":[377767,8440],"KID":[386207,4443],"LAST":[390650,6636],"LAZY":[397286,5887],"LEG":[403173,5468],"LIE":[408641,8177],"LIP":[416818,5297],"LOSE":[422115,6010],"MAY":[428125,7958],"MEET":[436083,5674],"NEAR":[441757,4891],"NEST":[446648,5764],"NINE":[452412,5486],"NOD":[457898,7913],"NOW":[465811,7955],"OAK":[473766,4851],"OWL":[478617,5001],"OWN":[483618,7403],"PAGE":[491021,5465],"PAY":[496486,4904],"PECK":[501390,5009],"PET":[506399,4844],"PICK":[511243,4594],"POOR":[515837,4489],"QUIZ":[520326,5109],"REAL":[525435,5529],"RED":[530964,5313],"REST":[536277,6165],"RIGHT":[542442,8560],"RING":[551002,5191],"ROW":[556193,8570],"SAME":[564763,8512],"SCARF":[573275,6458],"SCORE":[579733,5758],"SEED":[585491,5675],"SHY":[591166,8368],"SICK":[599534,5455],"SKI":[604989,5029],"SKY":[610018,5958],"SLEEP":[615976,5827],"SOIL":[621803,8647],"SON":[630450,5593],"STEP":[636043,8455],"SUN":[644498,5538],"TEACH":[650036,5576],"TEN":[655612,4798],"THAN":[660410,7728],"TOO":[668138,7617],"TOP":[675755,5034],"USE":[680789,5674],"VINE":[686463,8071],"VOICE":[694534,5707],"WAY":[700241,5519],"WENT":[705760,8726],"WHEN":[714486,8670],"WHO":[723156,8175],"WING":[731331,5396],"YEAR":[736727,4894],"YET":[741621,7842],"YOU":[749463,7324],"ZERO":[756787,5676],"ZOO":[762463,5693]}],"0-2":["voice-sky-2-5790ac8b.bin",{"ABLE":[0,7902],"AGO":[7902,8409],"BANK":[16311,5123],"BARN":[21434,7555],"BEAM":[28989,7558],"BEGIN":[36547,5300],"BEST":[41847,5373],"BIG":[47220,4601],"BILL":[51821,7017],"BIN":[58838,7049],"BIRD":[65887,4467],"BOOM":[70354,7350],"BORED":[77704,4721],"BOY":[82425,4716],"BUSH":[87141,7656],"CAB":[94797,7801],"CAME":[102598,7998],"CHAT":[110596,7893],"CHILD":[118489,6237],"CHIME":[124726,8237],"CITY":[132963,5333],"CORN":[138296,5289],"COST":[143585,6244],"COW":[149829,4936],"CUB":[154765,7725],"DADDY":[162490,4790],"DANCE":[167280,5710],"DEAR":[172990,4287],"DOOR":[177277,4116],"DOVE":[181393,7485],"DOWN":[188878,4387],"DROP":[193265,7721],"EACH":[200986,8049],"ELEVEN":[209035,5430],"EMU":[214465,7879],"EVERY":[222344,5497],"FACE":[227841,6270],"FARM":[234111,5485],"FAST":[239596,6469],"FIELD":[246065,5811],"FINAL":[251876,6033],"FLAP":[257909,8348],"FLY":[266257,5715],"GLAD":[271972,5071],"GLIDE":[277043,8191],"GOAL":[285234,4492],"GOLF":[289726,5025],"GOOD":[294751,4307],"HANG":[299058,8164],"HAS":[307222,8229],"HAZY":[315451,8616],"HER":[324067,7780],"HIGH":[331847,5007],"HOW":[336854,4785],"HUM":[341639,8125],"IDEA":[349764,6338],"KITE":[356102,5111],"KNOW":[361213,5325],"LAY":[366538,8420],"LEAVE":[374958,5592],"LIFT":[380550,5639],"LOT":[386189,8477],"LOVE":[394666,5591],"MARK":[400257,6329],"MEAN":[406586,7952],"MOM":[414538,5352],"MOVE":[419890,5698],"NAP":[425588,8140],"NEVER":[433728,4833],"OFF":[438561,7729],"ONE":[446290,5341],"ONLY":[451631,5185],"OUT":[456816,4861],"OVAL":[461677,7688],"PALM":[469365,7976],"PARK":[477341,4959],"PART":[482300,7886],"PIANO":[490186,5995],"PIG":[496181,4338],"RACE":[500519,5980],"RAT":[506499,5452],"READ":[511951,5352],"RICE":[517303,6383],"RULE":[523686,5216],"RUN":[528902,5371],"SACK":[534273,8351],"SAID":[542624,8097],"SAW":[550721,7919],"SEE":[558640,5083],"SEW":[563723,8333],"SING":[572056,5298],"SIT":[577354,5088],"SIX":[582442,6238],"SKIRT":[588680,5873],"SMALL":[594553,5451],"SOAR":[600004,7914],"SOCK":[607918,5797],"SPAN":[613715,8912],"SPEAK":[622627,6393],"SPIN":[629020,8522],"SQUAWK":[637542,9178],"STAY":[646720,5633],"TAKE":[652353,5347],"TALK":[657700,5112],"TALL":[662812,4701],"TAP":[667513,7846],"TAXI":[675359,6306],"THAT":[681665,7456],"THEM":[689121,7552],"THEY":[696673,7468],"TODAY":[704141,5314],"TOE":[709455,5061],"TOWN":[714516,4850],"TRY":[719366,5392],"TUG":[724758,7899],"TUNE":[732657,7868],"TURKEY":[740525,5369],"VAPOR":[745894,8272],"WANT":[754166,5700],"WAS":[759866,9105],"WEB":[768971,8420],"WHERE":[777391,8231],"WIDE":[785622,5956],"WILL":[791578,8286],"WINDY":[799864,5869],"WOOD":[805733,5076],"YARD":[810809,8173],"YOUNG":[818982,5333],"ZIP":[824315,7727],"ZOOM":[832042,8114]}],"0-3":["voice-sky-3-90da5403.bin",{"ACTOR":[0,5541],"ADULT":[5541,5793],"AFTER":[11334,5638],"ALL":[16972,7676],"ANY":[24648,7597],"APE":[32245,7559],"ASLEEP":[39804,6051],"BACK":[45855,4798],"BASKET":[50653,6138],"BEADY":[56791,7719],"BEAN":[64510,4341],"BELLS":[68851,8058],"BIKE":[76909,4830],"BLOOM":[81739,7673],"BOLT":[89412,7526],"BOSS":[96938,5215],"BOTH":[102153,7801],"BRING":[109954,4814],"BUGS":[114768,8712],"CABLE":[123480,5427],"CALF":[128907,8178],"CHIRP":[137085,7756],"CLAP":[144841,5252],"CLUB":[150093,8112],"COLD":[158205,5080],"COOL":[163285,4880],"CORD":[168165,8055],"DAWN":[176220,7590],"DOME":[183810,7520],"DONE":[191330,4549],"DUST":[195879,8170],"ECHO":[204049,8418],"EXAM":[212467,6378],"FAIR":[218845,7809],"FAT":[226654,8337],"FIG":[234991,7891],"FIRST":[242882,6455],"FIVE":[249337,6010],"FLIT":[255347,8066],"FOG":[263413,5843],"FOUR":[269256,5476],"FUR":[274732,7789],"GIVE":[282521,4519],"GOAT":[287040,4749],"GRAY":[291789,5115],"HAIR":[296904,4526],"HALF":[301430,8108],"HATCH":[309538,8447],"HAWK":[317985,7989],"HAZE":[325974,8955],"HIS":[334929,7962],"HOLD":[342891,7956],"HORSES":[350847,10054],"HOUR":[360901,4366],"HOUSE":[365267,5497],"ICE":[370764,5057],"JULY":[375821,5948],"JUNE":[381769,4605],"KEEP":[386374,5012],"LATE":[391386,5587],"LATER":[396973,5165],"LAWN":[402138,8197],"LEAF":[410335,5899],"LEFT":[416234,5968],"LIKE":[422202,5833],"LILY":[428035,8436],"LIVE":[436471,5570],"LUCK":[442041,5329],"MACAW":[447370,8803],"MAN":[456173,5513],"MATCH":[461686,8484],"MICE":[470170,9099],"MISS":[479269,8078],"MIST":[487347,8220],"MISTY":[495567,8649],"NAME":[504216,4990],"NECK":[509206,5300],"NEWS":[514506,5736],"NOTE":[520242,5526],"NURSE":[525768,5948],"OLD":[531716,5624],"OTHER":[537340,7675],"PAW":[545015,7320],"PEN":[552335,4579],"PINE":[556914,5074],"PONY":[561988,8125],"QUACK":[570113,8160],"RAIN":[578273,5049],"RHYTHM":[583322,8027],"ROAD":[591349,5494],"ROBIN":[596843,5871],"ROSE":[602714,5929],"SAD":[608643,5532],"SEND":[614175,5985],"SET":[620160,8162],"SIFT":[628322,8497],"SIP":[636819,7682],"SKIP":[644501,5807],"SNAP":[650308,8821],"SNOW":[659129,5958],"SOFA":[665087,6251],"SOLAR":[671338,8510],"SOON":[679848,5228],"STILL":[685076,5381],"STOP":[690457,5877],"STORY":[696334,5584],"STUDY":[701918,5788],"SUNNY":[707706,5340],"SUNRAY":[713046,9415],"SURE":[722461,5227],"TAG":[727688,7890],"TEEN":[735578,5000],"TELL":[740578,4692],"TENT":[745270,5022],"THERE":[750292,7191],"THIN":[757483,7500],"TOY":[764983,5073],"TRAIL":[770056,8206],"TREE":[778262,4704],"TWIG":[782966,7675],"TWO":[790641,4511],"UNDER":[795152,5089],"VALLEY":[800241,8116],"WAIT":[808357,5848],"WALK":[814205,5711],"WARM":[819916,8737],"WERE":[828653,7976],"WHAT":[836629,8469],"WHITE":[845098,5743],"WHY":[850841,8692],"WIN":[859533,4724],"WINDS":[864257,8969],"WINTER":[873226,5670],"WOLF":[878896,6305],"WOOL":[885201,8374],"WORD":[893575,5465]}],"1-1":["voice-reef-1-c099d2fb.bin",{"ADAPT":[0,6040],"ALGAE":[6040,8202],"ANCHOVY":[14242,9544],"APRIL":[23786,5857],"ARTIST":[29643,6000],"AUGUST":[35643,6117],"AVOID":[41760,5464],"BEACH":[47224,5198],"BEACHES":[52422,8876],"BECAUSE":[61298,6216],"BELLY":[67514,7427],"BEYOND":[74941,8983],"BLUE":[83924,4501],"BOAT":[88425,5576],"BONE":[94001,7661],"BORROW":[101662,5021],"BUCKET":[106683,5505],"CABIN":[112188,8088],"CARGO":[120276,8512],"CARP":[128788,7888],"CAVES":[136676,8710],"CHAIN":[145386,8005],"CHEER":[153391,7391],"CLEANUP":[160782,8686],"CLIFF":[169468,5139],"COAST":[174607,5874],"CORAL":[180481,7991],"COUSIN":[188472,5295],"COVER":[193767,4602],"CRAB":[198369,5098],"CRAZY":[203467,5804],"DELETE":[209271,5383],"DESCENT":[214654,6208],"DETECT":[220862,6278],"DIESEL":[227140,4971],"DIVE":[232111,4792],"DIVING":[236903,8416],"DOCK":[245319,7403],"DOLPHIN":[252722,8891],"EARTH":[261613,7293],"EGGS":[268906,8212],"ELBOW":[277118,5424],"EXPLORE":[282542,9487],"FAVORITE":[292029,7014],"FEELING":[299043,6602],"FIGHT":[305645,8260],"FIN":[313905,4743],"FINS":[318648,8782],"FISH":[327430,5932],"FIX":[333362,6198],"FLAG":[339560,5704],"FLOCK":[345264,8527],"FLOW":[353791,8528],"FOAM":[362319,8288],"FOOD":[370607,5677],"FORGOT":[376284,5872],"GAS":[382156,7928],"GHOST":[390084,8207],"GLASSES":[398291,6602],"GLOBE":[404893,7918],"GULL":[412811,4492],"HEALTH":[417303,5518],"HEARING":[422821,8566],"HERO":[431387,7978],"HIDDEN":[439365,7734],"HOLE":[447099,7575],"HOMEWORK":[454674,6783],"HOOKS":[461457,8837],"HUG":[470294,7903],"INFLATE":[478197,9288],"JUMPING":[487485,5788],"JUNGLE":[493273,5329],"KEYBOARD":[498602,6194],"KEYS":[504796,8238],"KNEE":[513034,4957],"LAPTOP":[517991,7247],"LEGS":[525238,9450],"LETTERS":[534688,9013],"LION":[543701,5602],"LITTER":[549303,4810],"LOVELY":[554113,5873],"LUCKY":[559986,5818],"LUGGAGE":[565804,6785],"MAPS":[572589,8934],"MARSH":[581523,8454],"MINNOWS":[589977,9212],"MOVING":[599189,6093],"NASTY":[605282,6362],"NATURE":[611644,5893],"OIL":[617537,5837],"ORCA":[623374,7947],"PAIL":[631321,7757],"PAIR":[639078,7415],"PARKING":[646493,5681],"PASSPORT":[652174,7097],"PEARL":[659271,7497],"PHOTO":[666768,6500],"POSTER":[673268,5924],"PRETTY":[679192,4820],"PRICKLY":[684012,8458],"PUBLIC":[692470,5880],"RAFT":[698350,8251],"REEF":[706601,8226],"REPEAT":[714827,6433],"RESORT":[721260,6545],"RIPPLE":[727805,8255],"RISE":[736060,8947],"ROCK":[745007,5420],"SAILING":[750427,6020],"SAILS":[756447,9248],"SALT":[765695,5847],"SAND":[771542,5978],"SCHOOL":[777520,5725],"SCREAM":[783245,8843],"SEA":[792088,5021],"SEASHORE":[797109,9407],"SHALLOW":[806516,9035],"SHARK":[815551,8461],"SHELL":[824012,7880],"SHINE":[831892,8610],"SHORE":[840502,7829],"SHRIMP":[848331,8493],"SINGING":[856824,5937],"SNORKEL":[862761,9365],"SOLID":[872126,6041],"SPINE":[878167,9227],"STARE":[887394,8109],"STARFISH":[895503,10110],"STRIP":[905613,5922],"SUIT":[911535,8311],"SUNSET":[919846,7207],"SWAYING":[927053,8865],"SWIM":[935918,8169],"SWIMMER":[944087,8298],"TEAM":[952385,8009],"THROW":[960394,8636],"TOUCH":[969030,8505],"TRACK":[977535,5096],"TROPICAL":[982631,9457],"URGENT":[992088,6164],"USEFUL":[998252,6016],"VIDEO":[1004268,5805],"VIEW":[1010073,7684],"WALLET":[1017757,6063],"WARMING":[1023820,9169],"WET":[1032989,5501],"WOODEN":[1038490,5604],"WORRY":[1044094,5028]}],"1-2":["voice-reef-2-a6e0afe5.bin",{"ALLOW":[0,5547],"ALREADY":[5547,6167],"ANEMONE":[11714,8982],"ANSWER":[20696,5605],"APPLY":[26301,6278],"ATTEND":[32579,6175],"BASIC":[38754,6189],"BEND":[44943,7647],"BENEATH":[52590,8521],"BESIDE":[61111,8920],"BITE":[70031,7251],"BLANK":[77282,5519],"BLANKET":[82801,6224],"BLUSH":[89025,8209],"BONES":[97234,8341],"BOOKING":[105575,5230],"BOTTLE":[110805,5327],"BROTHER":[116132,4859],"CARBON":[120991,5344],"CLAPPING":[126335,8753],"CLING":[135088,4982],"COASTAL":[140070,6110],"COCONUT":[146180,6770],"COLONY":[152950,5927],"CORRECT":[158877,6065],"COUNTRY":[164942,5429],"CRABS":[170371,9173],"CREATE":[179544,5426],"CREW":[184970,7534],"DEBRIS":[192504,5295],"DEEPEST":[197799,8833],"DESKTOP":[206632,7024],"DIG":[213656,7320],"DINGHY":[220976,8024],"DOLPHINS":[229000,9655],"DONKEY":[238655,5691],"DOTS":[244346,8499],"DRIFT":[252845,5272],"EATING":[258117,8087],"ENDURE":[266204,5311],"EVENING":[271515,5667],"EXAMINE":[277182,9450],"EXCITE":[286632,6246],"EXERCISE":[292878,8651],"FAINT":[301529,6002],"FEED":[307531,5617],"FIGHTING":[313148,9205],"FILTER":[322353,6198],"FLAGS":[328551,9488],"FLICKER":[338039,6101],"FLOAT":[344140,6019],"FOCUS":[350159,6752],"FOREST":[356911,6939],"FOSSILS":[363850,10202],"FRIES":[374052,6103],"GARBAGE":[380155,5908],"GILLS":[386063,7831],"GLASS":[393894,5635],"GRADE":[399529,5172],"GRASS":[404701,5827],"GREEN":[410528,5044],"GROUP":[415572,5186],"HADDOCK":[420758,8558],"HOPPING":[429316,8668],"HOVER":[437984,8498],"HUNTING":[446482,9229],"IMAGINE":[455711,9158],"INLET":[464869,7970],"JAW":[472839,7318],"KAYAK":[480157,8667],"KELP":[488824,8108],"KINGDOM":[496932,8297],"LADDER":[505229,5274],"LATELY":[510503,6226],"LETTER":[516729,5519],"LIMB":[522248,8204],"LITTLE":[530452,5596],"LONELY":[536048,6050],"LOST":[542098,6552],"MANTA":[548650,8624],"MASK":[557274,8658],"MOLLUSK":[565932,9077],"MOTION":[575009,8857],"OCEAN":[583866,5815],"OCTOBER":[589681,6631],"ONLINE":[596312,6646],"OYSTER":[602958,6286],"PASSING":[609244,8959],"PEBBLES":[618203,9010],"PELICANS":[627213,10083],"PICNIC":[637296,6257],"PIRATES":[643553,9205],"PLANT":[652758,5215],"POND":[657973,8108],"POOL":[666081,4495],"POPULAR":[670576,6846],"POWER":[677422,7588],"PRAWN":[685010,7832],"PUFF":[692842,7949],"RADIO":[700791,6926],"RAPID":[707717,6408],"RAY":[714125,7922],"REACHING":[722047,9088],"READING":[731135,5758],"REASON":[736893,5561],"RESTING":[742454,9148],"RIVERBED":[751602,9395],"ROCKFISH":[760997,9772],"ROOT":[770769,7904],"SANDALS":[778673,9979],"SANDBANK":[788652,10760],"SATURDAY":[799412,6747],"SCARE":[806159,8434],"SEAGULLS":[814593,9630],"SEAHORSE":[824223,10047],"SEAL":[834270,5268],"SEAWEED":[839538,9369],"SECURE":[848907,6660],"SHORELINE":[855567,9986],"SIGH":[865553,8480],"SINGER":[874033,5508],"SINK":[879541,8463],"SKIN":[888004,5668],"SNAIL":[893672,6022],"SOCCER":[899694,6552],"SPEAKING":[906246,6578],"SPECIES":[912824,9835],"SPELLING":[922659,6100],"SPOT":[928759,8899],"STAND":[937658,6341],"STOMACH":[943999,9138],"STONE":[953137,5783],"STRENGTH":[958920,9765],"SUBJECT":[968685,7333],"SUMMER":[976018,5975],"SUNLIT":[981993,9029],"SUPPLY":[991022,9960],"TEASING":[1000982,8810],"TICKLING":[1009792,9195],"TIDE":[1018987,8098],"TORRENT":[1027085,5453],"UNCLE":[1032538,5559],"UNIQUE":[1038097,6009],"USUALLY":[1044106,6512],"WATER":[1050618,5507],"WAVE":[1056125,5944],"WETLAND":[1062069,7615],"WHALES":[1069684,8856],"WILD":[1078540,9598],"WILDLIFE":[1088138,11313],"WORK":[1099451,5659],"WRIGGLE":[1105110,5657],"YELLOW":[1110767,5446]}],"1-3":["voice-reef-3-b3a115cb.bin",{"ABOUT":[0,5502],"ABOVE":[5502,5335],"ABSORB":[10837,6293],"ACCEPT":[17130,6620],"ACROSS":[23750,6538],"AFRAID":[30288,5990],"AGREE":[36278,5588],"ANGRILY":[41866,6224],"ANYONE":[48090,6323],"AQUARIUM":[54413,9668],"ARROW":[64081,7676],"BAIT":[71757,7403],"BAY":[79160,7342],"BELIEVE":[86502,8069],"BETTER":[94571,4543],"BORING":[99114,5948],"BOXING":[105062,6009],"BRIDGE":[111071,5110],"BROKEN":[116181,5218],"BUBBLING":[121399,8746],"BUILD":[130145,4687],"BUOYANT":[134832,5203],"BURROW":[140035,7708],"CANAL":[147743,5354],"CANNOT":[153097,5614],"CANOE":[158711,8298],"CARTWHEEL":[167009,9580],"CHANNEL":[176589,8002],"CHEEK":[184591,8066],"CHOICE":[192657,8480],"CLAMS":[201137,8946],"CLAWS":[210083,8458],"CLEARLY":[218541,5563],"CLICK":[224104,4994],"CLIMBING":[229098,8651],"COASTLAND":[237749,10493],"CORALS":[248242,8883],"CROSS":[257125,5747],"CRUISE":[262872,5625],"DARKNESS":[268497,9212],"DENTIST":[277709,6741],"DIARY":[284450,5665],"EDGE":[290115,7532],"FAMILY":[297647,6530],"FEET":[304177,5531],"FINALLY":[309708,7037],"FISHERMAN":[316745,9391],"FLAMINGO":[326136,9585],"FLAT":[335721,8512],"FLEET":[344233,6125],"FLIPPER":[350358,8761],"FLOOR":[359119,5459],"FLYING":[364578,8790],"FOLLOW":[373368,6735],"FRECKLES":[380103,9931],"FRIEND":[390034,5817],"FUTURE":[395851,6591],"GLACIER":[402442,5805],"HARBOR":[408247,8668],"HEALTHY":[416915,8805],"HEAVY":[425720,5000],"HELM":[430720,8063],"HOLDING":[438783,9372],"HOOK":[448155,8115],"HORN":[456270,8147],"INK":[464417,7782],"INLAND":[472199,5508],"LAKE":[477707,5654],"LEADER":[483361,4974],"LIFE":[488335,6158],"LIONFISH":[494493,10468],"LIONS":[504961,9242],"MACKEREL":[514203,9292],"MAKING":[523495,8915],"MEAL":[532410,5320],"MERMAID":[537730,9268],"MINNOW":[546998,8173],"MOVIES":[555171,7060],"MUSSELS":[562231,9409],"NATURAL":[571640,6801],"NOBODY":[578441,6493],"NORTH":[584934,8620],"OAR":[593554,7233],"OBJECT":[600787,6648],"PADDLE":[607435,8143],"PALACE":[615578,6431],"PEBBLE":[622009,8046],"PICKING":[630055,8407],"PIER":[638462,7518],"PIPEFISH":[645980,9902],"PLANET":[655882,5648],"POLICE":[661530,6021],"POLITE":[667551,6436],"PORT":[673987,7676],"POSTCARD":[681663,7575],"POWERFUL":[689238,9179],"PUZZLE":[698417,5240],"QUESTION":[703657,6361],"RECEIVE":[710018,6669],"REDUCE":[716687,9346],"REPLY":[726033,6535],"RESERVE":[732568,8570],"RIVER":[741138,5089],"ROPES":[746227,9157],"ROUTE":[755384,5260],"RUDDER":[760644,8339],"RUSHING":[768983,9102],"SAFELY":[778085,6593],"SAIL":[784678,8209],"SAILBOAT":[792887,10005],"SAILOR":[802892,5787],"SAVE":[808679,5866],"SCREEN":[814545,6187],"SEABED":[820732,9095],"SEABIRD":[829827,8993],"SEAFOOD":[838820,6700],"SEAPORT":[845520,9576],"SEASIDE":[855096,7368],"SHELLS":[862464,8793],"SHOULDER":[871257,9096],"SIREN":[880353,9172],"SKIPPER":[889525,5870],"SKULL":[895395,8402],"SLEEPY":[903797,6140],"SLOWLY":[909937,5992],"SOUTH":[915929,8730],"SPECIAL":[924659,6582],"SPEED":[931241,8980],"STINGER":[940221,8548],"STONES":[948769,9527],"STRANGE":[958296,6804],"STRIPED":[965100,9576],"SUDDENLY":[974676,9492],"SUNHAT":[984168,9074],"SUNRISE":[993242,7376],"SURFBOARD":[1000618,10284],"TANK":[1010902,8526],"TEASE":[1019428,8255],"TOMORROW":[1027683,5936],"TRANSPORT":[1033619,10527],"TRAVEL":[1044146,5543],"TRIP":[1049689,4792],"TSUNAMI":[1054481,9150],"TUBE":[1063631,8114],"TURTLE":[1071745,5120],"TYPHOON":[1076865,9104],"UNLOCK":[1085969,5955],"VILLAGE":[1091924,5860],"VISITOR":[1097784,5877],"VOYAGE":[1103661,8576],"WALKING":[1112237,9187],"WASH":[1121424,9092],"WATERSIDE":[1130516,8194],"WEEKEND":[1138710,6913],"WEST":[1145623,6636],"WETSUIT":[1152259,10239],"WINDOW":[1162498,6230],"WRITER":[1168728,5723]}],"2-1":["voice-candy-1-8b2f1cf9.bin",{"ALMOND":[0,8158],"AMOUNT":[8158,8248],"BAD":[16406,4684],"BAKE":[21090,7735],"BAKING":[28825,8437],"BATTER":[37262,7728],"BEAD":[44990,7410],"BLENDER":[52400,8134],"BLOCK":[60534,5071],"BOTTOM":[65605,7960],"BOWL":[73565,4933],"BRIE":[78498,7167],"BUN":[85665,7821],"BUNDLE":[93486,5014],"BUTTER":[98500,6240],"CANE":[104740,7974],"CART":[112714,7956],"CENTER":[120670,5850],"CEREAL":[126520,6365],"CHEESE":[132885,8361],"CHIP":[141246,7448],"CHUNKS":[148694,9318],"CIDER":[158012,8771],"CLOCK":[166783,5432],"COOKIE":[172215,5047],"CORNER":[177262,4731],"COTTON":[181993,5307],"CRACKER":[187300,5638],"CROSSED":[192938,8841],"CRUMB":[201779,8134],"CRUMBS":[209913,9031],"CUBE":[218944,8274],"CURD":[227218,7533],"DAUGHTER":[234751,7746],"DECORATE":[242497,9313],"DENSE":[251810,8457],"DESIGN":[260267,8913],"DICE":[269180,8226],"DINER":[277406,7963],"DONUT":[285369,5020],"DOUGH":[290389,7394],"DRAWING":[297783,5119],"DROPS":[302902,8929],"ESPRESSO":[311831,10089],"EXTRACT":[321920,10021],"FANCY":[331941,7160],"FEW":[339101,5281],"FLATTEN":[344382,6530],"FLOUR":[350912,8407],"FONDUE":[359319,9060],"FRUITCAKE":[368379,10444],"FRY":[378823,5632],"GEMSTONE":[384455,10102],"GIGGLE":[394557,4908],"GINGER":[399465,8461],"GLITTERY":[407926,8601],"GLOSSY":[416527,5917],"GLOVE":[422444,5143],"GLUTEN":[427587,8383],"GOODS":[435970,7836],"GRAIN":[443806,4854],"GRAM":[448660,7726],"GRATE":[456386,7816],"GUAVA":[464202,8137],"IVORY":[472339,8314],"JAM":[480653,4733],"JAR":[485386,7368],"KETTLE":[492754,5093],"LAUGH":[497847,8235],"LEARN":[506082,5363],"LENGTH":[511445,9491],"LOBBY":[520936,8779],"MALT":[529715,8693],"MEASURE":[538408,8197],"MELLOW":[546605,8357],"MINTY":[554962,8660],"MIX":[563622,6022],"MOLD":[569644,8310],"MUFFIN":[577954,8667],"MUG":[586621,8509],"NAPKIN":[595130,9266],"NATIONAL":[604396,9259],"NOISE":[613655,5908],"NUT":[619563,5623],"OATMEAL":[625186,9151],"OFFER":[634337,8097],"OVEN":[642434,4922],"PADDING":[647356,8345],"PALETTE":[655701,5504],"PARTY":[661205,5103],"PASTRIES":[666308,10157],"PAYMENT":[676465,8169],"PEANUTS":[684634,9393],"PETAL":[694027,7740],"PIE":[701767,4876],"PLATE":[706643,5223],"POLISH":[711866,8385],"POPPY":[720251,5508],"PORK":[725759,5052],"RACK":[730811,8594],"RAISIN":[739405,8698],"RECIPE":[748103,7014],"RHYTHMIC":[755117,8472],"RICH":[763589,8191],"ROOFTOP":[771780,9433],"ROOM":[781213,7613],"SALAD":[788826,5852],"SALE":[794678,5656],"SCENT":[800334,8463],"SCOOP":[808797,8802],"SHAKE":[817599,8501],"SHEET":[826100,8174],"SHELF":[834274,8643],"SHELVES":[842917,9284],"SHRINK":[852201,8736],"SLICES":[860937,10263],"SMELL":[871200,8287],"SNACK":[879487,6378],"SOLUTION":[885865,10012],"SPLIT":[895877,8663],"SPOON":[904540,5795],"SQUISH":[910335,9059],"STIFF":[919394,8507],"STRAW":[927901,8580],"SUGARCOAT":[936481,10225],"SUPPER":[946706,5993],"SWEEP":[952699,5785],"TART":[958484,8104],"TASTING":[966588,9301],"TEST":[975889,5973],"THIEF":[981862,8146],"THIRSTY":[990008,9179],"TIMER":[999187,7879],"TOAST":[1007066,5854],"TRAY":[1012920,8054],"TRICK":[1020974,5236],"TRUCK":[1026210,5471],"UNICORN":[1031681,9798],"VAN":[1041479,4974],"WAFFLE":[1046453,9182],"WALNUT":[1055635,9844],"WHEAT":[1065479,8095],"WHISK":[1073574,8204],"WINGS":[1081778,9246],"WRAPPER":[1091024,8903]}],"2-2":["voice-candy-2-4a387820.bin",{"ADD":[0,7477],"ARTISTIC":[7477,10341],"AVOCADO":[17818,10006],"BACON":[27824,8129],"BAGS":[35953,8307],"BALLS":[44260,8065],"BANANA":[52325,6170],"BARLEY":[58495,7773],"BERRIES":[66268,8859],"BERRY":[75127,4576],"BICYCLE":[79703,6902],"BIRTH":[86605,7600],"BLOSSOM":[94205,8883],"BONUS":[103088,5535],"BOUNCE":[108623,5604],"BRACELET":[114227,6342],"BREAK":[120569,5050],"BROOM":[125619,7741],"BUNS":[133360,8434],"BURST":[141794,8154],"CAFE":[149948,8899],"CAKE":[158847,5157],"CANDLE":[164004,5342],"CASCADE":[169346,7214],"CASH":[176560,8347],"CASHEWS":[184907,9820],"CASHIER":[194727,8726],"CHERRY":[203453,7907],"CHILL":[211360,7522],"CHUTE":[218882,8274],"CLASSROOM":[227156,9693],"CLERK":[236849,5318],"CLOVER":[242167,8302],"COLORS":[250469,8760],"CONE":[259229,7959],"COOKS":[267188,8563],"COTTAGE":[275751,8628],"COUNT":[284379,5374],"CREAM":[289753,7947],"CREAMY":[297700,8169],"CRUSHED":[305869,8851],"DAISY":[314720,8104],"DATE":[322824,4806],"DECIDING":[327630,9501],"DELICACY":[337131,7137],"DISH":[344268,7751],"DIVIDE":[352019,8484],"DOZEN":[360503,8138],"DRIZZLE":[368641,8244],"DRYING":[376885,8173],"EXACT":[385058,9580],"FANTASY":[394638,10089],"FESTIVAL":[404727,10072],"FIZZ":[414799,8252],"FLAME":[423051,8353],"FLOWER":[431404,5631],"FLUFFY":[437035,9073],"FONDANT":[446108,9048],"FORM":[455156,8360],"FREEZER":[463516,8908],"FRESH":[472424,8652],"FROSTY":[481076,9769],"FROZEN":[490845,9165],"GARDEN":[500010,5022],"GREAT":[505032,5281],"GRILL":[510313,7588],"HEDGE":[517901,8230],"HONEY":[526131,4922],"ICING":[531053,8699],"JUG":[539752,7775],"KNOT":[547527,8270],"LATTE":[555797,9902],"LAVENDER":[565699,9747],"LAYER":[575446,5287],"LETTUCE":[580733,6304],"LITER":[587037,8476],"LOAD":[595513,8414],"MANGO":[603927,6719],"MARBLE":[610646,8778],"MILK":[619424,5972],"MILKSHAKE":[625396,10229],"MILKY":[635625,8764],"MINERAL":[644389,8277],"MINI":[652666,7912],"MINT":[660578,7442],"MOUSSE":[668020,8434],"MUSICAL":[676454,9664],"ORCHARD":[686118,8872],"PANTRY":[694990,8804],"PEACH":[703794,8345],"PEANUT":[712139,5821],"PEAR":[717960,4310],"PENCIL":[722270,5861],"PETALS":[728131,8624],"PIPING":[736755,8802],"PLUM":[745557,7982],"PLUMS":[753539,8826],"PREPARE":[762365,8780],"PULLING":[771145,8161],"PUMPKIN":[779306,8826],"PURE":[788132,7524],"QUARTER":[795656,8171],"REMEMBER":[803827,8869],"RUNNY":[812696,8539],"RYE":[821235,8648],"SAFFRON":[829883,9970],"SALTY":[839853,9453],"SATIN":[849306,9118],"SAUCER":[858424,9285],"SCALES":[867709,9452],"SCONE":[877161,8856],"SCREW":[886017,8474],"SESAME":[894491,9634],"SHORTCAKE":[904125,10563],"SIZE":[914688,6231],"SLICE":[920919,9221],"SORBET":[930140,9670],"SPINNER":[939810,5423],"SPREAD":[945233,8664],"SQUARES":[953897,9638],"SQUASH":[963535,9478],"STICKER":[973013,5915],"STORAGE":[978928,9373],"STRUDEL":[988301,8941],"SUGAR":[997242,5507],"SWINGING":[1002749,8845],"TARTLET":[1011594,9111],"TEATIME":[1020705,9375],"TICKETS":[1030080,9235],"TOKEN":[1039315,8326],"TOWEL":[1047641,5012],"TREAT":[1052653,8064],"TREATS":[1060717,8805],"TRIFLE":[1069522,8868],"TURNIP":[1078390,5466],"TWISTED":[1083856,8668],"WAITER":[1092524,5497],"WAITING":[1098021,8492],"WELCOME":[1106513,6193],"WHIPPED":[1112706,8059],"WHOLE":[1120765,7575],"WISHING":[1128340,9088],"WOBBLE":[1137428,8619],"WOODLAND":[1146047,9472],"YOGURT":[1155519,6649]}],"2-3":["voice-candy-3-cccc01ad.bin",{"ADMIT":[0,8049],"APPLE":[8049,5254],"BAGEL":[13303,8205],"BAR":[21508,7039],"BIRTHDAY":[28547,6178],"BITTER":[34725,4177],"BROWN":[38902,4931],"BROWNIE":[43833,8301],"BRUNCH":[52134,8582],"BURNER":[60716,7553],"BUTTERY":[68269,8019],"BUZZER":[76288,7900],"CAFETERIA":[84188,7867],"CANDIES":[92055,9290],"CARAMEL":[101345,8505],"CARNIVAL":[109850,8869],"CASE":[118719,5499],"CASHEW":[124218,8786],"CATERER":[133004,6179],"CHARMING":[139183,8342],"CHESTNUT":[147525,9631],"CHILLED":[157156,7978],"CHURRO":[165134,8127],"COCOA":[173261,8648],"COFFEE":[181909,5466],"COOKIES":[187375,9156],"COOLER":[196531,8186],"CORNBREAD":[204717,9132],"CRACKERS":[213849,9359],"CRAFT":[223208,5886],"CRISP":[229094,8614],"CRUNCH":[237708,8874],"CUP":[246582,5007],"CUPCAKE":[251589,7046],"DAFFODIL":[258635,6536],"DELIGHT":[265171,8211],"DESSERT":[273382,5437],"DIAMOND":[278819,8455],"DIPPING":[287274,8027],"DUMPLING":[295301,8773],"ENERGY":[304074,8678],"EXPRESS":[312752,10015],"FINISH":[322767,8882],"FINISHED":[331649,9213],"FLAVORED":[340862,9115],"FOIL":[349977,8506],"FOUNTAIN":[358483,9195],"FRIENDS":[367678,9103],"FRUITY":[376781,8600],"FUDGE":[385381,8714],"GALLON":[394095,4916],"GIFTS":[399011,8757],"GRAPES":[407768,8829],"GRAPEVINE":[416597,9557],"HALL":[426154,7620],"HANDLE":[433774,8557],"HOT":[442331,4903],"HUNDRED":[447234,9128],"ICED":[456362,8253],"INDOORS":[464615,6250],"JELLIES":[470865,8647],"JUICER":[479512,8588],"KETCHUP":[488100,8496],"KING":[496596,4644],"LARGE":[501240,6420],"LEAVES":[507660,6143],"LEMONADE":[513803,9581],"LIGHTS":[523384,9254],"LILAC":[532638,9257],"LIQUID":[541895,9362],"LIST":[551257,6091],"LUCKIER":[557348,9422],"MARZIPAN":[566770,10812],"MELT":[577582,8070],"MELTED":[585652,9102],"MESSAGE":[594754,9417],"MIDDLE":[604171,7836],"MILL":[612007,7388],"MILLET":[619395,8186],"MIXING":[627581,9048],"MOIST":[636629,9082],"NAUGHTY":[645711,8150],"NUTMEG":[653861,8858],"NUTS":[662719,9024],"NUTTY":[671743,7969],"ORANGES":[679712,9701],"ORDERS":[689413,9104],"PANCAKE":[698517,7051],"PAPRIKA":[705568,9556],"PEARS":[715124,8494],"PECAN":[723618,8924],"PIPELINE":[732542,10046],"PLEASANT":[742588,8622],"POPCORN":[751210,6943],"POUR":[758153,7049],"POWDER":[765202,5160],"PRALINE":[770362,8816],"PRESSING":[779178,8806],"PRICES":[787984,9434],"PRUNE":[797418,7734],"PUDDING":[805152,5028],"PUSHING":[810180,8582],"ROAST":[818762,9338],"SALES":[828100,9248],"SAUCE":[837348,8737],"SCATTER":[846085,6112],"SCOOTER":[852197,8524],"SERVER":[860721,8607],"SERVICE":[869328,9483],"SHARE":[878811,7827],"SHINIEST":[886638,10324],"SHINY":[896962,8967],"SKETCH":[905929,9118],"SKILLFUL":[915047,9237],"SLIDING":[924284,9155],"SMELLING":[933439,9031],"SMOKE":[942470,8824],"SMOOTH":[951294,8564],"SOYBEAN":[959858,10005],"SPATULA":[969863,10163],"SPIRAL":[980026,9531],"SPLASH":[989557,9652],"SPLATTER":[999209,6291],"SPOONS":[1005500,9525],"STATION":[1015025,6706],"STEALING":[1021731,9272],"STRING":[1031003,6177],"STRONGER":[1037180,9418],"SURPRISE":[1046598,10242],"SWEET":[1056840,6097],"SWEETEN":[1062937,9204],"SWEETLY":[1072141,6323],"SWIRL":[1078464,8379],"SYRUP":[1086843,8405],"TAPPING":[1095248,8777],"TASTE":[1104025,6141],"TEMPER":[1110166,8386],"TOASTED":[1118552,9051],"TOASTER":[1127603,8870],"TOSSING":[1136473,8914],"TREACLE":[1145387,8326],"TRIPLE":[1153713,8123],"TRUFFLE":[1161836,8546],"UNIVERSE":[1170382,9456],"WATERFALL":[1179838,10296],"WEIGH":[1190134,7788],"WHIP":[1197922,7333],"WIPE":[1205255,8441],"WIRE":[1213696,8812]}]})[island+'-'+level]
@@ -3287,12 +3339,31 @@ function syncEffects(){
 }
 function soundBuffer(kind){
  if(fxClips.has(kind))return fxClips.get(kind)
- const span={sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
+ const span={stoke:.76,burn:1.2,tick:.122,ding:1.23,sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
  const rate=ac.sampleRate,b=ac.createBuffer(2,Math.ceil(rate*span),rate)
  const left=b.getChannelData(0),right=b.getChannelData(1)
  const random=rng(304+kind.length)
  const dot=(i,x,pan)=>{left[i]+=x*(1-pan);right[i]+=x*(1+pan)}
- if(kind==='sugar'){
+ if(kind==='stoke'||kind==='burn'){
+  let air=0,warm=0
+  const burnt=kind==='burn'
+  for(let i=0;i<b.length;i++){
+   const t=i/rate,k=t/span
+   const n=random()-.5
+   air+=.135*(n-air);warm+=.042*(air-warm)
+   const hiss=burnt?n*.18+air*.55:(air-warm)*1.45+warm*2
+   const click=Math.exp(-93*t)*.12*sin(tau*260*t)
+   dot(i,click+hiss*Math.min(1,t*20)*(1-k)**1.5,.24-.46*k)
+  }
+ }else if(kind==='tick'||kind==='ding'){
+  const bell=kind==='ding'
+  for(let i=0;i<b.length;i++){
+   const t=i/rate,v=tau*(bell?1046:886)*t
+   const envelope=Math.exp(-(bell?4.9:39)*t)*Math.min(1,1200*t)*(1-t/span)
+   dot(i,(sin(v)+.48*sin(2.03*v)+.2*sin(3.49*v))*.117*envelope,0)
+  }
+ }else if(kind==='sugar'){
+
   for(let i=0;i<b.length;i++){
    const t=i/rate
    dot(i,.16*sin(tau*(185*t+690*t*t))*Math.exp(-11*t)+.068*(random()-.5)*Math.exp(-42*t),.1)
@@ -3570,7 +3641,7 @@ function reward(word){
  if(arcade)balloonScore();else{coins++;refreshShop()}
  if(!reduce)$('wallet').animate([{transform:'scale(1)'},{transform:'scale(1.28)'},{transform:'scale(1)'}],{duration:360})
  speak(word)
- if(!arcade)status(boss?(candy?'拼对了！焦糖退去 · +1 金币':ocean?'拼对了！墨汁退散 · +1 金币':'拼对了！驱散乌云 · +1 金币'):'拼对了，获得 1 枚金币')
+ if(!arcade)status(boss?(candy?'曲奇拼好了！+1 金币':ocean?'拼对了！墨汁退散 · +1 金币':'拼对了！驱散乌云 · +1 金币'):'拼对了，获得 1 枚金币')
 }
 $('meaning').onclick=()=>speak(lastWord)
 $('listen').onclick=()=>speak(lastWord)
@@ -3578,9 +3649,9 @@ refreshShop()
 
 const controls=$('modes')
 const label=n=>!exam&&n===7?'BOSS':'第 '+n+' 关'
-const guideText=candy?(boss?'每拼对 2 词长出新糖块 · 拼对消除焦糖':'上下拨动泡泡糖 · 拖入甜品字母 · 双击取回'):!boss&&!ocean?'上下拨动找词 · 双击取回 · 首次过关加一格':ocean?(boss?'拼词洗去墨汁 · 金贝壳横竖共用':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'每拼对 2 词或聚云 2 次，长出新词':'上下拨动 · 点选或拖入 · 双击取回'
+const guideText=candy?(boss?'每盘 90 秒 · 拼完 10 词就出炉':'上下拨动泡泡糖 · 拖入甜品字母 · 双击取回'):!boss&&!ocean?'上下拨动找词 · 双击取回 · 首次过关加一格':ocean?(boss?'拼词洗去墨汁 · 金贝壳横竖共用':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'每拼对 2 词或聚云 2 次，长出新词':'上下拨动 · 点选或拖入 · 双击取回'
 guide.textContent=guideText
-$('task').textContent=guided?'点中文重听':boss?(candy?'金糖块横竖共用':ocean?'金贝壳共用':'金云横竖共用'):'双击补丁看中文'
+$('task').textContent=guided?'点中文重听':boss?(candy?'金边格横竖共用':ocean?'金贝壳共用':'金云横竖共用'):'双击补丁看中文'
 $('which').textContent=label(level)+'　'+stageName+' ▾'
 const winAllExam=()=>exam&&medals===127
 function progressState(){
@@ -3640,7 +3711,7 @@ $('more').onclick=openMenu
 STAGES.forEach(([name,n],i)=>{
  const btn=document.createElement('button')
  btn.classList.toggle('active',level===i+1)
- btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+pumpDelay(3,i+1)+' 秒起</small>'
+ btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+pumpDelay(3,i+1)+(candy&&i===6?' 秒 / 盘':' 秒起')+'</small>'
  btn.disabled=i+1>highest()
  btn.dataset.info=btn.querySelector('small').textContent
  if(btn.disabled)btn.querySelector('small').textContent='通关第 '+i+' 关解锁'
@@ -3892,37 +3963,218 @@ function waferBlock(){
  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/.94,.5+position.getY(i)/.94)
  return slab
 }
-function caramelMeter(){
- document.body.classList.add('storm');size();arrange()
+// Both trays use real active play time. Heat is a visual warning, not a time penalty.
+function heatCycle(seconds){
+ const elapsed=INTERVAL-seconds
+ const pass=INTERVAL/6
+ const step=Math.floor(elapsed/pass)
+ const phase=elapsed-step*pass
+ return {step,phase,age:elapsed/INTERVAL}
+}
+function makeBakeTray(){
+ document.body.classList.add('storm','baking')
+ size();arrange()
  drum.visible=pinGroup.visible=false
- const mold=group(scene,0,0,2.76)
- const drips=[]
- const cols=['#7f2f20','#ac4d21','#d37a2c','#8d3320']
- for(let j=0;j<10;j++){
-  const caramel=group(mold)
-  pill(caramel,1.1,.28,.183,cols[j%4],0,0,0,.105)
-  ball(caramel,-.08,.057,.194,.354,.033,.012,'#ffd270')
-  for(const side of [-1,1]){
-   const x=side*.28
-   ball(caramel,x,-.15,.049,.108,.254,.103,cols[j%4])
-   ball(caramel,x-.035,-.234,.137,.023,.051,.024,'#ffd58a')
+ stage.setAttribute('aria-label','曲奇烤盘。把下方字母拖进饼干。在倒计时结束前拼完本盘 10 个词。')
+ const root=group(scene,0,0,3.14),pan=group(root)
+ const hot=material('#e04b1f',{emissive:'#fb3409',emissiveIntensity:.17,roughness:.49})
+ const metal=(c,r=.45)=>material(c,{roughness:r,metalness:.25})
+ const edge=metal('#e7eced',.36),blue=metal('#344758'),trim=metal('#809aa8'),dark=metal('#222332')
+ const under=metal('#221920'),grip=material('#b63b29'),stripe=material('#ff8660')
+ const [map,ctx]=makeMap(1024,900),iron=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
+ const [shine,brush]=makeMap(128,128)
+ const glow=brush.createRadialGradient(64,64,1,64,64,64)
+ glow.addColorStop(0,'#fff');glow.addColorStop(.4,'#ffffff82');glow.addColorStop(1,'#ffffff00')
+ brush.fillStyle=glow;brush.fillRect(0,0,128,128)
+ const halo=new T.MeshBasicMaterial({map:shine,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:'#ff5f08'})
+ const light=mesh(root,new T.PlaneGeometry(1,1),halo,0,0,.98)
+ const oven=group(root)
+ const flameColor=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+ // Tapered, curving gas flames. A yellow core sits in front of the orange outer flame.
+ function tongue(inner){
+  const g=new T.SphereGeometry(1,12,10),p=g.attributes.position,colors=[]
+  for(let j=0;j<p.count;j++){
+   const t=(p.getY(j)+1)*.5,r=(1.12-t)*.39
+   p.setXYZ(j,p.getX(j)*r+.08*sin(7*t)*t+.09*t*t,t,p.getZ(j)*r*.63)
+   const c=new T.Color(inner?'#fffde0':'#ffb216').lerp(new T.Color(inner?'#ffb024':'#fd3b07'),t)
+   colors.push(c.r,c.g,c.b)
   }
-  caramel.scale.y=0
-  drips.push(caramel)
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  return g
  }
- return ()=>{
-  const wide=innerWidth/innerHeight>=1.5
-  const pitch=wide?1.14:Math.min(.81,(W-4.8)/10)
-  const top=caramelTop
-  mold.position.set(0,top+.44,2.76)
-  drips.forEach((o,i)=>{
-   const dest=i<pressure?1:0
-   o.scale.y=reduce?dest:mix(o.scale.y,dest,.16)
-   o.visible=!ended&&o.scale.y>.01
-   o.scale.x=pitch/1.13
-   o.position.set((i-4.5)*pitch,.042*sin(i+time*3),0)
-  })
+ const outer=tongue(false),core=tongue(true)
+ const jets=Array.from({length:15},(_,j)=>{
+  const flame=group(oven)
+  mesh(flame,outer,flameColor)
+  mesh(flame,core,flameColor,0,.02,.156).scale.set(.56,.63,.69)
+  return flame
+ })
+ const smoke=Array.from({length:20},(_,j)=>{
+  const mat=new T.MeshBasicMaterial({map:shine,color:j%2?'#696774':'#b7ad99',transparent:true,opacity:0,depthWrite:false})
+  const f=mesh(root,new T.PlaneGeometry(1,1),mat,0,0,2.05)
+  f.visible=false
+  return f
+ })
+ // A copper line visibly links the chef's lever to the gas rail. It stays
+ // outside the puzzle and carries a flash down to the burner on each stroke.
+ const tubing=group(root),copper=metal('#bd582b',.33),collar=metal('#f3ac4e',.29)
+ const spark=mesh(root,new T.SphereGeometry(.145,14,10),new T.MeshBasicMaterial({color:'#fff79a'}))
+ const trail=halo.clone()
+ trail.opacity=.92
+ mesh(spark,new T.PlaneGeometry(1,1),trail,0,0,.09)
+ let pipeRoute,routeKey=''
+ function connect(w,h,wide){
+  const x=crowRig.position.x-(wide?1.13:.96),y=crowRig.position.y-y0+.12
+  const key=[x,y,w,h,wide].join(',')
+  if(key===routeKey)return
+  routeKey=key
+  for(const obj of tubing.children)obj.geometry.dispose()
+  tubing.clear()
+  const end=w*.433,side=Math.min(W/2-.146,w/2+(wide?.47:.32))
+  const bend=wide?y-.57:Math.max(y-.58,h/2+.42)
+  const turn=(x1,y1)=>v3(x1,y1,.165)
+  pipeRoute=new T.CurvePath()
+  const line=(a,b)=>pipeRoute.add(new T.LineCurve3(a,b))
+  const elbow=(a,b,c)=>pipeRoute.add(new T.QuadraticBezierCurve3(a,b,c))
+  const a=turn(x,y),b=turn(x,bend+.27),c=turn(x-.27*Math.sign(x-side),bend)
+  const d=turn(side+.27*Math.sign(x-side),bend),e=turn(side,bend-.27)
+  const f=turn(side,baseY+.35),g=turn(side-.35,baseY-.045)
+  if(Math.abs(x-side)>.62&&y-bend>.32){
+   line(a,b);elbow(b,turn(x,bend),c);line(c,d);elbow(d,turn(side,bend),e);line(e,f)
+  }else{
+   pipeRoute.add(new T.CubicBezierCurve3(a,turn(x,y-.43),turn(side,y-.31),turn(side,y-.79)))
+   line(turn(side,y-.79),f)
+  }
+  elbow(f,turn(side,baseY-.045),g);line(g,turn(end-.06,baseY-.045))
+  mesh(tubing,new T.TubeGeometry(pipeRoute,100,.094,10,false),copper)
+  pill(tubing,.292,.22,.27,collar,x,y-.1,.18,.057)
+  pill(tubing,.17,.32,.26,collar,end,baseY-.042,.18,.055)
+  for(const pos of [baseY+.52,Math.min(y-1.04,h/2-.23)])pill(tubing,.24,.1,.248,collar,side,pos,.17,.04)
  }
+ let y0=0,panW=0,panH=0,baseY=0,jetSpacing=0
+ function panSurface(w,h){
+  // Baked soft contact shadows for the cookie edges and the sloping lip.
+  const c=ctx,sx=1024/w,sy=900/h
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1024,900)
+  c.save();c.beginPath();c.roundRect(0,0,1024,900,36);c.clip()
+  const g=c.createLinearGradient(0,0,375,900)
+  ;[[0,'#202633'],[.18,'#4e5968'],[.62,'#384256'],[1,'#302936']].forEach(([f,col])=>g.addColorStop(f,col))
+  c.fillStyle=g;c.fillRect(0,0,1024,900)
+  const r=rng(492)
+  for(let i=0;i<13000;i++){
+   c.fillStyle=i%3?'#e2f2ff22':'#12141b42'
+   const d=.7+1.35*r();c.fillRect(r()*1024,r()*900,d,d)
+  }
+  for(let j=0;j<155;j++){
+   const x=r()*1024,y=r()*900
+   c.fillStyle='#130e16a1';c.fillRect(x,y+2,4,3)
+   c.fillStyle=j%3?'#ca804aab':'#ffdc8baf';c.fillRect(x,y,1+4*r(),1+4*r())
+  }
+  c.lineWidth=19;c.shadowBlur=36;c.shadowColor='#07091d';c.strokeStyle='#161621'
+  c.stroke();c.shadowBlur=11;c.shadowOffsetX=2;c.shadowOffsetY=8
+  for(const cell of board.cells.values()){
+   const x=512+cell.x*sx,y=450-(cell.y-y0)*sy
+   c.fillStyle='#160e19';c.beginPath()
+   c.roundRect(x-.44*cloudPitch*sx,y-.44*cloudStep*sy,.88*cloudPitch*sx,.88*cloudStep*sy,11)
+   c.fill()
+  }
+  c.restore();map.needsUpdate=true
+ }
+ function fit(cols,rows){
+  const wide=innerWidth/innerHeight>=4/3
+  const topHUD=Math.max(...[meter,$('modes'),$('pause')].map(o=>o.getBoundingClientRect().bottom))
+  const ceiling=wide?H/2-.42:H/2-(topHUD+10)/scale
+  const floor=wide?-3.48:-3.035-beltOffset+.24+Math.max(1.06,51/scale)
+  const gap=wide?.94:1.05
+  const sideWidth=wide?(10+Math.max(meter.getBoundingClientRect().right,$('modes').getBoundingClientRect().right))/scale:0
+  const limit=wide?Math.max(Math.min(W*.41,12),Math.min(15.4,W*.556,W-2*sideWidth)):Math.min(14.8,W-.66)
+  const vertical=ceiling-floor-gap
+  cloudStep=Math.min((vertical-.9)/rows,(limit-.8)/cols*1.14)
+  cloudPitch=Math.min((limit-.8)/cols,cloudStep*1.34)
+  birdSize=Math.min(cloudPitch*.86,cloudStep*.87)
+  const w=cols*cloudPitch+.81,h=rows*cloudStep+.92
+  y0=(ceiling+floor+gap)*.5
+  root.position.y=y0
+  crowRig.position.set(wide?W*.406:Math.min(W*.356,6.88),wide?3.28:H/2-Math.min(3.29,Math.max(2.74,(topHUD-9)/scale)),3.9)
+  baseY=-h*.5-.81
+  connect(w,h,wide)
+  if(w===panW&&h===panH)return y0
+  panW=w;panH=h
+  for(const child of pan.children)child.geometry.dispose()
+  pan.clear()
+  const slab=(a,b,d,m,x,y,z,r)=>pill(pan,a,b,d,m,x,y,z,r)
+  // Stove rail, reflected copper, rounded gunmetal shell and recessed non-stick bed.
+  slab(w*.87,.29,.13,under,0,baseY-.06,-.04,.12)
+  slab(w*.83,.095,.13,hot,0,baseY+.029,.12,.045)
+  slab(w*.78,.07,.11,trim,0,baseY-.14,.12,.035)
+  slab(w-.09,h,.25,under,0,-.14,.03,.52)
+  slab(w,h,.18,blue,0,0,.28,.5)
+  slab(w-.07,h-.09,.068,edge,0,.029,.49,.47)
+  slab(w-.165,h-.185,.066,trim,0,.024,.58,.446)
+  slab(w-.288,h-.316,.066,dark,0,0,.67,.416)
+  slab(w-.41,h-.435,.046,blue,0,-.014,.756,.36)
+  mesh(pan,new T.PlaneGeometry(w-.51,h-.54),iron,0,0,.85)
+  slab(w-.98,.058,.05,hot,0,-h*.5-.021,.49,.028)
+  // Ridged silicone grips on either side of the sheet pan.
+  for(const s of [-1,1]){
+   const x=s*(w/2-.045)
+   slab(.51,h*.3,.12,under,x,-.04,.66,.22)
+   slab(.475,h*.285,.15,grip,x,.01,.795,.21)
+   for(let j=-3;j<=3;j++)slab(.268,.042,.045,stripe,x,j*h*.027,.966,.02)
+  }
+  jetSpacing=w*.77/jets.length
+  oven.position.set(0,baseY+.065,.23)
+  light.position.y=baseY+.56;light.scale.set(w*1.42,2.96,1)
+  return y0
+ }
+ const brown=new T.Color('#bd754e'),char=new T.Color('#43232a')
+ let heatStep=-1
+ function update(seconds){
+  const {age,step,phase}=heatCycle(seconds)
+  const burnt=ended&&!ended.win,ready=!!roundOver||ended?.win
+  const elapsed=burnt?time-ended.start:0
+  const flare=reduce||ready?0:Math.max(0,1-phase/1.12)
+  const force=ready?0:.28+.128*Math.min(5,step)+.22*flare
+  spark.visible=!reduce&&!burnt&&!ready&&phase<.55
+  if(spark.visible)pipeRoute.getPoint(phase/.55,spark.position)
+  hot.emissiveIntensity=force
+  halo.opacity=ready?0:burnt?.18:.16+.32*force
+  for(const [j,f] of jets.entries()){
+   f.visible=!burnt&&!ready
+   if(!f.visible)continue
+   const tick=reduce?0:time
+   f.position.x=jetSpacing*(j-7)
+   f.rotation.z=.105*sin(8.6*tick+5.31*j)
+   f.scale.set(jetSpacing*(.97+.62*force),(.215+force*.985)*(1+.105*sin(10.5*tick+j*11)+.084*cos(17.1*tick+j*3)),.61)
+  }
+  const level=Math.min(1,age*age)
+  tileMat[2].color.set('#ffffff').lerp(brown,level*.8)
+  if(burnt){
+   const t=reduce?1:soft(clamp(elapsed/.69,0,1))
+   tileMat[5].color.copy(brown).lerp(char,t)
+   for(const c of board.cells.values()){
+    c.tile.material=tileMat[5]
+    if(c.b)c.b.visible=false
+   }
+  }
+  for(const [j,f] of smoke.entries()){
+   f.visible=!!burnt&&!reduce&&elapsed<3
+   if(!f.visible)continue
+   const t=clamp((elapsed-j%5*.088)/(1.6+.24*(j%4)),0,1)
+   f.position.x=panW*.79*((j*7%19)/18-.5)+.35*sin(5.4*t+j)
+   f.position.y=panH*(.39-.77*((j*11)%17)/16)+3.9*t
+   f.scale.setScalar(.6+2.45*t)
+   f.material.opacity=.76*sin(PI*t)
+  }
+  if(heatStep!==step&&!ready&&!burnt){
+   if(heatStep>=0&&step>0&&seconds>0){
+    cue('stoke',.72)
+    status(seconds<=15?'浣熊开到最大火了！':'浣熊又加火了！')
+   }
+   heatStep=step
+  }
+ }
+ return {fit,update,paint:()=>panSurface(panW-.51,panH-.54)}
 }
 
 function paintSocket(x,y,empty){
@@ -4733,7 +4985,7 @@ function refill(k){
 }
 
 function status(str){
- if(candy)str=str.replaceAll('小鸟','甜品字母').replace('字母鸟','甜品字母').replace('一只甜品','一个甜品').replace('飞过去','跳过去').replace('驱散三层乌云','消除三层焦糖')
+ if(candy)str=str.replaceAll('小鸟','甜品字母').replace('字母鸟','甜品字母').replace('一只甜品','一个甜品').replace('飞过去','跳过去')
  if(ocean)str=str.replaceAll('小鸟','海洋字母').replace('金云','金格').replace('字母鸟','海洋字母').replace('飞过去','游过去').replace('乌云','墨汁')
  guide.textContent=str;guide.style.opacity=1;hint=time+3.7}
 // One flight per bird; slots and targets are reserved independently.
@@ -4744,6 +4996,7 @@ function pending(v){
  return flights.some(f=>!f.reverse&&(v.cell?f.cell===v.cell:f.row===rows[v.i]&&v.k===f.k))
 }
 function available(v){
+ if(baking&&(remaining<=0||roundOver||ended))return false
  if(!v.ok||pending(v))return false
  if(v.cell)return !v.cell.locked&&v.cell.ch==='_'
  return v.i!==solved?.i&&!changingSlot(v.i)&&rows[v.i][v.k]==='_'&&Math.abs(front(v.i))<1.21
@@ -5036,6 +5289,11 @@ function overVillain(e){
 function pokeVillain(){
  const v=villain
  v.heavy=time-v.last<.39;v.last=time
+ if(baking){
+  v.miss=time
+  status('浣熊在加火，快把曲奇拼完！')
+  return
+ }
  if(!boss&&nextCard>=deck.length)return
  const target=candy?'浣熊':ocean?'章鱼':'乌鸦'
  const attacking=remaining>0&&(ocean&&!boss?remaining>=1.18&&remaining<=2.69:remaining<=1.03)
@@ -5060,7 +5318,7 @@ function hitPose(){
  reduce?0:sin(PI*clamp((time-villain.miss)/.64,0,1))**2]
 }
 stage.onpointerdown=e=>{
- if(paused||ended||roundOver||feed?.batch||hand||e.button!==0||e.isPrimary===false)return
+ if(paused||ended||roundOver||(baking&&remaining<=0)||feed?.batch||hand||e.button!==0||e.isPrimary===false)return
  e.preventDefault()
  if(overVillain(e)){
   hand={villain:true,ptr:e.pointerId,x:e.clientX,y:e.clientY}
@@ -5645,7 +5903,8 @@ function buildChef(){
  const pump=group(base,-.703,.063,.219)
  pill(pump,1.305,.681,.47,mint,0,.186,-.15,.16)
  pill(pump,1.26,.063,.064,brass,0,.491,.306)
- for(let i=0;i<4;i++){
+ if(baking)pill(pump,.72,.46,.11,'#441e22',-.275,.15,.308,.063)
+ else for(let i=0;i<4;i++){
   const dx=-.506+.139*i
   ball(pump,dx,.13,.378,.105,.271,.078,'#e84c6b',-.108)
   ball(pump,dx-.026,.17,.455,.022,.167,.021,'#ffb39f',-.137)
@@ -5659,6 +5918,18 @@ function buildChef(){
  for(let j=0;j<6;j++)ball(wheel,.119*cos(j*PI/3),.119*sin(j*PI/3),.029,.031,.031,.019,brass)
  ball(wheel,0,0,.048,.059,.059,.038,'#ffca4a')
  pack(wheel);pack(pump)
+ const firebox=baking?group(pump,-.272,-.02,.454):null
+ if(firebox){
+  const flame=new T.Shape()
+  flame.moveTo(0,0);flame.bezierCurveTo(-.24,0,-.19,.17,-.13,.25)
+  flame.quadraticCurveTo(-.13,.16,-.079,.14)
+  flame.quadraticCurveTo(.02,.23,-.057,.37)
+  flame.bezierCurveTo(.16,.3,.061,.155,.159,.21)
+  flame.quadraticCurveTo(.229,.01,0,0)
+  for(const [size,color] of [[1,'#ff590c'],[.62,'#fff48d']]){
+   mesh(firebox,new T.ShapeGeometry(flame),new T.MeshBasicMaterial({color,side:T.DoubleSide}),0,0,.045*(1-size)).scale.setScalar(size)
+  }
+ }
  const lever=group(pump,.262,.461,.258)
  ball(lever,0,.322,0,.045,.378,.045,brass)
  ball(lever,0,.656,0,.153,.15,.153,red)
@@ -5763,12 +6034,14 @@ function buildChef(){
  function pose(){
   const [jolt,hit,miss]=hitPose()
   const active=!ended&&!roundOver
-  const wind=active?soft(clamp((1.38-remaining)/.83,0,1)):0
-  const push=active?soft(clamp((.51-remaining)/.4,0,1)):0
-  const drop=active?Math.max(0,1-((boss?INTERVAL:pumpDelay(num))-remaining)*3.6):0
+  const cycle=baking?heatCycle(remaining):null
+  const until=baking?INTERVAL/6-cycle.phase:remaining
+  const wind=active?soft(clamp((1.38-until)/.83,0,1)):0
+  const push=active?soft(clamp((.51-until)/.4,0,1)):0
+  const drop=active?Math.max(0,1-(baking?cycle.phase:pumpDelay(num)-remaining)*3.6):0
   const motion=reduce?0:wind-push
-  const bounce=reduce?0:sin(time*3.2),lean=reduce?0:push+.24*drop
-  base.scale.setScalar(Math.min(boss?.898:.926,(H/2-crowRig.position.y-.165)/2.765))
+  const bounce=reduce?0:sin(time*3.2),lean=reduce?0:push+(baking?.96:.24)*drop
+  base.scale.setScalar(Math.min(baking?(W/H>=4/3?1.24:1.035):.926,(H/2-crowRig.position.y-.165)/2.765))
   base.position.y=.17+.03*bounce-.07*hit
   tail.rotation.z=-.06+.15*bounce+.29*motion
   chef.rotation.z=.055+.115*lean-.08*motion
@@ -5783,6 +6056,7 @@ function buildChef(){
    brow.position.y=.168+.045*wind+.085*miss
   }
   lever.rotation.z=.737-.87*motion+.31*lean-.38*miss
+  if(firebox)firebox.scale.y=active?.74+.041*cycle.step+.16*drop+.04*bounce:.49
   wheel.rotation.z=-(time*.43+wind*1.09+push*1.34)
   const knob=v3(-.441-.656*sin(lever.rotation.z),.524+.656*cos(lever.rotation.z),.477)
   for(const {s,upper,lower,paw} of arms){
@@ -5793,7 +6067,7 @@ function buildChef(){
   plumbing()
   pulse.visible=!boss&&wind>.5&&push<1
   if(pulse.visible)pulse.position.copy(pipePath.getPoint(push))
-  if(active&&remaining<.22&&last>=.22)cue('sugar',.53)
+  if(!baking&&active&&remaining<.22&&last>=.22)cue('sugar',.53)
   last=remaining
   for(const o of sugarBits)if(o.visible){
    const t=time-o.birth
@@ -6203,7 +6477,7 @@ function biscuitGlaze([surface,rim,icing],i){
  return material(0xffffff,{map,roughness:.69})
 }
 const tileMat=candy?(boss?[
- ['#9e4156','#672339','#ffd0a8'],['#ffb731','#c77722','#ffffb4'],['#ffedbd','#f3bc78','#ffffe6'],['#90eed4','#2c9781','#dcffeb'],['#ff664f','#b82c2a','#fff1ca']
+ ['#9e4731','#672c1e','#ffd4a3'],['#ffae23','#ae501d','#fff994'],['#fff0c6','#edb56f','#fff9d9'],['#bcf193','#4f9e61','#f1ffbd'],['#ff664f','#b82c2a','#fff1ca'],['#d7924b','#843e21','#cb8d59']
 ].map(biscuitGlaze):[]):ocean?(boss?[
  shellMaterial('#76c8db','#245594','#fcffff'),
  shellMaterial('#ffbc20','#b14304','#fff78c'),
@@ -6258,7 +6532,7 @@ function weaveClouds(){
  rimCloud=mesh(grid,new T.PlaneGeometry(r-l,t-b),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}), (l+r)/2,(t+b)/2,.07)
  rimCloud.renderOrder=2
 }
-let caramelTop=0,cloudPitch=1,cloudStep=1,birdSize=.8
+let cloudPitch=1,cloudStep=1,birdSize=.8
 function layoutClouds(){
  const cells=Array.from(board.cells.values())
  // Reserve the full footprint so a late crossing never moves a drop target.
@@ -6269,9 +6543,8 @@ function layoutClouds(){
  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
  const rise=clamp((H-15)*.46,0,5.8)
  const wide=innerWidth/innerHeight>=1.5
- const floor=wide?-3.72:-3.035-beltOffset+.2+Math.max(1,52/scale),ceiling=(wide?6.97:(innerWidth<=650&&innerHeight>innerWidth?3.18:3.96)+rise)-(candy?.84:0)
+ const floor=wide?-3.72:-3.035-beltOffset+.2+Math.max(1,52/scale),ceiling=(wide?6.97:(innerWidth<=650&&innerHeight>innerWidth?3.18:3.96)+rise)
  crowRig.position.x=wide?W*.405:4.47
- caramelTop=ceiling
  const width=wide?Math.min(W*.56,15.4):Math.min(W-.62,14.45)
  cloudStep=(ceiling-floor)/(bottom-top+1)
  cloudPitch=Math.min(width/(right-left+1),cloudStep*1.48)
@@ -6279,15 +6552,17 @@ function layoutClouds(){
  birdSize=Math.min(cloudPitch*.84,cloudStep*.85)
  crowRig.position.y=4.28+rise
  document.body.style.setProperty('--rise',rise*scale+'px')
+ const middle=baking?bakeTray.fit(right-left+1,bottom-top+1):(ceiling+floor)/2
  for(const c of cells){
   c.x=(c.key%11-(left+right)/2)*cloudPitch
-  c.y=(ceiling+floor)/2+((bottom+top)/2-Math.floor(c.key/11))*cloudStep
+  c.y=middle+((bottom+top)/2-Math.floor(c.key/11))*cloudStep
   c.tile.position.set(c.x,c.y,0)
   if(ocean)c.tile.scale.set(cloudPitch*.934,Math.min(cloudPitch*1.04,cloudStep*.98),.88)
   else c.tile.scale.set(cloudPitch,cloudStep,1)
   if(c.b){c.b.position.set(c.x,c.y,.35);c.b.scale.setScalar(birdSize)}
  }
- if(!ocean&&!candy)weaveClouds()
+ if(baking)bakeTray.paint()
+ else if(!ocean)weaveClouds()
 }
 function tint(c){
  const ix=c.locked?3:c.error>time?4:c.lines.length>1?1:c.ch==='_'?0:2
@@ -6308,7 +6583,7 @@ function paintBoard(){
   writeCell(c,c.ch)
  }
  layoutClouds()
- $('task').textContent=candy?'金糖块横竖共用':ocean?'金贝壳共用':'金云横竖共用'
+ $('task').textContent=candy?'金边格横竖共用':ocean?'金贝壳共用':'金云横竖共用'
 }
 function gridHit(x,y){
  let cell,dist=Infinity
@@ -6319,7 +6594,7 @@ function gridHit(x,y){
  return {cell,ok:!!cell}
 }
 function gridTap(c){
- if(!c||roundOver||pending({cell:c}))return
+ if(!c||roundOver||baking&&remaining<=0||pending({cell:c}))return
  if(c.locked){
   const crossing=c.lines.find(l=>!l.done)
   if(crossing)speak(crossing.word)
@@ -6363,7 +6638,7 @@ function growBoard(){
  }
  board.gusts=0;board.sinceGrowth=Math.max(0,board.sinceGrowth-2)
  layoutClouds()
- status((candy?'焦糖棋盘长出了新糖块！':ocean?'海底长出了新贝壳！':'乌鸦召来了新词！')+(h?'横向':'竖向')+' · '+word.length+' 个字母')
+ status((ocean?'海底长出了新贝壳！':'乌鸦召来了新词！')+(h?'横向':'竖向')+' · '+word.length+' 个字母')
 }
 function extendIfNeeded(){
  if(board.lines.length>=puzzles[boardNo].length)return
@@ -6386,15 +6661,23 @@ function scoreGrid(c){
   for(const z of l.cells){z.locked=true;z.error=0;tint(z);z.b.born=time}
  }
  if(correct.length){
-  pressure=Math.max(0,pressure-(correct.length>1?3:1));cleared+=correct.length
+  if(!baking)pressure=Math.max(0,pressure-(correct.length>1?3:1))
+  cleared+=correct.length
   reward(correct[0])
   if(correct.length===2){
    answered.add(correct[1]);coins++;refreshShop()
    queuedWord={word:correct[1],at:time+1.25}
-   status(ocean?'横竖双消！驱散三层墨汁 · +2 金币':'横竖双消！驱散三层乌云 · +2 金币')
+   status(baking?'横竖拼对两词！+2 金币':ocean?'横竖双消！驱散三层墨汁 · +2 金币':'横竖双消！驱散三层乌云 · +2 金币')
   }
-  board.sinceGrowth+=correct.length;extendIfNeeded()
-  if(board.lines.length===puzzles[boardNo].length&&board.lines.every(l=>l.done))roundOver=time+(correct.length===2?2.6:1.35)
+  if(!baking){board.sinceGrowth+=correct.length;extendIfNeeded()}
+  if(board.lines.length===puzzles[boardNo].length&&board.lines.every(l=>l.done)){
+   roundOver=time+(correct.length===2?2.6:baking?1.75:1.35)
+   if(baking){
+    cue('ding')
+    status(boardNo?'两盘曲奇都出炉啦！':'第一盘出炉！下一盘重新计时')
+   }
+  }
+  if(baking)updateBakeHUD()
  }else if(wrong)status('还没拼对，双击取回再试')
 }
 // Clouds slide behind the crossword, leaving both letters and hit targets intact.
@@ -6615,8 +6898,46 @@ function weather(dt){
  }
  flashStorm()
 }
-let pourCaramel
-function bossFrame(dt){
+let bakeTray=null
+function setBakeHUD(){
+ $('howfull').childNodes[1].textContent=''
+ $('bar').replaceChildren()
+ $('count').setAttribute('role','timer')
+ $('count').setAttribute('aria-label','烤盘剩余时间')
+ clock.innerHTML='<span id="heatName"><svg aria-hidden="true" viewBox="0 0 20 24"><path fill="#f64a16" d="M9 0C20 8 14 11 18 8C25 26 -3 30 2 10C5 14 8 9 9 0Z"/><path fill="#ffcd48" d="M10 10C8 16 4 15 6 20C9 25 16 21 14 17Z"/></svg><b id="ovenPower"></b></span><span id="ovenCount"></span>'
+ updateBakeHUD()
+}
+function updateBakeHUD(){
+ const n=Math.ceil(remaining),phase=heatCycle(remaining)
+ const count=board.lines.filter(l=>l.done).length
+ hudText($('count'),Math.floor(n/60)+':'+String(n%60).padStart(2,'0'))
+ hudText($('score'),'第 '+(boardNo+1)+' / '+puzzles.length+' 盘')
+ hudText($('ovenCount'),count+' / '+board.lines.length+' 词')
+ hudText($('ovenPower'),roundOver?'出炉了':!n?'时间到':n<=10?'快糊了！':['小火','中小火','中火','中大火','大火','猛火'][phase.step])
+ meter.classList.toggle('danger',n<=15&&!roundOver)
+ $('bar').style.setProperty('--done',Math.round(phase.age*100)+'%')
+}
+function tickBake(dt){
+ if(!roundOver){
+  const before=Math.ceil(remaining)
+  remaining=Math.max(0,remaining-dt)
+  const n=Math.ceil(remaining)
+  if(n!==before&&n<=10&&n>0)cue('tick',n<=3?.9:.56)
+  if(!remaining){
+   // Settle only the drops already in flight. New drops, hints and
+   // pickups are closed; the final intersecting letter can still win.
+   if(hand)releaseBird()
+   if(!flights.some(f=>!f.reverse)){
+    updateBakeHUD()
+    result(false)
+    return
+   }
+  }
+ }
+ bakeTray.update(remaining)
+ updateBakeHUD()
+}
+function bossFrame(dt,elapsed=dt){
  if(time<villain.angry)dt*=1.6
  if(queuedWord&&time>=queuedWord.at){lastWord=queuedWord.word;$('en').textContent=lastWord;$('zh').textContent=meanings[lastWord];speak(lastWord);queuedWord=null}
  if(roundOver&&time>=roundOver){
@@ -6627,20 +6948,24 @@ function bossFrame(dt){
   q.length=0;feed=null
   dealStart().forEach(entry);arrange()
   roundOver=0;pick=null;mark.visible=false;lastTap=null
-  villain.tried=false;remaining=INTERVAL;status(boardThemes[boardNo]+(candy?' · 金糖块横竖共用':ocean?' · 金贝壳横竖共用':' · 金云横竖共用'))
+  villain.tried=false;remaining=INTERVAL
+  if(baking){elapsed=0;status('第二盘开始！90 秒内拼完 10 个词')}
+  else status(boardThemes[boardNo]+(ocean?' · 金贝壳横竖共用':' · 金云横竖共用'))
  }
- if(!roundOver&&remaining>0){
+ if(baking)tickBake(elapsed)
+ else if(!roundOver&&remaining>0){
   remaining=Math.max(0,remaining-dt)
   if(!remaining)for(const f of flights)f.beforeThunder=true
  }
- if(!remaining&&!roundOver&&!flights.some(f=>!f.reverse&&f.beforeThunder)){
+ if(ended)return
+ if(!baking&&!remaining&&!roundOver&&!flights.some(f=>!f.reverse&&f.beforeThunder)){
   if(pressure>=LIMIT){releaseBird();result(false);return}
   villain.tried=false;pressure++;remaining=INTERVAL;board.gusts++;extendIfNeeded()
-  if(candy)cue('sugar');else if(ocean)cue('ink')
+  if(ocean)cue('ink')
   else cue('roll',.51+pressure*.026)
  }
  animateCrow()
- if(candy)pourCaramel();else if(ocean)inkFrame(dt);else weather(dt)
+ if(ocean)inkFrame(dt);else if(!candy)weather(dt)
  for(const c of board.cells.values()){
   tint(c)
   let size=birdSize
@@ -6653,20 +6978,22 @@ function bossFrame(dt){
   }
   if(c.b)live(c.b,size)
  }
+ if(baking)return
  hudText($('count'),pressure)
  hudText($('cloudPlan'),'本盘 '+board.lines.filter(l=>l.done).length+'/'+puzzles[boardNo].length+' 词 · '+(board.lines.length<puzzles[boardNo].length?'待长出 '+(puzzles[boardNo].length-board.lines.length)+' 词':'全部出齐'))
  hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<pressure))
  meter.classList.toggle('danger',pressure>=LIMIT-2||remaining<=WARNING)
- hudText(clock,candy?(roundOver?'焦糖融化啦！':(boardNo+1)+'/2 '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒'+(pressure===LIMIT?'满溢':'淋焦糖')):ocean?(roundOver?'墨汁散开啦！':pressure===LIMIT?'墨汁倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒喷墨'):roundOver?'放晴啦！':pressure===LIMIT?'雷击倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒聚云')
+ hudText(clock,ocean?(roundOver?'墨汁散开啦！':pressure===LIMIT?'墨汁倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒喷墨'):roundOver?'放晴啦！':pressure===LIMIT?'雷击倒计时 '+Math.ceil(remaining)+' 秒':(boardNo+1)+'/'+puzzles.length+' '+boardThemes[boardNo]+' · '+Math.ceil(remaining)+' 秒聚云')
 }
 if(boss){
- const planLabel=document.createElement('div');planLabel.id='cloudPlan';meter.appendChild(planLabel)
- if(candy)pourCaramel=caramelMeter();else if(ocean)buildInk();else buildStorm()
+ if(!baking){const planLabel=document.createElement('div');planLabel.id='cloudPlan';meter.appendChild(planLabel)}
+ if(baking){setBakeHUD();bakeTray=makeBakeTray()}else if(ocean)buildInk();else buildStorm()
  listen(window,"resize",layoutClouds);grid.visible=true;rad=3.68
  $('dock').style.setProperty('--rowOffset','calc(3.36 * var(--unit))')
- $('howfull').childNodes[1].textContent=' / '+LIMIT+(candy?' 焦糖':ocean?' 墨汁':' 乌云')
+ if(!baking)$('howfull').childNodes[1].textContent=' / '+LIMIT+(ocean?' 墨汁':' 乌云')
  paintBoard()
+ if(baking)bakeTray.update(remaining)
 }
 
 function hudText(node,value){
@@ -6718,7 +7045,7 @@ function showPanel(title,description,label){
 function pausePlay(){
  if(ended)return
  releaseBird();paused=!paused;playMetrics.sync();syncMusic();vel=0;then=0;goal=Math.round(scroll)
- if(paused)showPanel('暂停',candy?'糖果机器暂停了':ocean?'海底的时间暂停了':boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
+ if(paused)showPanel('暂停',baking?'烤盘已停火，倒计时暂停':candy?'糖果机器暂停了':ocean?'海底的时间暂停了':boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
 $('pause').onclick=pausePlay
@@ -6738,9 +7065,13 @@ function result(win){
   if(next){next.disabled=false;next.querySelector('small').textContent=next.dataset.info}
   $('list').children[level-1].querySelector('span').textContent=stageName+' ✓'
  }
- if(boss){grid.visible=false;bolts.forEach(o=>o.visible=false)}
+ if(boss){grid.visible=baking;bolts.forEach(o=>o.visible=false)}
  if(arcade)rushFrame()
  hand=null;pick=null;mark.visible=false;guide.hidden=true;$('pause').hidden=true
+ if(baking){
+  if(!win){cue('burn');bakeTray.update(0)}
+  return
+ }
  if(!win){
   if(candy)cue('sugar')
   rowNodes.forEach((p,i)=>{
@@ -6761,17 +7092,19 @@ function result(win){
 }
 function burstFrame(){
  const t=time-ended.start
+ if(baking)bakeTray.update(remaining)
  animateCrow()
  falling.forEach(({b,v,speed,twist})=>{b.position.copy(v).addScaledVector(speed,t);b.position.y-=8*t*t;b.rotation.z=t*twist})
  if(!ended.shown&&t>(reduce?.3:1.2)){
   ended.shown=true
   if(lastWord){$('listen').hidden=false;$('listen').textContent='再听一次　'+lastWord+' · '+meanings[lastWord]}
   if(ended.win)celebrate()
-  else showPanel(candy?(boss?'焦糖溢出来了！':'啵！泡泡糖破啦！'):ocean?(boss?'墨汁遮住了海湾！':'河豚撑不住啦！'):boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试重置金币和购买的槽位。','重试本关')
+  else if(baking)showPanel('曲奇烤糊了！','第 '+(boardNo+1)+' 盘超时，还差 '+board.lines.filter(l=>!l.done).length+' 个词。\n重新挑战从第一盘开始。','再烤一次')
+  else showPanel(candy?'啵！泡泡糖破啦！':ocean?(boss?'墨汁遮住了海湾！':'河豚撑不住啦！'):boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试重置金币和购买的槽位。','重试本关')
  }
 }
 
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function jointAt(b,o,p){
  o.position.copy(p)
  if(b.grip)o.position.add(sampleGrip(b.grip,p.x,p.y,b.grip.tmp))
@@ -6980,13 +7313,14 @@ function loop(now){
  requestAnimationFrame(loop)
  if(document.hidden||paused){then=now;return}
  if(now<=then)return
- let dt=then?Math.min(.5,(now-then)/1000):0;then=now;time+=dt
- drawFrame(dt)
+ const elapsed=then?(now-then)/1000:0
+ const dt=Math.min(.5,elapsed);then=now;time+=dt
+ drawFrame(dt,elapsed)
 }
-function drawFrame(dt){
+function drawFrame(dt,elapsed=dt){
  if(candyRoom){gumWindow.value.set(W,H);stretchTime.value=reduce?0:time}
  if(ocean&&!reduce)waterPhase.value=time*.42
- if(!paused&&!ended){if(boss)bossFrame(dt);else tickPressure(dt)}
+ if(!paused&&!ended){if(boss)bossFrame(dt,elapsed);else tickPressure(dt)}
  if(ended){controls.hidden=true;burstFrame();updateSkin();renderer.render(scene,cam);return}
  if(num<slots&&!change){goal=clamp(goal,0,num-1);if(hand?.move)scroll=clamp(scroll,-.35,num-.65)}
  if(!hand?.rollable){
@@ -7105,7 +7439,8 @@ function welcome(){
  ['放错了？双击取回','小鸟会回到传送带最右边。满了就挤走最左边那只。上下滑动气球可以换行。'],
  ['别让乌鸦撑爆气球！','乌鸦打气会增加一行。拼对就消行、赚金币。首次通关永久加一格，商店扩槽只在本局有效。']]
  let n=0
- if(boss)pages.splice(0,3,['Coco 的风暴云阵','金云里的字母横竖共用。每拼对 2 词或聚云 2 次，云阵就会长出新词。'],['击退乌云','拼对一个词退一层乌云，同时拼对两个词退三层。点击云上的字母鸟可以听读音。'],['当心雷击！','乌云集满十层就开始最后倒计时。赶快拼对一个词，打断乌鸦的施法！'])
+ if(baking)pages.splice(0,3,['限时烤曲奇','两盘曲奇，每盘 10 个词。把甜品字母拖进空格，金边格横竖共用。'],['浣熊在加火','每盘 90 秒。浣熊每压一次拉杆，火就会变大，注意左上角的计时器。'],['别烤糊了！','一盘拼完，下一盘重新计时。超时就烤糊了，要重新挑战两盘。'])
+ else if(boss)pages.splice(0,3,['Coco 的风暴云阵','金云里的字母横竖共用。每拼对 2 词或聚云 2 次，云阵就会长出新词。'],['击退乌云','拼对一个词退一层乌云，同时拼对两个词退三层。点击云上的字母鸟可以听读音。'],['当心雷击！','乌云集满十层就开始最后倒计时。赶快拼对一个词，打断乌鸦的施法！'])
  const display=()=>{
   $('lessonTitle').textContent=pages[n][0];$('lessonText').textContent=pages[n][1]
   $('nextTip').textContent=n===2?'出发！':'下一步  '+(n+1)+'/3'
@@ -7123,7 +7458,7 @@ function celebrate(){
  cue('coins')
  const bonus=ended.bonus
  panel.classList.add('won')
- showPanel(trial&&boss?(ocean?'击退了章鱼！':'停下了糖果机！'):winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
+ showPanel(baking?'两盘曲奇出炉啦！':trial&&boss?'击退了章鱼！':winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
  (arcade?rush.points+' 分 · ':'')+'拼对 '+cleared+' 个词　·　拼词 +'+(arcade?rush.gold:cleared)+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins+(ended.newSlot?'\n首次通关 · 本模式永久槽位 +1（共 '+(freeSlots+1)+' 格）':''),
  exam&&level===7?'再练第一关':boss?(trial||candy?'重新挑战':ocean?'进入糖果工厂':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
  if(reduce)return
