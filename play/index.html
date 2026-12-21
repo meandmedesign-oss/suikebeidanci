@@ -5570,8 +5570,46 @@ function chooseLetter(stock,needs,batch=false){
  if(!batch)recordDelivery([...stock,ch],needs)
  return ch
 }
+// Only the last word of each cookie tray has guaranteed stock. Count
+// each cell, including letters that the player will need to correct.
+function lastTrayNeeds(){
+ if(!baking)return []
+ let last=null
+ for(const line of board.lines){
+  if(line.done)continue
+  if(last)return []
+  last=line
+ }
+ return last?last.cells.filter(c=>!c.locked&&c.ch!==c.answer).map(c=>c.answer):[]
+}
+function trayStock(needs){
+ const missing=needs.slice(),empty=[],spare=[]
+ for(const [k,b] of q.entries()){
+  if(!b.ch){empty.push(k);continue}
+  const j=missing.indexOf(b.ch)
+  if(j>=0)missing.splice(j,1)
+  else if(k!==pick&&!b.home)spare.push(k)
+ }
+ return {missing,empty,spare}
+}
+function supplyLastWord(){
+ const needs=lastTrayNeeds()
+ if(!needs.length)return
+ const {missing,empty,spare}=trayStock(needs)
+ if(!missing.length)return
+ // Refill in place. Keep the selected letter and don't move the rest
+ // of the belt or expose the order of the missing letters.
+ const targets=empty.concat(shuffle(spare))
+ shuffle(missing)
+ for(const [i,ch] of missing.entries()){
+  const k=targets[i]
+  if(k===undefined)break
+  endGrip(q[k]);scene.remove(q[k])
+  entry(ch,k).born=time
+ }
+}
 function dealStart(){
- const needs=demand(),out=[]
+ const needs=demand(),out=lastTrayNeeds()
  while(out.length<capacity)out.push(chooseLetter(out,needs,true))
  recordDelivery(out,needs)
  return shuffle(out)
@@ -5580,7 +5618,9 @@ function dealStart(){
 ;dealStart().forEach(entry)
 arrange()
 function supplyTick(){
- if(ended||roundOver||flights.length||feed||solved||change||hand)return
+ if(ended||roundOver||flights.length||solved||change||hand)return
+ if(baking)supplyLastWord()
+ if(feed)return
  const k=q.findIndex(b=>!b.ch&&b.due<=time)
  if(k<0)return
  const empty=q[k],stock=q.map(b=>b.ch).filter(Boolean)
@@ -5641,12 +5681,14 @@ function takeBack(src,b){
  pick=null;mark.visible=false;lastTap=null
  const origin=baking&&src.cell?v3(src.cell.x,src.cell.y,4.57):b.getWorldPosition(v3(0,0,0)),ch=b.ch
  const gap=q.findIndex(o=>!o.ch)
- const [out]=q.splice(Math.max(0,gap),1)
+ const needs=lastTrayNeeds()
+ const exit=gap>=0?gap:needs.length?(trayStock(needs).spare[0]??0):0
+ const [out]=q.splice(exit,1)
  endGrip(out);scene.remove(out)
  clearSource(src)
  toBelt(ch,capacity-1,origin)
  feed={start:time,reverse:true,from:q.map(o=>o.position.x)}
- status(gap<0?'已取回 '+ch+' · 最左侧 '+out.ch+' 离队':'已取回 '+ch)
+ status(gap<0?'已取回 '+ch+' · '+(exit?'':'最左侧 ')+out.ch+' 离队':'已取回 '+ch)
 }
 function drop(i,k){
  if(rows[i][k]==='_'||solved?.i===i||change?.i===i||waitingRows.includes(rows[i]))return
