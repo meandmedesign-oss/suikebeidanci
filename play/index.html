@@ -431,6 +431,84 @@ body.candy.baking #panel.won h1{color:#813419}
 @media(max-width:360px){body.candy.baking #meter{left:2%;padding:.43em .52em}}
 @media(min-aspect-ratio:109/100){body.candy.baking #sky{background-size:100% 123%;background-position:50% 83%}}
 @media(max-aspect-ratio:1089/1000){body.candy.baking #modes{left:33%}}
+/* Keep the English form and its translation together, even on a double solve. */
+body.baking #shop{margin-left:auto}
+body.baking #gloss{display:flex;flex-direction:column;gap:5px;min-width:0;pointer-events:auto}
+body.baking #gloss .pair{
+ display:flex;justify-content:flex-start;align-items:center;gap:.4em;max-width:none;padding:.42em .68em;
+ font-size:clamp(12px,calc(.41 * var(--unit)),18px);text-align:left;line-height:1.1;
+ background:linear-gradient(#fffcdd,#ffedbd);border:2px solid #fff8d6;border-radius:1em;
+ box-shadow:0 3px 0 #904e29,0 6px 12px #421c1326;color:#81380b
+}
+body.baking #gloss .pair svg{width:1.1em;flex-shrink:0;color:#147475}
+body.baking #gloss .pair>span{display:flex;flex-direction:column;align-items:start;gap:.15em}
+body.baking #gloss .pair b{font-size:1.035em;letter-spacing:.05em}
+body.baking #gloss .pair .translation{font-size:1.24em;line-height:1.12;font-weight:900;color:#12564a;white-space:normal}
+body.baking #gloss .pair small{font-size:.68em;white-space:nowrap}
+body.baking #gloss[hidden],body.baking #gloss .pair[hidden]{display:none!important}
+body.baking #meter #bar{height:.56em;background:#552d1f}
+body.baking #meter #bar::before{height:100%;background:linear-gradient(90deg,#ffcc43,#ff8424 50%,#fb3518);box-shadow:0 0 6px #e37213}
+body.baking #meter.quenched #bar::before{background:linear-gradient(90deg,#3d9ee0,#4ff2e5)}
+body.baking #meter #clock{gap:.23em;font-size:.91em}
+body.baking #degrees{font-variant-numeric:tabular-nums;font-size:1.04em;color:#a33111}
+body.baking #meter.danger #degrees{color:#ffe58f}
+body.baking #meter.quenched:not(.danger) #degrees{color:#026979}
+body.baking #meter #heatName{gap:.06em}
+body.baking #meter.danger{box-shadow:0 3px 0 #5b1011,0 0 calc(8px + 19px * var(--alarm,0)) #ff3b00}
+body.baking #meter.danger #count{transform-origin:center;transform:scale(calc(1 + var(--alarm,0) * .09))}
+body.baking #guide{font-weight:850}
+@media(min-aspect-ratio:109/100){
+ body.baking #dock #gloss{position:absolute;left:0;top:56%;width:18%;align-items:flex-start}
+ body.baking #dock #gloss .pair{font-size:clamp(11px,1.22vw,19px);min-width:min(11vw,162px)}
+ body.baking #dock #gloss:has(#twin:not([hidden])){top:30%}
+}
+@media(min-aspect-ratio:109/100) and (max-height:520px){
+ body.baking #dock #gloss .pair{font-size:10.3px;padding:.3em .5em}
+ body.baking #dock #gloss{top:58%}
+ body.baking #dock #gloss:has(#twin:not([hidden])){top:51%}
+}
+@media(max-aspect-ratio:1089/1000){
+ body.candy.baking #dock{width:min(94vw,calc(13.0 * var(--unit)))}
+ body.baking #dock #gloss{align-items:flex-start}
+ body.baking #dock #gloss .pair{padding:.34em .54em}
+ body.baking #gloss:has(#twin:not([hidden])) .pair{flex-direction:row;font-size:clamp(11px,2.9vw,16px);padding:.25em .45em}
+ body.baking #gloss:has(#twin:not([hidden])) .pair>span{flex-direction:row;align-items:center;gap:.45em}
+ body.baking #gloss:has(#twin:not([hidden])) .pair svg{display:none}
+}
+@media(max-width:430px){
+ body.baking #gloss:has(#twin:not([hidden])) .pair .translation{font-size:1.04em}
+ body.baking #gloss:has(#twin:not([hidden])) .pair small{display:none}
+ body.baking #gloss .pair{font-size:11px}
+ body.baking #meter #clock{font-size:.88em}
+}
+body.candy.baking #dock #gloss button.pair{max-width:100%;width:max-content;overflow-wrap:normal}
+body.candy.baking #dock #gloss button.pair>span{flex-wrap:nowrap;min-width:0}
+body.candy.baking #dock #gloss button.pair b{white-space:nowrap}
+body.candy.baking #meter #clock{word-spacing:-.11em}
+body.candy.baking #meter.quenched #bar:before{background:linear-gradient(90deg,#20acdd,#8efdef);box-shadow:0 0 5px #15dee8}
+body.candy.baking #meter.quenched.danger #degrees{color:#9cfeff}
+#coolDrop{position:fixed;pointer-events:none;color:#e8ffff;z-index:2;background:#006182e8;box-shadow:0 2px 0 #01445a;
+ transform:translate(-50%,-100%);border:1.5px solid #92f7ff;border-radius:2em;font:bold clamp(11px,calc(.37 * var(--unit)),19px)/1.3 system-ui;padding:.06em .51em}
+@media(max-width:360px){body.candy.baking #meter #clock{font-size:9.4px}body.candy.baking #meter #score{font-size:9.75px}}
+@media(max-aspect-ratio:1089/1000){
+ body.candy.baking #dock #gloss:has(#twin:not([hidden])) .pair{line-height:1.08;padding:.28em .51em}
+ body.candy.baking #dock #gloss:has(#twin:not([hidden])) .pair>span{flex-direction:row;align-items:center}
+ body.candy.baking #dock #gloss:has(#twin:not([hidden])) .pair svg{display:none}
+ body.candy.baking #dock #gloss:has(#twin:not([hidden])) .pair small{display:none}
+ body.candy.baking #dock #gloss:has(#twin:not([hidden])) .pair .translation{white-space:nowrap}
+}
+@media(max-height:440px) and (min-aspect-ratio:109/100){
+ body.candy.baking #dock #gloss .pair svg{display:none}
+ body.candy.baking #dock #gloss .pair .translation{font-size:1.15em}
+ body.candy.baking #dock #gloss .pair small{display:none}
+ body.candy.baking #meter #clock{font-size:9.6px}
+}
+body.candy.baking #heatName svg{transform-origin:50% 81%;transform:scale(calc(.74 + .41 * var(--flame, .167)),calc(.72 + .63 * var(--flame,.167)))}
+body.candy.baking #meter.danger #heatName svg{filter:drop-shadow(0 0 3px #ffbf37)}
+@media(max-height:361px) and (min-aspect-ratio:109/100){
+ body.candy.baking #dock #gloss:has(#twin:not([hidden])){top:53%}
+}
+@media(min-aspect-ratio:109/100){#coolDrop{transform:translate(-91%,-7%)}}
 
 #metricsSettings {
  position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
@@ -745,7 +823,7 @@ if(candy){
  $('sky').style.backgroundImage='url("./factory.webp")'
  stage.setAttribute('aria-label','糖果工厂。上下拨动泡泡糖滚轮，拖动甜品字母拼词。')
  $('choose').querySelector('h2').textContent='糖果工厂'+(candyPreview?' · 试玩':'')
- $('choose').querySelector('p').textContent='浣熊压下拉杆，泡泡糖就多一行。趁它抬爪时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战烤两盘曲奇，每盘 10 词，限时 90 秒。浣熊会拧高电磁炉的温度，时间到还没拼完就烤糊了。'+(candyPreview?'试玩不改变正式进度。':'')
+ $('choose').querySelector('p').textContent='浣熊压下拉杆，泡泡糖就多一行。趁它抬爪时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战烤两盘曲奇，每盘 10 词，限时 90 秒。浣熊会调高火力。每拼对一词，Coco 就来浇水降温。超时会烤糊。'+(candyPreview?'试玩不改变正式进度。':'')
 }
 if(!window.THREE)travel.fail('游戏加载失败，请检查网络连接')
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3342,12 +3420,23 @@ function syncEffects(){
 }
 function soundBuffer(kind){
  if(fxClips.has(kind))return fxClips.get(kind)
- const span={stoke:.76,burn:1.2,tick:.122,ding:1.23,sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
+ const span={water:1.56,stoke:.76,burn:1.2,tick:.122,ding:1.23,sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
  const rate=ac.sampleRate,b=ac.createBuffer(2,Math.ceil(rate*span),rate)
  const left=b.getChannelData(0),right=b.getChannelData(1)
  const random=rng(304+kind.length)
  const dot=(i,x,pan)=>{left[i]+=x*(1-pan);right[i]+=x*(1+pan)}
- if(kind==='stoke'||kind==='burn'){
+ if(kind==='water'){
+  let low=0
+  for(let i=0;i<b.length;i++){
+   const t=i/rate-.35
+   if(t<0)continue
+   const n=random()-.5
+   low+=.087*(n-low)
+   const a=t%.147
+   const drip=sin(tau*(508+1340*a+155*sin(17*t))*a)*Math.exp(-32*a)
+   dot(i,(.195*low+.103*drip)*Math.min(1,t*12,Math.max(0,1.21-t)*4),-.45+.36*t)
+  }
+ }else if(kind==='stoke'||kind==='burn'){
   let air=0,warm=0
   const burnt=kind==='burn'
   for(let i=0;i<b.length;i++){
@@ -3652,7 +3741,7 @@ refreshShop()
 
 const controls=$('modes')
 const label=n=>!exam&&n===7?'BOSS':'第 '+n+' 关'
-const guideText=candy?(boss?'每盘 90 秒 · 拼完 10 词就出炉':'上下拨动泡泡糖 · 拖入甜品字母 · 双击取回'):!boss&&!ocean?'上下拨动找词 · 双击取回 · 首次过关加一格':ocean?(boss?'拼词洗去墨汁 · 金贝壳横竖共用':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'每拼对 2 词或聚云 2 次，长出新词':'上下拨动 · 点选或拖入 · 双击取回'
+const guideText=candy?(boss?'每盘 90 秒 · 拼对就浇水降温':'上下拨动泡泡糖 · 拖入甜品字母 · 双击取回'):!boss&&!ocean?'上下拨动找词 · 双击取回 · 首次过关加一格':ocean?(boss?'拼词洗去墨汁 · 金贝壳横竖共用':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'每拼对 2 词或聚云 2 次，长出新词':'上下拨动 · 点选或拖入 · 双击取回'
 guide.textContent=guideText
 $('task').textContent=guided?'点中文重听':boss?(candy?'金边格横竖共用':ocean?'金贝壳共用':'金云横竖共用'):'双击补丁看中文'
 $('which').textContent=label(level)+'　'+stageName+' ▾'
@@ -3974,6 +4063,66 @@ function heatCycle(seconds){
  const phase=elapsed-step*pass
  return {step,phase,age:elapsed/INTERVAL}
 }
+// The dial sets the heater. Each pour draws heat from the sheet, then
+// the heater warms it again. Neither action alters the 90 second clock.
+const pours=[]
+let heat=.08,temperature=82,quenched=false,pourTime=-100
+function updateTemperature(seconds){
+ const {age,step}=heatCycle(seconds)
+ let sink=0
+ for(let i=pours.length-1;i>=0;i--){
+  const {start,amount}=pours[i],t=time-start
+  if(t>7.25){pours.splice(i,1);continue}
+  sink+=amount*soft(clamp((t-.38)/.49,0,1))*(1-soft(clamp((t-1.6)/5.65,0,1)))
+ }
+ const base=82+136*age+5*Math.min(5,step)
+ const rest=roundOver?Math.max(0,(time-pourTime)*24):0
+ temperature=Math.round(ended&&!ended.win?245:Math.max(32,base-Math.min(68,sink)-rest))
+ heat=clamp((temperature-62)/179,0,1)
+ quenched=time-pourTime>.38&&time-pourTime<2.46&&!ended
+}
+function resetTemperature(){
+ pours.length=0;pourTime=-100
+ updateTemperature(INTERVAL)
+}
+function prepareGloss(){
+ const gloss=document.createElement('div')
+ gloss.id='gloss';gloss.hidden=true;gloss.setAttribute('aria-live','polite')
+ const first=$('meaning')
+ first.before(gloss)
+ first.classList.add('pair')
+ $('zh').className='translation'
+ const twin=first.cloneNode(true)
+ twin.id='twin'
+ twin.querySelector('#zh').id='twinZh'
+ twin.querySelector('#en').id='twinEn'
+ gloss.append(first,twin)
+}
+function celebrateWords(words){
+ const gloss=$('gloss')
+ gloss.hidden=false
+ for(const [i,id] of ['meaning','twin'].entries()){
+  const btn=$(id),word=words[i]
+  btn.hidden=!word
+  if(!word)continue
+  const label=meanings[word],zh=btn.querySelector('.translation')
+  btn.querySelector('b').textContent=spelled(word)
+  const parts=label.split('（')
+  zh.textContent=parts[0]
+  if(parts.length>1){
+   const note=document.createElement('small')
+   note.textContent='（'+parts[1];zh.appendChild(note)
+  }
+  btn.setAttribute('aria-label',spelled(word)+'，'+label+'，再听一遍')
+  btn.onclick=()=>speak(word)
+ }
+ if(!reduce)gloss.animate([{transform:'translateY(.36em) scale(.92)'},{transform:'translateY(-.15em) scale(1.045)',offset:.47},{transform:'none'}],{duration:350})
+ pourTime=time;pours.push({start:time,amount:18*words.length})
+ cue('water',.66)
+ status(words.length===2?'横竖都拼对了！Coco 来降温啦！+2 金币':'Coco 来降温啦！+1 金币')
+}
+
+
 function makeBakeTray(){
  document.body.classList.add('storm','baking')
  size();arrange()
@@ -4058,6 +4207,346 @@ function makeBakeTray(){
   f.visible=false
   return f
  })
+ // A small raised tab is part of the far rolled lip, above the playable area.
+ const face=group(root,0,0,.96)
+ const enamel=material('#4a5262',{roughness:.47,metalness:.12})
+ const cheek='#ff8371',inside='#351524',pink='#ff7f86'
+ const ivory='#fff8df',pupilMat='#241021',blueDrop='#48cdfb'
+ const faceEyes=[]
+ pill(face,3.26,1.035,.17,brass,0,.46,0,.44)
+ pill(face,3.135,.965,.21,enamel,0,.47,.055,.427)
+ for(const side of [-1,1]){
+  const socket=group(face,side*.596,.526,.31)
+  const white=ball(socket,0,0,0,.314,.311,.137,ivory)
+  const eye=group(socket,0,0,.108)
+  ball(eye,0,0,0,.158,.198,.074,pupilMat)
+  ball(eye,-.044,.075,.067,.052,.055,.03,'#ffffff')
+  ball(eye,.049,-.066,.065,.024,.026,.019,'#fff7df')
+  const brow=ball(face,side*.626,.833,.414,.287,.061,.065,'#351725')
+  const blush=ball(face,.989*side,.304,.286,.195,.084,.035,cheek)
+  const drop=group(face,side*1.226,.54,.354)
+  ball(drop,0,0,0,.098,.137,.075,blueDrop)
+  ball(drop,-.022,.059,.069,.032,.054,.029,'#e6ffff')
+  faceEyes.push({side,socket,white,eye,brow,blush,drop})
+ }
+ const mouth=group(face,0,.344,.306)
+ ball(mouth,0,0,0,.216,.128,.061,inside)
+ ball(mouth,0,-.061,.048,.133,.055,.024,pink)
+ const soot=new T.Color('#4b5a6b'),scarlet=new T.Color('#eb2812'),chill=new T.Color('#3eafbd')
+ function faceFrame(){
+  const t=reduce?0:time,pant=sin(t*9),danger=clamp((heat-.4)*2,0,1)
+  const relief=quenched||roundOver||ended?.win
+  const red=clamp(heat**1.46*1.17,0,1)
+  enamel.color.copy(soot).lerp(scarlet,red)
+  if(relief)enamel.color.lerp(chill,.84)
+  enamel.emissive.copy(scarlet);enamel.emissiveIntensity=relief?0:.19*heat*heat
+  const blink=reduce?0:Math.max(0,cos(2.32*t+.8))**103
+  for(const {side,socket,eye,brow,blush,drop} of faceEyes){
+   socket.scale.y=(1-blink*.91)*(relief?.72:1+.065*danger)
+   eye.position.x=side*-.058+.033*sin(t*1.4)
+   eye.position.y=relief?.01:-.045+.061*danger
+   eye.scale.setScalar(relief?.75:1-.36*danger)
+   brow.rotation.z=-side*(relief?.04:.12+.362*heat)
+   brow.position.y=.835+.047*danger*(1+pant)
+   blush.scale.x=.15+.116*heat
+   const u=reduce?.3:(time*(.86+heat*.59)+(side>0?.5:0))%1
+   drop.visible=!relief&&heat>(side===1?.28:.5)
+   drop.position.y=.82-.56*u;drop.scale.setScalar(.25+sin(PI*u)*.97)
+  }
+  mouth.scale.set(relief?1.18:1-.34*heat,relief?.84:.44+1.26*heat+.32*heat*pant,1)
+  mouth.position.y=.35+.017*pant*heat
+ }
+ // Steam wisps are transparent, with a narrowing base and an irregular curl.
+ const [vaporMap,vc]=makeMap(128,256)
+ for(let i=0;i<52;i++){
+  const u=i/52,rad=7+35*u,x=62+18*sin(7*u)+9*sin(11*u),y=253-u*229
+  const g=vc.createRadialGradient(x,y,0,x,y,rad)
+  g.addColorStop(0,'rgba(255,255,255,'+(.175*(1-u))+')')
+  g.addColorStop(1,'rgba(255,255,255,0)')
+  vc.fillStyle=g;vc.fillRect(x-rad,y-rad,rad*2,rad*2)
+ }
+ const mist=Array.from({length:15},(_,i)=>{
+  const m=new T.MeshBasicMaterial({map:vaporMap,transparent:true,depthWrite:false})
+  return mesh(root,new T.PlaneGeometry(1,1),m,0,0,1.19)
+ })
+ const [toastMap,tc]=makeMap(1024,900)
+ const scorchMat=new T.MeshBasicMaterial({map:toastMap,transparent:true,depthWrite:false})
+ const scorch=mesh(cameraMount,new T.PlaneGeometry(1,1),scorchMat,0,0,.047)
+ const radiance=new T.MeshBasicMaterial({map:shine,transparent:true,blending:T.AdditiveBlending,depthWrite:false,color:'#ff3807'})
+ const coils=[]
+ const glows=[]
+ for(const sign of [-1,1]){
+  glows.push(mesh(root,new T.PlaneGeometry(1,1),radiance,0,0,.87))
+  const m=new T.MeshBasicMaterial({color:'#ff5923',transparent:true,depthWrite:false})
+  const o=mesh(cameraMount,new T.PlaneGeometry(1,1),m)
+  coils.push(o)
+ }
+ const heatMap=new T.MeshBasicMaterial({map:shine,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:'#ff5a19'})
+ const radiant=mesh(root,new T.PlaneGeometry(1,1),heatMap,0,0,.925)
+ function bakeShadows(){
+  const sx=1024/panW,sy=900/panH
+  scorch.scale.set(panW,panH,1)
+  tc.clearRect(0,0,1024,900)
+  const r=rng(392)
+  for(const c of board.cells.values()){
+   const x=512+sx*c.u,y=450-sy*c.v,a=cloudPitch*sx,b=cloudStep*sy
+   tc.save();tc.translate(x,y);tc.scale(a,b)
+   const g=tc.createRadialGradient(.02,.19,.1,.02,.104,.716)
+   g.addColorStop(0,'#160602');g.addColorStop(.54,'#1d0904f0');g.addColorStop(.72,'#491507bd');g.addColorStop(.84,'#bb471559');g.addColorStop(1,'#c4560f00')
+   tc.fillStyle=g;tc.fillRect(-.89,-.76,1.78,1.75)
+   for(let j=0;j<20;j++){
+    tc.fillStyle=j%3?'#220e09b3':'#c761178a'
+    tc.beginPath();tc.arc(r()*1.14-.57,.43+r()*.248,r()*.026+.007,0,tau);tc.fill()
+   }
+   tc.restore()
+  }
+  toastMap.needsUpdate=true
+ }
+ function heatLayout(rear,wide){
+  const size=Math.min(1.19,panW*.182,(H/2-y0-rear-.08)/1.07)
+  face.scale.setScalar(size)
+  face.position.y=rear-.13*size
+  for(let j=0;j<2;j++){
+   const s=j?1:-1
+   glows[j].position.set(s*(panW*.5+.142),-.16,.78)
+   glows[j].scale.set(2.54,panH*1.49,1)
+   const line=coils[j]
+   line.position.set(s*(panW*.5+.393),-.11,.023);line.scale.set(.066,panH-.71,1)
+  }
+  radiant.position.y=project(0,-panH*.5,.3).y-y0
+  radiant.scale.set(panW*1.56,2.6,1)
+  helperLayout(rear,wide)
+ }
+ function heatFrame(seconds,burnt,ready){
+  const t=reduce?0:time
+  const {step,phase}=heatCycle(seconds)
+  meter.style.setProperty('--flame',String((step+1)/6))
+  const power=burnt||ready?0:(step+1)/6
+  const flare=reduce||step===0?0:Math.max(0,1-phase/1.33)
+  const alarm=reduce?0:(.5+.5*sin(t*(seconds<6?9:5.8)))**3
+  const intensity=(power*(.46+.33*heat+.18*alarm)+flare*.28)*(quenched?.31:1)
+  heatMap.color.set(quenched?'#29bfff':'#ff4b10')
+  radiance.color.set(quenched?'#24e9ff':'#ff3405')
+  for(const o of coils)o.material.color.set(quenched?'#77eaff':'#ff5820')
+  faceFrame()
+  heatMap.opacity=burnt?0:quenched?.35:intensity*.93
+  radiance.opacity=quenched?.32:intensity*.68
+  for(const o of coils)o.material.opacity=clamp(.2+intensity,0,1)
+  scorchMat.opacity=burnt?1:soft(clamp((heat-.16)*1.33,0,1))*.94*(quenched?.53:1)
+  meter.style.setProperty('--alarm',String(alarm))
+  const splash=time-pourTime
+  for(const [i,o] of mist.entries()){
+   const cooling=i>=11
+   o.visible=!reduce&&!burnt&&(cooling?splash>.39&&splash<1.94:!ready&&heat>.18+i*.052)
+   if(!o.visible)continue
+   const a=cooling?clamp((splash-.39-.09*(i-11))/1.15,0,1):(t*.66+i*.612)%1
+   const x=cooling?-panW*.32+.32*(i-12):panW*((i*7%11)/10-.5)*.884
+   const y=cooling?panH*.5:i%3===0?-panH*.37:i%3===1?panH*.29:0
+   const at=project(x,y,.32)
+   o.position.set(at.x+.36*sin(a*4+i),at.y-y0+.53+1.43*a,1.22)
+   o.rotation.z=.13*cos(i+t*1.99)
+   o.scale.set((cooling?1.22:.88)*(1+.42*a),1.46+1.68*a,1)
+   o.material.opacity=sin(a*PI)*(cooling?.96:.26+.66*heat)
+  }
+  helperFrame()
+ }
+
+ // Coco flies to a separate cooling inlet in the rolled edge of the sheet.
+ const flight=group(root,0,0,1.86),coco=group(flight),pot=group(flight,.59,-.06,.19)
+ const rose='#ed347b',fluff='#fff0d9',berry='#b71851',honey='#f39823'
+ ball(coco,0,.01,0,.37,.344,.271,rose)
+ ball(coco,0,-.016,.214,.256,.242,.156,fluff)
+ ball(coco,.019,.306,.045,.417,.377,.302,rose)
+ ball(coco,.076,.262,.224,.342,.285,.154,fluff)
+ const wings=[]
+ for(const s of [-1,1]){
+  const eye=.076+s*.152
+  ball(coco,eye,.297,.354,.079,.103,.065,'#462333')
+  ball(coco,eye-.025,.34,.408,.028,.032,.02,'white')
+  ball(coco,eye+s*.062,.193,.348,.069,.039,.017,'#ff96a0')
+  ball(coco,s*.132,-.297,.095,.113,.056,.104,honey)
+  const wing=group(coco,s*.261,.051,.07)
+  for(let j=0;j<5;j++)ball(wing,s*(.09+.065*j),.083*j,.01,.152-.01*j,.28-j*.021,.071,j<2?'#fcacc3':'#ff619e',-s*.73)
+  pack(wing);wings.push(wing)
+  const glass=group(coco,.04+s*.171,.588,.215)
+  glass.rotation.x=-.58
+  ball(glass,0,0,0,.172,.157,.074,'#bd7127')
+  ball(glass,0,0,.031,.149,.135,.071,'#ffc650')
+  ball(glass,0,0,.058,.123,.106,.088,'#276394')
+  ball(glass,-.035,.05,.129,.063,.024,.012,'#edfaff',.56)
+  pack(glass)
+ }
+ ball(coco,.086,.199,.394,.087,.057,.071,'#ffa51d')
+ ball(coco,.089,.154,.388,.052,.046,.049,'#db6010')
+ ball(coco,-.272,.605,.227,.145,.114,.074,berry,-.43)
+ ball(coco,-.361,.68,.238,.135,.09,.078,'#ff4090',-.79)
+ ball(coco,-.27,.604,.293,.061,.066,.046,'#fb79bb')
+ ball(coco,0,-.03,.236,.341,.078,.191,'#cc1640',.164)
+ ball(coco,-.442,-.04,0,.283,.075,.057,berry,.36)
+ pack(coco)
+ const brassBand='#ffd05b'
+ mesh(pot,new T.TorusGeometry(.204,.039,9,24),brassBand,-.241,.138,-.036)
+ ball(pot,0,0,0,.258,.217,.184,'#069eac')
+ ball(pot,0,.162,0,.236,.061,.151,'#73eee4')
+ ball(pot,0,.192,0,.202,.046,.114,'#064c68')
+ ball(pot,.067,.033,.168,.066,.066,.021,brassBand)
+ const spout=mesh(pot,new T.CylinderGeometry(.065,.105,.43,14),'#1fbbbb',.303,.127,.023)
+ spout.rotation.z=-.975
+ ball(pot,.49,.255,.02,.113,.067,.081,brassBand,.52)
+ pack(pot)
+ const inlet=group(cameraMount)
+ ball(inlet,0,0,0,.35,.203,.105,'#583739')
+ ball(inlet,0,0,.078,.317,.191,.063,'#e2c08f')
+ ball(inlet,0,0,.121,.272,.156,.054,'#007893')
+ ball(inlet,-.016,0,.157,.251,.104,.037,'#5edfea')
+ pack(inlet)
+ const water=new T.MeshBasicMaterial({color:'#30d8ff'}),foam=new T.MeshBasicMaterial({color:'#dcffff'})
+ const drops=Array.from({length:32},(_,i)=>mesh(root,globe,i%5===2?foam:water))
+ let station,pourScale,perch
+ function helperLayout(rear,wide){
+  inlet.position.set(-panW*.347,panH/2+.258,.578)
+  const p=project(inlet.position.x,inlet.position.y,.70)
+  station=v3(p.x,p.y-y0,1.56)
+  const spare=H/2-y0-rear-$('modes').getBoundingClientRect().bottom/scale
+  pourScale=wide?1.04:clamp((spare-.04)/1.72,.67,1.26)
+  const left=wide?Math.min(station.x-1.44,-panW*.5-.785):Math.max(-W*.5+.79*pourScale,station.x-1.23*pourScale)
+  perch=v3(left,wide?Math.min(H/2-y0-1.05,station.y+.66):station.y+.855*pourScale,1.81)
+ }
+ // A cool wave follows the water along the lip. Keep it off the letters.
+ const [coolMap,cx]=makeMap(512,512)
+ const band=cx.createRadialGradient(256,256,0,256,256,255)
+ ;[[0,'#46bddd10'],[.63,'#2bbbf438'],[.87,'#5be9ff89'],[.925,'#bafaff91'],[1,'#45d8fd00']].forEach(([f,c])=>band.addColorStop(f,c))
+ cx.fillStyle=band;cx.fillRect(0,0,512,512)
+ const wash=new T.MeshBasicMaterial({map:coolMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+ const wave=mesh(cameraMount,new T.PlaneGeometry(1,1),wash,0,0,.084)
+ const splashTag=document.createElement('span')
+ splashTag.id='coolDrop'
+ document.body.appendChild(splashTag)
+ function coolWave(t){
+  const u=clamp((t-.37)/1.35,0,1)
+  const active=u>0&&u<1&&!ended
+  wave.visible=active&&!reduce
+  if(wave.visible){
+   wave.position.x=inlet.position.x*(1-u)
+   wave.position.y=inlet.position.y*(1-u)
+   wave.scale.set(panW*(.08+1.35*u),panH*(.12+1.26*u),1)
+   wash.opacity=sin(u*PI)*.72
+  }
+  splashTag.hidden=!active
+  if(active){
+   const amount=pours[pours.length-1]?.amount??0
+   hudText(splashTag,'−'+amount+'°C')
+   splashTag.style.left=Math.max(32,innerWidth*.5+station.x*scale-Math.max(33,1.23*scale))+'px'
+   splashTag.style.top=(innerHeight*.5-(y0+station.y-.43)*scale)+'px'
+   splashTag.style.opacity=reduce?1:String(clamp(6*(1-u),0,1))
+  }
+ }
+ // A continuous curved stream with a highlight on the water.
+ const flow=group(root)
+ const streamGeo=new T.CylinderGeometry(1,1,1,8)
+ const streamMat=material('#27cdf3',{roughness:.18,emissive:'#0072a2',emissiveIntensity:.46})
+ const segments=Array.from({length:9},()=>mesh(flow,streamGeo,streamMat))
+ const up=v3(0,1),p0=v3(0,0),p1=v3(0,0),axis=v3(0,0)
+ function flowFrame(tip,t){
+  flow.visible=t>.363&&t<1.448
+  if(!flow.visible)return
+  function position(out,f){
+   out.lerpVectors(tip,station,f)
+   out.x+=.13*sin(PI*f)
+   out.y+=.23*sin(PI*f)
+  }
+  const from=clamp((t-1.21)*4.2,0,1),to=clamp((t-.36)*5.7,0,1)
+  position(p0,from)
+  for(let i=0;i<segments.length;i++){
+   const o=segments[i],f=from+(to-from)*(i+1)/segments.length
+   position(p1,f)
+   o.position.lerpVectors(p0,p1,.5)
+   axis.subVectors(p1,p0)
+   const width=(.073+.026*f)*pourScale
+   o.scale.set(width,axis.length()+.027,width)
+   o.quaternion.setFromUnitVectors(up,axis.normalize())
+   p0.copy(p1)
+  }
+ }
+ function helperFrame(){
+  const a=time-pourTime
+  coolWave(a)
+  flight.visible=a<2.12&&!ended
+  if(!flight.visible){flow.visible=false;for(const d of drops)d.visible=false;return}
+  const enter=reduce?1:soft(clamp(a/.32,0,1))*(1-soft(clamp((a-1.63)/.47,0,1)))
+  flight.scale.setScalar(pourScale)
+  flight.position.copy(perch)
+  flight.position.x-=(1-enter)*(W/2+perch.x+2.16)
+  const tilt=soft(clamp((a-.19)/.24,0,1))*(1-soft(clamp((a-1.22)/.27,0,1)))
+  const beat=reduce?0:sin(a*24)
+  wings[0].rotation.z=beat*.61;wings[1].rotation.z=-beat*.56
+  coco.position.y=beat*.043
+  coco.rotation.z=-.12-.14*tilt
+  pot.rotation.z=-.17-1.03*tilt
+  const tip=v3(.49,.265,.02).applyAxisAngle(v3(0,0,1),pot.rotation.z).add(pot.position).multiplyScalar(pourScale).add(flight.position)
+  flowFrame(tip,a)
+  for(let i=0;i<drops.length;i++){
+   const d=drops[i],stream=i<20
+   d.visible=a>.356&&a<1.53
+   if(!d.visible)continue
+   if(stream){
+    const f=i/19
+    d.visible=(a-.356)*5.7>=f&&(a-1.21)*4.2<=f
+    d.position.lerpVectors(tip,station,f)
+    d.position.y+=.23*sin(PI*f)
+    d.position.x+=.13*sin(PI*f)
+    d.scale.setScalar((i%5===2?.054:.079)*pourScale)
+   }else{
+    const f=reduce?.43:((a-.49)*2.31+i*.417)%1
+    d.visible=a>.49
+    d.position.copy(station)
+    d.position.x+=.725*cos(i*43)*f
+    d.position.y+=2*f*(1-f)
+    d.scale.setScalar(.102*(1-.85*f)*pourScale)
+   }
+  }
+ }
+
+ // Reuse one small mesh for panting faces. Keep the icing contours and
+ // letter shapes intact, and switch back to the normal eyes on cooling.
+ let pantGeo
+ function pantingFace(){
+  if(pantGeo)return pantGeo
+  const g=new T.Group
+  for(const s of [-1,1]){
+   ball(g,.129*s,-.022,.043,.055,.029,.018,'#ff593b')
+   for(const v of [-1,1]){
+    ball(g,.083*s,.026*v,.079,.074,.023,.022,'#3e1820',s*v*.47)
+   }
+  }
+  ball(g,0,-.095,.056,.075,.063,.023,'#55182b')
+  ball(g,.007,-.125,.076,.046,.043,.018,'#ff4e69')
+  ball(g,.193,.069,.082,.049,.088,.039,'#26b9ff',.32)
+  ball(g,.189,.097,.112,.014,.026,.016,'#ffffff',.32)
+  pantGeo=bake(g)
+  return pantGeo
+ }
+ function reactToHeat(c){
+  const b=c.b,head=b.heads[0]
+  const threshold=.45+(c.key%7)*.042+(c.locked?.16:0)
+  const hot=heat>threshold&&!quenched&&!roundOver
+  if(hot&&!b.pant){
+   b.pant=mesh(head.neck,pantingFace(),characterMat)
+   b.pant.rest=head.neck.children.filter(o=>o!==b.pant&&o!==head.plume)
+  }
+  if(!b.pant)return
+  if(hot!==b.pant.active){
+   for(const o of b.pant.rest)o.visible=!hot
+   b.pant.visible=hot;b.pant.active=hot
+  }
+  if(!hot)return
+  const t=reduce?0:time
+  b.pant.scale.setScalar(1.185+.285*heat+.081*sin(t*9+b.phase))
+  b.pant.position.y=.013+.029*heat*sin(t*8+b.phase)
+  if(!reduce)head.neck.rotation.z+=.114*sin(t*9+b.phase)
+  for(const limb of b.joints)if(limb.type==='wing')limb.node.rotation.z=limb.side*(.96+.53*sin(t*15+b.phase))
+ }
+
  // The hob display and temperature switch share the six actual heat steps.
  let lastPower=-1,keyAspect=1
  // The display spans different glass widths. Keep each marking isotropic
@@ -4211,8 +4700,8 @@ function makeBakeTray(){
  function fit(cols,rows){
   const wide=innerWidth/innerHeight>=1.09
   const hud=Math.max(...[meter,$('modes'),$('pause')].map(o=>o.getBoundingClientRect().bottom))
-  const top=wide?H/2-.69:H/2-Math.max((hud+11)/scale,W/H>=.695?3.7:4.82)
-  const bottom=wide?-3.93:-3.035-beltOffset+.24+Math.max(1.06,51/scale)
+  const top=wide?H/2-1.37:H/2-Math.max((hud+8)/scale+1.1,W/H>=.695?3.82:4.82)
+  const bottom=wide?-3.93:-3.035-beltOffset+.24+Math.max(1.06,63/scale)
   const side=wide?(12+Math.max(meter.getBoundingClientRect().right,$('modes').getBoundingClientRect().right))/scale:0
   const width=wide?Math.max(Math.min(W*.416,12),Math.min(16.7,W*.572,W-2*side)):Math.min(16.45,W-.39)
   const limit=Math.min(width/1.119-.99,width-2.41)
@@ -4236,17 +4725,21 @@ function makeBakeTray(){
    pan.clear()
    platform(w,h)
   }
+  heatLayout(rear,wide)
   return y0
  }
  const brown=new T.Color('#bd754e'),char=new T.Color('#43232a')
  let heatStep=-1
  function update(seconds){
-  const {age,step,phase}=heatCycle(seconds)
+  updateTemperature(seconds)
+  const {step}=heatCycle(seconds)
   const burnt=ended&&!ended.win,ready=!!roundOver||ended?.win
   const elapsed=burnt?time-ended.start:0
   display(burnt||ready?0:Math.min(6,1+step))
-  const level=Math.min(1,age*age)
-  tileMat[2].color.set('#ffffff').lerp(brown,level*.8)
+  heatFrame(seconds,burnt,ready)
+  const level=heat*heat
+  tileMat[2].color.set('#ffffff').lerp(brown,level*.85)
+  tileMat[0].color.set('#ffffff').lerp(char,level*.53)
   if(burnt){
    const t=reduce?1:soft(clamp(elapsed/.69,0,1))
    tileMat[5].color.copy(brown).lerp(char,t)
@@ -4272,7 +4765,7 @@ function makeBakeTray(){
    heatStep=step
   }
  }
- return {fit,place,hit,update,paint:()=>panSurface(panW,panH)}
+ return {fit,place,hit,update,reactToHeat,paint(){panSurface(panW,panH);bakeShadows()}}
 }
 
 function paintSocket(x,y,empty){
@@ -6866,10 +7359,11 @@ function scoreGrid(c){
   if(!baking)pressure=Math.max(0,pressure-(correct.length>1?3:1))
   cleared+=correct.length
   reward(correct[0])
+  if(baking){queuedWord=null;celebrateWords(correct)}
   if(correct.length===2){
    answered.add(correct[1]);coins++;refreshShop()
    queuedWord={word:correct[1],at:time+1.25}
-   status(baking?'横竖拼对两词！+2 金币':ocean?'横竖双消！驱散三层墨汁 · +2 金币':'横竖双消！驱散三层乌云 · +2 金币')
+   if(!baking)status(ocean?'横竖双消！驱散三层墨汁 · +2 金币':'横竖双消！驱散三层乌云 · +2 金币')
   }
   if(!baking){board.sinceGrowth+=correct.length;extendIfNeeded()}
   if(board.lines.length===puzzles[boardNo].length&&board.lines.every(l=>l.done)){
@@ -7102,11 +7596,12 @@ function weather(dt){
 }
 let bakeTray=null
 function setBakeHUD(){
+ prepareGloss()
  $('howfull').childNodes[1].textContent=''
  $('bar').replaceChildren()
  $('count').setAttribute('role','timer')
  $('count').setAttribute('aria-label','烤盘剩余时间')
- clock.innerHTML='<span id="heatName"><svg aria-hidden="true" viewBox="0 0 20 24"><path fill="#f64a16" d="M9 0C20 8 14 11 18 8C25 26 -3 30 2 10C5 14 8 9 9 0Z"/><path fill="#ffcd48" d="M10 10C8 16 4 15 6 20C9 25 16 21 14 17Z"/></svg><b id="ovenPower"></b></span><span id="ovenCount"></span>'
+ clock.innerHTML='<span id="heatName"><svg aria-hidden="true" viewBox="0 0 20 24"><path fill="#f64a16" d="M9 0C20 8 14 11 18 8C25 26 -3 30 2 10C5 14 8 9 9 0Z"/><path fill="#ffcd48" d="M10 10C8 16 4 15 6 20C9 25 16 21 14 17Z"/></svg><b id="ovenPower"></b></span><b id="degrees"></b><span id="ovenCount"></span>'
  updateBakeHUD()
 }
 function updateBakeHUD(){
@@ -7115,9 +7610,11 @@ function updateBakeHUD(){
  hudText($('count'),Math.floor(n/60)+':'+String(n%60).padStart(2,'0'))
  hudText($('score'),'第 '+(boardNo+1)+' / '+puzzles.length+' 盘')
  hudText($('ovenCount'),count+' / '+board.lines.length+' 词')
- hudText($('ovenPower'),roundOver?'出炉了':!n?'时间到':n<=10?'快糊了！':['小火','中小火','中火','中大火','大火','猛火'][phase.step])
+ hudText($('ovenPower'),roundOver?'出炉了':!n?'时间到':quenched?'降温':n<=10?'过热':['小火','中小火','中火','中大火','大火','猛火'][phase.step])
  meter.classList.toggle('danger',n<=15&&!roundOver)
- $('bar').style.setProperty('--done',Math.round(phase.age*100)+'%')
+ meter.classList.toggle('quenched',quenched)
+ hudText($('degrees'),temperature+'°C')
+ $('bar').style.setProperty('--done',Math.round(100*clamp((temperature-30)/215,0,1))+'%')
 }
 function tickBake(dt){
  if(!roundOver){
@@ -7141,7 +7638,11 @@ function tickBake(dt){
 }
 function bossFrame(dt,elapsed=dt){
  if(time<villain.angry)dt*=1.6
- if(queuedWord&&time>=queuedWord.at){lastWord=queuedWord.word;$('en').textContent=lastWord;$('zh').textContent=meanings[lastWord];speak(lastWord);queuedWord=null}
+ if(queuedWord&&time>=queuedWord.at){
+  lastWord=queuedWord.word
+  if(!baking){$('en').textContent=lastWord;$('zh').textContent=meanings[lastWord]}
+  speak(lastWord);queuedWord=null
+ }
  if(roundOver&&time>=roundOver){
   if(boardNo===puzzles.length-1){result(true);return}
   ++boardNo;board=newBoard();paintBoard()
@@ -7151,7 +7652,7 @@ function bossFrame(dt,elapsed=dt){
   dealStart().forEach(entry);arrange()
   roundOver=0;pick=null;mark.visible=false;lastTap=null
   villain.tried=false;remaining=INTERVAL
-  if(baking){elapsed=0;status('第二盘开始！90 秒内拼完 10 个词')}
+  if(baking){resetTemperature();elapsed=0;status('第二盘开始！90 秒内拼完 10 个词')}
   else status(boardThemes[boardNo]+(ocean?' · 金贝壳横竖共用':' · 金云横竖共用'))
  }
  if(baking)tickBake(elapsed)
@@ -7178,7 +7679,7 @@ function bossFrame(dt,elapsed=dt){
    size*=puff
    if(progress===1)delete c.bloom
   }
-  if(c.b)live(c.b,size)
+  if(c.b){live(c.b,size);if(baking)bakeTray.reactToHeat(c)}
  }
  if(baking)return
  hudText($('count'),pressure)
@@ -7641,7 +8142,7 @@ function welcome(){
  ['放错了？双击取回','小鸟会回到传送带最右边。满了就挤走最左边那只。上下滑动气球可以换行。'],
  ['别让乌鸦撑爆气球！','乌鸦打气会增加一行。拼对就消行、赚金币。首次通关永久加一格，商店扩槽只在本局有效。']]
  let n=0
- if(baking)pages.splice(0,3,['限时烤曲奇','两盘曲奇，每盘 10 个词。把甜品字母拖进空格，金边格横竖共用。'],['浣熊在升温','每盘 90 秒。浣熊每 15 秒拧一下旋钮，电磁炉就升一档。注意左上角的倒计时！'],['别烤糊了！','一盘拼完，下一盘重新计时。超时就烤糊了，要重新挑战两盘。'])
+ if(baking)pages.splice(0,3,['限时烤曲奇','两盘曲奇，每盘 10 个词。把甜品字母拖进空格，金边格横竖共用。'],['浣熊在升温','每盘 90 秒。浣熊每 15 秒调高一档。每拼对一词，Coco 会浇水降温，倒计时继续。'],['别烤糊了！','一盘拼完，下一盘重新计时。超时就烤糊了，要重新挑战两盘。'])
  else if(boss)pages.splice(0,3,['Coco 的风暴云阵','金云里的字母横竖共用。每拼对 2 词或聚云 2 次，云阵就会长出新词。'],['击退乌云','拼对一个词退一层乌云，同时拼对两个词退三层。点击云上的字母鸟可以听读音。'],['当心雷击！','乌云集满十层就开始最后倒计时。赶快拼对一个词，打断乌鸦的施法！'])
  const display=()=>{
   $('lessonTitle').textContent=pages[n][0];$('lessonText').textContent=pages[n][1]
