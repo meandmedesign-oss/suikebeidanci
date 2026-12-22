@@ -853,7 +853,7 @@ if(silk){
  document.title='林间茧房 · Coco拼写大冒险'
  stage.setAttribute('aria-label','林间茧房。上下拨动丝茧，拖入昆虫字母解开蛛丝。')
  $('choose').querySelector('h2').textContent='林间茧房'+(silkPreview?' · 试玩':'')
- $('choose').querySelector('p').textContent='蜘蛛每缠一圈就多一行，拼对一词就能解开一圈。趁它拉丝时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战中，每张蛛网有 10 个词，拼对就能松开蛛丝。'+(silkPreview?'试玩不改变正式进度。':'')
+ $('choose').querySelector('p').textContent='蜘蛛每缠一圈就多一行，拼对一词就能解开一圈。趁它收紧蛛丝时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战中，每张蛛网有 10 个词，拼对就能松开蛛丝。'+(silkPreview?'试玩不改变正式进度。':'')
 }else
 if(candy){
  document.body.classList.add('candy')
@@ -5400,6 +5400,10 @@ function resizeRows(i,adding,replacing=false){
   words.splice(i,0,word);rows.splice(i,0,[...letters]);things.splice(i,0,[]);rowNodes.splice(i,0,group(drum))
   rows[i].forEach((c,k)=>put(i,k,c));num++
  }else cleared++
+ if(silk&&!replacing){
+  if(adding)baron.cinch()
+  else baron.release()
+ }
  clearTimeout(stage.s)
  change={i,adding,replacing,start:time,gap:adding?0:1,anchor,shift:0}
  goal=Math.round(goal);lastTap=null;attention=null
@@ -6344,6 +6348,7 @@ stage.addEventListener('contextmenu',e=>e.preventDefault())
 // A tap owns its own pointer and never starts a roller or letter gesture.
 const villain={last:-5,heavy:false,angry:0,tried:false,miss:-5,target:null}
 function overVillain(e){
+ if(silk&&!boss&&!baron.canTap(e))return false
  const node=ocean?villain.target:baron.head
  if(!node)return false
  const p=new T.Vector3().applyMatrix4(node.matrixWorld).project(cam)
@@ -6365,6 +6370,7 @@ function pokeVillain(){
  if(attacking&&!v.tried){
   v.tried=true
   if(Math.random()<.25){
+   if(silk)baron.breakThread()
    v.miss=time;v.angry=0;v.tried=false
    remaining=boss?INTERVAL:pumpDelay(num)
    airAt=-10
@@ -7239,6 +7245,280 @@ function buildChef(){
  return {head,pose,crumble}
 }
 
+// A spindle has a narrow shoulder outside the last playable column (x <= 4.465).
+// Wind the thread there in 3D. The loose end follows the spinnerets, while a
+// finished winding belongs to the drum and turns with it.
+function bindCocoonSpider(body,head,eyes){
+ const local=group(drumRoot),up=v3(0,1)
+ const spinner=group(body,0,.933,-.11),legs=[],ties=[]
+ for(const group of [body,head])for(const part of group.children)if(part.isMesh)part.castShadow=true
+ const rnd=rng(517),fur='#493243',ink='#251925',toe='#764e48'
+ const pearl=new T.MeshBasicMaterial({color:0xfffce4})
+ const honey=new T.MeshBasicMaterial({color:0xffcd7f})
+ const bone=(color,r)=>ball(body,0,0,0,r,1,r,color)
+ for(const side of [-1,1])for(let j=0;j<4;j++){
+  // Alternate two sets of four feet. The top legs hold the safety line,
+  // the front pair reaches for the cocoon before the body lands.
+  const hip=v3(side*.305,.35-j*.207,.015-j*.012)
+  legs.push({side,j,hip,knee:v3(0,0),tip:v3(0,0),
+   high:bone(fur,.083),low:bone(ink,.073),
+   joint:ball(body,0,0,0,.105,.107,.101,'#563d50'),
+   pad:ball(body,0,0,0,.095,.098,.083,toe)})
+ }
+ function filament(parent,mat,r){
+  return mesh(parent,new T.CylinderGeometry(r,r,1,7),mat)
+ }
+ const rope=filament(scene,pearl,.021),cord=filament(scene,honey,.009)
+ const knot=ball(scene,0,0,0,.061,.062,.056,'#fff4c6')
+ const axis=v3(0,0),from=v3(0,0),to=v3(0,0),temp=v3(0,0)
+ function between(m,a,b,stretch=1){
+  axis.subVectors(b,a)
+  const len=axis.length()
+  m.visible=len>.0001
+  if(!m.visible)return
+  m.position.lerpVectors(a,b,.5)
+  m.scale.y=len*stretch
+  m.quaternion.setFromUnitVectors(up,axis.multiplyScalar(1/len))
+ }
+ const safety=group(scene)
+ function twig(path,r,c){
+  const spline=new T.CatmullRomCurve3(path.map(p=>v3(...p)))
+  mesh(safety,new T.TubeGeometry(spline,18,r,8),c)
+ }
+ twig([[-.36,.26,.05],[.12,.1,0],[.96,.32,-.02],[2.3,.9,-.11]],.104,'#775128')
+ twig([[.52,.19,0],[1.04,.11,0],[1.51,-.055,.01]],.045,'#88502c')
+ for(let i=0;i<6;i++){
+  const a=i*.6+.35,x=(i%3)*.4-.28,y=.09+.19*sin(a*3)
+  ball(safety,x,y,.07,.42+.1*rnd(),.175,.097,i%2?'#6c942a':'#8ca536',a)
+  ball(safety,x,y,.154,.346,.014,.012,'#bbcb59',a)
+ }
+ for(let k=-2;k<=2;k++){
+  const m=mesh(safety,new T.TorusGeometry(.125,.025,6,18),'#fff0ca',k*.043,.143,.014)
+  m.rotation.y=PI/2+.12*sin(k);m.rotation.x=.22
+ }
+ pack(safety)
+ const segments=128,lanes=7,sides=6,steps=lanes*sides*6
+ const windingX=(i,a)=>4.925-.264*cos(a+i*1.46)+.032*sin(a*3+i*1.9)
+ const laneX=(i,a,n)=>windingX(i,a)+.041*(n-3)+(.022+.004*n)*sin(a*(2+n%4)+n*1.3)
+ // Interleave all seven strands for each angle. One draw range extends
+ // the braided edge without rebuilding any meshes in the animation loop.
+ function braid(i){
+  const pos=[],idx=[],colors=[]
+  const yarn=['#ae693a','#ffca7a','#fff5cd','#fffef4','#ffedbb','#fffcdf','#db873f'].map(x=>new T.Color(x))
+  for(let j=0;j<=segments;j++){
+   const a=tau*j/segments,c=cos(a),s=sin(a)
+   for(let n=0;n<lanes;n++){
+    const x=laneX(i,a,n),r=cocoonRadius(x)+.031+.004*sin(5*a+n)
+    const w=n===3?.035:.021
+    for(let k=0;k<sides;k++){
+     const h=tau*k/sides,xx=x+w*sin(h),rr=r+w*cos(h)
+     const v=pos.length/3
+     pos.push(xx,rr*c,rr*s)
+     const b=yarn[n],l=.95+.18*cos(h)+.06*sin(a*13+n)
+     colors.push(b.r*l,b.g*l,b.b*l)
+     if(j<segments){
+      const next=v+(k===sides-1?1-sides:1),off=sides*lanes
+      idx.push(v,next,next+off,v,next+off,v+off)
+     }
+    }
+   }
+  }
+  const g=new T.BufferGeometry()
+  g.setIndex(idx)
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  g.computeBoundingSphere()
+  return g
+ }
+ const braids=Array.from({length:4},(_,i)=>braid(i))
+ function winding(parent,g){
+  const m=mesh(parent,g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false}))
+  m.visible=false
+  return m
+ }
+ const trail=winding(local,new T.BufferGeometry()),layers=braids.map(g=>winding(gas,g))
+ const turns=[]
+ let variant=-1,lockedAt=-10,missAt=-10,missLeft=0,loose=null
+ function nextBraid(){
+  // Reserve a vacant winding, or recycle the oldest once all four are occupied.
+  do{variant=(variant+1)%braids.length}
+  while(turns.length<layers.length&&turns.includes(layers[variant]))
+  if(turns.length===layers.length)variant=layers.indexOf(turns[0])
+  // Independent draw range for the running thread, shared vertex data.
+  const g=braids[variant]
+  trail.geometry.setAttribute('position',g.attributes.position)
+  trail.geometry.setAttribute('color',g.attributes.color)
+  trail.geometry.setIndex(g.index)
+  trail.geometry.boundingSphere=g.boundingSphere
+ }
+ nextBraid()
+ function cinch(){
+  const m=layers[variant]
+  if(loose===m)loose=null
+  // A word may have cleared while the next winding was in progress.
+  const prior=turns.indexOf(m)
+  if(prior>=0)turns.splice(prior,1)
+  turns.push(m);m.visible=true;m.born=time
+  m.rotation.x=-drum.rotation.x
+  m.material.opacity=1
+  m.geometry.setDrawRange(0,segments*steps)
+  lockedAt=time
+  nextBraid()
+ }
+ function release(){
+  if(loose)loose.visible=false
+  loose=turns.pop()
+  if(loose)loose.freed=time
+ }
+ function breakThread(){missAt=time;missLeft=remaining}
+ for(let n=0;n<5;n++)ties.push(filament(scene,n%2?pearl:honey,n===2?.025:.013))
+ const gleam=group(scene)
+ ball(gleam,0,0,0,.082,.082,.082,'#fffed4')
+ for(let i=0;i<2;i++){
+  const m=mesh(gleam,globe,pearl)
+  m.scale.set(.021,.224,.019);m.rotation.z=PI*i*.5
+ }
+ const rise=(a,b,x)=>soft(clamp((x-a)/(b-a),0,1))
+ const inverse=new T.Matrix4(),foot=v3(0,0),eyePos=v3(0,0)
+ function canTap(e){
+  // The spider is behind the cocoon for part of each pass. Neither it
+  // nor the hanging silk should catch a tap meant for a letter.
+  if(!crowRig.visible)return false
+  head.getWorldPosition(eyePos)
+  const x=eyePos.x/zoomX
+  if(eyePos.z<0&&Math.abs(x)<5.74&&Math.abs(eyePos.y-drumRoot.position.y)<radiusAt(x)*zoomY)return false
+  const px=(e.clientX-innerWidth*.5)/scale/zoomX
+  return px>4.47||!locate(e).ok
+ }
+ function pose(){
+  const t=reduce?0:time,y0=drumRoot.position.y
+  const idle=nextCard===deck.length||ended||roundOver
+  const rebound=time-lockedAt,miss=time-missAt
+  const left=idle?12:miss<.19?mix(missLeft,0,rise(0,.19,miss)):remaining
+  const kick=hitPose(),sting=kick[0]+kick[1]
+  const retreat=1-rise(0,.88,Math.min(rebound,miss))
+  const snug=rise(1.14,.03,left)
+  const drop=reduce?0:Math.max(retreat,rise(7.1,5.52,left))
+  const touch=reduce?0:rise(5.82,5.23,left)*(1-rise(1.10,.54,left))
+  // Slow down on the visible face. The far half passes behind the
+  // opaque drum, reappearing above its rim just before the final tug.
+  const travel=clamp((5.28-left)/4.18,0,1)
+  const u=clamp(travel*.65+soft(travel)*.35,0,1)
+  const turn=reduce?0:u*(.32+.68*u)
+  const a=tau*turn,s=sin(a),c=cos(a)
+  const spin=reduce?0:turn*9*tau
+  const sc=clamp(zoomX*.744,.638,1.03)
+  const centerX=4.93*zoomX
+  const home=Math.min(H/2-1.96*sc,Math.max(5.08,Math.min(8.4,H*.308)))
+  const atX=4.975+.118*sin(a-.38)+.086*cos(2*a)
+  const dist=radiusAt(atX)*zoomY+.535*sc
+  const tuck=rise(1.10,.52,left)-rise(.5,0,left)
+  const pull=reduce?0:.51*Math.max(snug,1-rise(.12,.8,rebound),1-rise(.2,.59,miss))-.14*tuck+.11*sin(PI*rise(0,.46,rebound))
+  const bounce=reduce?0:sin(PI*clamp((5.53-left)/.49,0,1))*.158
+  const bob=reduce?0:.081*sin(3*t)+.055*sin(5*t)+.51*Math.exp(-time*2.25)*cos(6*time)
+  const swing=reduce?0:.214*sin(1.97*t)+.064*sin(3.33*t)
+  const lift=reduce?0:.14*sting+.42*kick[2]
+  // Stay head-down on the safety thread, rotate onto the surface, crawl
+  // underneath, then catch the thread again and take up the slack.
+  const top=y0+radiusAt(4.82)*zoomY+sc*(.86+pull-bounce)
+  const walk=touch*.042*cos(2*spin)
+  const x=mix(centerX+swing,atX*zoomX,drop)+.103*sc*sin(spin)*touch
+  const y=mix(home+bob,mix(top,y0+(dist+walk)*c,touch),drop)+lift
+  const z=mix(.25+.095*sin(t*2),(.009+dist+walk)*s,touch)
+  crowRig.position.set(x,y,z)
+  crowRig.scale.setScalar(sc)
+  body.rotation.order='YXZ'
+  body.rotation.y=-.21-.11*(1-touch)+.22*Math.abs(s)*touch
+  body.rotation.x=touch*(a-PI*.5+.56*c-(a>PI?tau:0))+.085*drop*(1-touch)
+  body.rotation.z=.105*sin(1.97*t+.38)*(1-touch)+.094*sin(spin)*touch+.24*sting
+  body.position.y=0
+  head.rotation.z=.112+.088*sin(3.2*t)+.22*sting
+  head.rotation.x=.07*cos(t*3)-.14*touch
+  for(const eye of eyes)eye.scale.y=1-.81*Math.max(0,cos(t*1.88+2))**62-.14*tuck
+  body.updateWorldMatrix(true,false)
+  inverse.copy(body.matrixWorld).invert()
+  for(const leg of legs){
+   const {side,j,hip,knee,tip}=leg
+   const cycle=spin+(j%2?PI:0)+(side>0?PI:0)
+   const gait=sin(cycle),raise=Math.max(0,cos(cycle))
+   const twitch=sin(4*t+j*2.38+side*.79)
+   const hanging=j===0
+   if(hanging){
+    const haul=sin(8*t+side*PI/2)
+    tip.set(side*(.052+.03*twitch),1.024+.117*haul,-.076)
+   }
+   else{
+    tip.set(side*(.87+.126*twitch-.05*j),.63-j*.52+.085*twitch,.19+.095*twitch)
+    if(j===3){tip.x*=.77;tip.y-=drop*(.14+.135*side*tuck)}
+   }
+   if(touch){
+    const xFoot=clamp(atX+side*(.352+.048*sin(j*PI/3))+.045*gait,4.50,5.368)
+    const r=radiusAt(xFoot)*zoomY
+    const phi=a+((j-1.5)*.473-.189*gait)*sc/Math.max(.95,r,dist-.55*sc)
+    const h=r+sc*(.064+.23*raise*raise)
+    foot.set(xFoot*zoomX,y0+h*cos(phi),h*sin(phi)).applyMatrix4(inverse)
+    tip.lerp(foot,touch)
+   }
+   knee.copy(hip).lerp(tip,.54)
+   knee.x+=side*(.331+.04*twitch)
+   knee.y+=.29-.059*j+.065*twitch
+   knee.z+=.23+touch*(.206+.07*raise)
+   leg.joint.position.copy(knee)
+   leg.pad.position.copy(tip)
+   between(leg.high,hip,knee,.61)
+   between(leg.low,knee,tip,.61)
+  }
+  safety.position.set(centerX,H/2-.44,.16)
+  spinner.getWorldPosition(from)
+  // Transfer the line to a knot on the crown of the spindle, then
+  // pick it up again on the way back. Only the free end goes underneath.
+  const parked=reduce?0:rise(5.72,5.31,left)*(1-rise(1.11,.72,left))
+  const anchorX=windingX(variant,0)
+  to.copy(safety.position);to.y+=.08
+  temp.set(anchorX*zoomX,y0+radiusAt(anchorX)*zoomY+.045,0).lerp(from,1-parked)
+  between(rope,to,temp)
+  to.x+=.024;temp.x+=.024;between(cord,to,temp)
+  knot.position.copy(temp);knot.visible=parked>.76
+  const trailTurn=reduce?rise(2.5,.75,left):clamp(turn-.054*touch,0,1)
+  const n=Math.round(trailTurn*segments)
+  trail.visible=n>0&&drum.visible
+  trail.scale.set(1,rad/baseRadius,rad/baseRadius)
+  trail.rotation.x=reduce?0:.19*tuck*(1-snug*.54)
+  trail.geometry.setDrawRange(0,n*steps)
+  trail.material.opacity=miss<.19?1-rise(0,.19,miss):1
+  for(const m of turns)m.material.opacity=.79-.28*rise(.12,1.17,time-m.born)
+  if(loose){
+   const k=rise(0,.4,time-loose.freed)
+   loose.material.opacity=.68*(1-k)
+   loose.geometry.setDrawRange(0,Math.ceil((1-k)*segments)*steps)
+   if(k>=1){loose.visible=false;loose=null}
+  }
+  const guide=trailTurn*tau
+  const threading=left<5.5&&drum.visible&&!reduce
+  for(let i=0;i<ties.length;i++){
+   const m=ties[i]
+   if(!threading){m.visible=false;continue}
+   const xi=laneX(variant,guide,i+1),r=radiusAt(xi)*zoomY+.03
+   to.set(xi*zoomX,y0+r*cos(guide+trail.rotation.x),r*sin(guide+trail.rotation.x))
+   // On the last pull the front feet pinch the loose end while the body rises.
+   if(left<1.13){
+    legs[(i%2)*4+3].pad.getWorldPosition(temp)
+    spinner.getWorldPosition(from).lerp(temp,rise(1.13,.79,left))
+   }
+   between(m,from,to)
+  }
+  gleam.visible=!reduce&&drum.visible&&(threading||rebound<.54)
+  if(gleam.visible){
+   const k=rebound<.54?(variant+3)%4:variant
+   const angle=rebound<.54?PI*rise(0,.54,rebound):guide
+   const x=windingX(k,angle),r=radiusAt(x)*zoomY+.11
+   gleam.position.set(x*zoomX,y0+r*cos(angle),r*sin(angle))
+   gleam.scale.setScalar(.84+.35*sin(t*23));gleam.rotation.z=t*2
+  }
+ }
+ return {head,pose,canTap,cinch,release,breakThread}
+}
+
 function buildWeaver(){
  const body=group(crowRig),head=group(body,-.215,.037,.35),limbs=[],eyes=[],arms=[]
  const ink='#281e31',plum='#493447',light='#735465',cream='#fff0bf',gold='#f9b63f'
@@ -7249,9 +7529,19 @@ function buildWeaver(){
    ball(g,x+r*c,y+r*s,z+rnd()*.08,.052+rnd()*.057,.019,.026,i%2?plum:light,a-.45)
   }
  }
+ if(boss){
  ball(body,.36,.13,-.02,.61,.585,.51,plum)
  hair(body,77,.36,.13,.08,.55)
  for(let i=0;i<3;i++)ball(body,.58+i*.11,.46-i*.19,.32,.059,.09,.06,gold,.52)
+ }else{
+  head.position.set(0,-.3,.16);head.scale.setScalar(.91)
+  ball(body,0,.34,-.11,.52,.635,.465,plum)
+  hair(body,94,0,.39,-.028,.49)
+  for(const d of [-1,1]){
+   ball(body,d*.13,.72,.23,.195,.057,.049,gold,d*.49)
+   ball(body,d*.355,.47,.186,.069,.092,.053,'#ff994e',d*.52)
+  }
+ }
  ball(head,0,0,0,.618,.54,.541,ink)
  hair(head,93,0,.027,.068,.528)
  for(const d of [-1,1]){
@@ -7265,7 +7555,7 @@ function buildWeaver(){
   pack(eye)
   ball(head,d*.426,-.084,.33,.09,.045,.055,'#ba5762',d*.22)
   ball(head,d*.394,.282,.289,.07,.075,.055,'#100c17')
-  for(let k=0;k<4;k++){
+  if(boss)for(let k=0;k<4;k++){
    const leg=group(body,.14+d*.29,.02,.075-k*.06)
    const length=.44+.093*k
    ball(leg,d*length*.52,.137,0,length*.637,.091,.099,plum,.47*d)
@@ -7280,6 +7570,7 @@ function buildWeaver(){
  for(const d of [-1,1]){
   const tooth=mesh(head,new T.ConeGeometry(.041,.103,9),cream,d*.129,-.177+d*.018,.542)
   tooth.rotation.z=PI
+  if(!boss)continue
   const arm=group(body,-.275+.29*d,-.23,.576)
   ball(arm,-.19,-.146,0,.325,.11,.102,light,.54)
   ball(arm,-.414,-.29,.03,.131,.148,.121,ink)
@@ -7291,6 +7582,7 @@ function buildWeaver(){
   arms.push({arm,fingers,silkLines,d})
  }
  pack(body);pack(head)
+ if(!boss)return bindCocoonSpider(body,head,eyes)
  const anchor=mesh(scene,new T.CylinderGeometry(.013,.013,1,5),'#fff3d2')
  const yAxis=v3(0,1,0)
  function thread(m,a,b){
@@ -7299,12 +7591,10 @@ function buildWeaver(){
   m.scale.y=diff.length();m.quaternion.setFromUnitVectors(yAxis,diff.normalize())
  }
  function pose(){
-  const t=reduce?0:time,wind=boss?.25+.75*heat:clamp((2.8-remaining)/2.8,0,1)
+  const t=reduce?0:time,wind=.25+.75*heat
   const beat=t*(2.3+wind*2.1),miss=clamp(1-(time-villain.miss)*1.6,0,1)
-  const a=sin(beat),wide=innerWidth/innerHeight>=1.5
-  const z=boss?.81:Math.min(1.06,.85*zoomX)
-  if(!boss)crowRig.position.set(Math.min(W/2-1.26,4.54*zoomX),Math.min(H/2-1.21,Math.max(rollerY+radiusAt(3.9)*zoomY+1.28,4.62)),4.33)
-  crowRig.scale.setScalar(z)
+  const a=sin(beat)
+  crowRig.scale.setScalar(.81)
   body.position.y=.085*a+.25*miss
   head.rotation.z=.11+.06*sin(beat*1.35)+.31*miss
   body.rotation.z=.085*sin(beat*.72)+.13*wind
@@ -7316,13 +7606,7 @@ function buildWeaver(){
    arm.rotation.z=.42+(.21+wind*.51)*sin(beat*1.88+d*1.53)+.8*miss
    const from=fingers.getWorldPosition(v3(0,0))
    silkLines.forEach((m,n)=>{
-    const x=4.81+.21*d-.117*n+.21*sin(beat+d)
-    let end
-    if(boss)end=(bakeTray?.target()||v3(3,2,4)).clone().add(v3(.42*d+.15*n-.12,.12+.05*n,.32))
-    else{
-     const angle=.74+.13*d+.072*n+.092*cos(beat)
-     end=drumRoot.localToWorld(v3(x,radiusAt(x)*sin(angle),radiusAt(x)*cos(angle)))
-    }
+    const end=bakeTray.target().clone().add(v3(.42*d+.15*n-.12,.12+.05*n,.32))
     thread(m,from,end)
    })
   }
@@ -8292,7 +8576,7 @@ function renderMeter(){
  hudText($('count'),n); hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<n))
  meter.classList.toggle('danger',n>=LIMIT-2||remaining<=WARNING)
- let message=silk?(remaining<=1.38?'蜘蛛在拉丝！':'下次缠丝  '+Math.ceil(remaining)+' 秒'):candy?(remaining<=1.38?'浣熊要压拉杆了！':'下次吹泡泡  '+Math.ceil(remaining)+' 秒'):ocean?(remaining<=1.25?'河豚生气了！':remaining<=2.55?'章鱼在捣乱！':'下次捣乱  '+Math.ceil(remaining)+' 秒'):remaining<=.9?'乌鸦在打气！':'下次打气  '+Math.ceil(remaining)+' 秒'
+ let message=silk?(remaining<=0||villain.tried?'蜘蛛在收丝！':remaining<=1.03?'点蜘蛛，打断收丝！':remaining<=5.15?'蜘蛛在裹茧！':remaining<=7.1?'蜘蛛垂下来了！':'下次缠丝  '+Math.ceil(remaining)+' 秒'):candy?(remaining<=1.38?'浣熊要压拉杆了！':'下次吹泡泡  '+Math.ceil(remaining)+' 秒'):ocean?(remaining<=1.25?'河豚生气了！':remaining<=2.55?'章鱼在捣乱！':'下次捣乱  '+Math.ceil(remaining)+' 秒'):remaining<=.9?'乌鸦在打气！':'下次打气  '+Math.ceil(remaining)+' 秒'
  if(cleared>=objective)message='目标达成！'
  else if(exam&&nextCard===deck.length)message='最后 '+n+' 个词'
  else if(n>=LIMIT)message=(silk?'快缠满了！ ':'再加一行就爆！ ')+Math.ceil(remaining)+' 秒'
@@ -8323,7 +8607,8 @@ function tickPressure(dt){
   villain.tried=false;remaining=pumpDelay(num+1)
   resizeRows(nearestRow()+1,true)
  }
- animateCrow();renderMeter()
+ if(!silk)animateCrow()
+ renderMeter()
 }
 function showPanel(title,description,label){
  $('pause').hidden=true;panel.hidden=false
@@ -8633,6 +8918,7 @@ function drawFrame(dt,elapsed=dt){
  if(!store.hidden&&shopBatch.disabled===canReroll)shopBatch.disabled=!canReroll
  if(hint&&time>hint){guide.textContent=guideText;hint=false}
  drum.rotation.x=scroll*pitch;drumRoot.position.y=floatingY()
+ if(silk&&!boss)baron.pose()
  posePuffer?.();poseBubbles?.()
  for(let i=0;i<num;i++){
  let a=front(i);rowNodes[i].visible=Math.abs(a)<1.56
