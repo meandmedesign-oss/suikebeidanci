@@ -906,7 +906,7 @@ function reefLight(shader){
 function dressReef(){
  const seen=new Set()
  function shade(m){
-  if(!m?.isMeshStandardMaterial||m.transparent||seen.has(m))return
+  if(!m?.isMeshStandardMaterial||m.transparent||m===coatMat||seen.has(m))return
   seen.add(m)
   if(m!==characterMat)m.roughness=.986
   const first=m.onBeforeCompile,key=m.customProgramCacheKey()
@@ -1808,7 +1808,9 @@ function seaSpecies(ch){
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),a=Math.atan2(z,x)
    const fold=cos(12*a)*Math.pow(1-y,.4)
-   pos.setXYZ(i,x*(.269+.005*fold),-.064+.237*y+.013*fold*(1-y),z*(.234+.005*fold)-.042)
+   // A rounded, flattened dome with a rippled margin.
+   const width=Math.sqrt(1+.78*y*y)
+   pos.setXYZ(i,x*width*(.376+.004*fold),-.052+.198*y+.008*fold*(1-y),z*(.245+.005*fold)-.068)
   }
   bell.computeVertexNormals()
   const glaze=new T.MeshPhongMaterial({transparent:true,opacity:.53,color:0xa383ff,specular:0xffefff,shininess:38,depthWrite:false})
@@ -1821,13 +1823,13 @@ function seaSpecies(ch){
     #include <opaque_fragment>`)
   }
   head.bell={geometry:bell,material:glaze}
-  oval(veil,'#9960df',0,-.063,-.053,.222,.132,.135)
-  for(let i=-3;i<=3;i++){
-   const u=i/3
-   oval(veil,i%2?'#c39afa':'#ecb1f8',.071*i,-.097+.019*u*u,.048-.048*u*u,.052,.054,.051)
-   if(i)plume(veil,'#ffbcea',[[.025*u,.089,.008],[.151*u,.033,.012],[.222*u,-.073,.012]],.073-.028*u*u)
+  oval(veil,'#9668e6',0,-.009,-.081,.365,.135,.165)
+  for(let i=-4;i<=4;i++){
+   const u=i/4
+   oval(veil,i%2?'#c39afa':'#ecb1f8',.081*i,-.088+.019*u*u,.04-.09*u*u,.053,.047,.056)
+   if(Math.abs(i)>1)plume(veil,'#ffcdec',[[.137*u,.101,.006],[.27*u,.043,.009],[.338*u,-.064,.01]],.1-.081*u*u)
   }
-  for(const [x,y,r] of [[-.128,.09,.023],[-.085,.117,.011],[.169,.026,.016],[.193,-.013,.008],[.107,.079,.009]])oval(veil,milk,x,y,.139,r,r*.61,.009,.61)
+  for(const [x,y,r] of [[-.207,.065,.022],[-.156,.092,.011],[.246,.021,.016],[.273,-.013,.008],[.14,.079,.009]])oval(veil,milk,x,y,.139,r,r*.61,.009,.61)
   head.inner=bake(veil)
   break
  }
@@ -3095,7 +3097,388 @@ for(const side of [-1,1]){
 }
  return bindFlock(ch,hull,parts,headData)
 }
+// Letter skeletons in hundredths. Each line is a stroke, with rounded caps.
+// Reuse the face rig (including gaze, beak, eyelids and expression) of each animal.
+function roundedAnimal(ch,heads){
+ const sea=ocean,body=new T.Group(),parts=[],i=ch.charCodeAt(0)-65
+ const {oval,plume,feather,hinge}=animalForms(body,parts)
+ const palette=sea?
+  'd68c55 679bd2 4fafe5 f28a5c a46ade 429fbc f8ad38 379ec6 f57863 9676df e95940 859ec2 f5784e f98173 51b887 f37483 e95982 ed8653 6baad0 508bbe c8875b b06fd3 f67546 497fbb 42bdd6 23b29e':
+  'f56e58 48b5ab 87c8db f5a153 419dde 9c90d0 f8b836 59ba8d 637bc0 f98594 fc745d 88c7cb b97552 9693e0 f883aa f9af43 4bb3bf fc9364 f5ac55 5aa1dc 94c45c 549ac9 f8af39 ec6686 e68885 f3aa4a'
+ const coat=new T.Color('#'+palette.split(' ')[i])
+ const shade=v=>v<0?coat.clone().multiplyScalar(1+v):coat.clone().lerp(new T.Color(0xfffaf0),v)
+ const r='BEMRW'.includes(ch)?.085:'AGKP'.includes(ch)?.09:.096
+ const paths={
+  A:'-30,-32 0,32|0,32 30,-32|-19,-10 19,-10',
+  B:'-24,-32 -24,32|-24,32 6,32 20,28 24,17 19,6 7,1 -24,1|-24,1 8,1 22,-4 27,-16 21,-28 7,-32 -24,-32',
+  C:'23,23 7,32 -14,29 -28,14 -30,-6 -20,-25 -2,-32 15,-30 25,-22',
+  D:'-24,32 -24,-32|-24,32 -3,32 16,26 27,13 29,-4 21,-22 3,-31 -24,-32',
+  E:'-24,32 -24,-32|-24,32 25,32|-24,0 16,0|-24,-32 25,-32',
+  F:'-23,32 -23,-32|-23,32 27,32|-23,1 15,1',
+  G:'21,24 6,32 -15,29 -29,12 -29,-12 -16,-29 6,-32 26,-24|26,-24 26,-4|26,-4 4,-4',
+  I:'-16,32 16,32|0,32 0,-32|-16,-32 16,-32',
+  J:'-10,32 24,32|17,32 17,-10 13,-24 1,-32 -14,-31 -25,-20',
+  K:'-23,-32 -23,32|-23,-4 25,32|-6,9 26,-32',
+  M:'-32,-32 -32,32|-32,32 0,-6|0,-6 32,32|32,32 32,-32',
+  N:'-26,-32 -26,32|-26,32 26,-32|26,-32 26,32',
+  O:'0,32 20,24 29,3 23,-20 5,-32 -15,-28 -28,-11 -27,12 -16,27 0,32',
+  P:'-24,-32 -24,32|-24,32 6,32 21,28 26,15 20,2 6,-3 -24,-3',
+  Q:'-2,32 17,25 26,5 21,-17 2,-29 -18,-25 -30,-7 -28,14 -18,27 -2,32|8,-12 30,-33',
+  R:'-24,-32 -24,32|-24,32 6,32 20,28 25,16 20,4 6,0 -24,0|0,0 26,-32',
+  S:'22,24 6,32 -14,30 -25,20 -22,9 -7,2 14,-4 25,-14 21,-26 5,-32 -14,-30 -25,-23',
+  T:'-30,32 30,32|0,32 0,-32',
+  U:'-26,32 -26,-10 -20,-25 0,-32 20,-25 26,-10 26,32',
+  V:'-28,32 0,-32|0,-32 28,32',
+  W:'-35,32 -19,-32|-19,-32 0,7|0,7 19,-32|19,-32 35,32',
+  X:'-26,32 26,-32|26,32 -26,-32',
+  Y:'-27,32 0,1|0,1 27,32|0,1 0,-32',
+  Z:'-26,32 26,32|26,32 -26,-32|-26,-32 26,-32'
+ }
+ const coating=[]
+ // The jellyfish bell spans the crossbar. Only the hook is tubular.
+ const stroke=sea&&ch==='J'?'17,25 17,-10 13,-24 1,-32 -14,-31 -25,-20':paths[ch]||letterPaths[ch][0]
+ for(const line of stroke.split('|')){
+  const pts=line.split(' ').map(t=>t.split(',').map(v=>+v*.01))
+  // One continuous surface from tip to tip. Share normals at the cap seams.
+  const loop=pts[0][0]===pts.at(-1)[0]&&pts[0][1]===pts.at(-1)[1]
+  if(loop)pts.pop()
+  const points=pts.map(([x,y])=>v3(x,y,0))
+  const curve=points.length===2?new T.LineCurve3(...points):new T.CatmullRomCurve3(points,loop,'catmullrom',.5)
+  const length=curve.getLength(),run=loop?Math.round(length*2.36):length*2.36
+  const dir=points.at(-1).y>points[0].y?-1:1
+  const steps=Math.max(2,Math.ceil(length*32))
+  const vertices=[],normal=[],indices=[],sides=20
+  function ring(u,angle){
+   const p=curve.getPointAt(u),d=curve.getTangentAt(u)
+   const start=vertices.length/3
+   for(let k=0;k<sides;k++){
+    const a=tau*k/sides,f=cos(a)*cos(angle)
+    const x=-d.y*f+d.x*sin(angle),y=d.x*f+d.y*sin(angle),z=sin(a)*cos(angle)
+    vertices.push(p.x+x*r,p.y+y*r,z*r)
+    normal.push(x,y,z)
+    coating.push(.33+.31*f,dir*(u*run+angle*r*2.36),1,sea?(ch==='J'||ch==='Y'?3:'BEFGHOPTXZ'.includes(ch)?2:0):0)
+    if(start){
+     const i=start+k,h=start+(k+1)%sides
+     indices.push(i-sides,h-sides,i,h-sides,h,i)
+    }
+   }
+  }
+  if(!loop)for(let j=5;j>0;j--)ring(0,-j*PI/10)
+  for(let j=0;j<=steps;j++)ring(j/steps,0)
+  if(!loop)for(let j=1;j<=5;j++)ring(1,j*PI/10)
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  geo.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
+  geo.setIndex(indices)
+  const m=new T.Mesh(geo,bMat);m.rgb=coat;body.add(m)
+ }
+ // Origins sit on a stroke. Oversized eyes, tufts and cheeks have separate limits.
+ const map=sea?{
+  A:[0,30,.59],B:[23,17,.76],C:[19,26,.67],D:[-24,2,.74],E:[18,32,.73],F:[-4,32,.92],
+  G:[14,29,.69],H:[25,28,.75],I:[0,5,.73],J:[7,32,.64],K:[-22,28,.7],L:[-21,28,.65],
+  M:[7,3,.8],N:[0,-21,.96],O:[0,32,.74],P:[-24,1,.67],Q:[-2,31,.69],R:[-24,12,.67],
+  S:[16,28,.71],T:[0,32,.9],U:[-26,26,.64],V:[0,-27,.75],W:[0,6,.75],X:[22,27,.89],
+  Y:[-5,-32,.48],Z:[15,32,.79]
+ }:{
+  A:[6,28,.815],B:[-24,1,.71],C:[22,24,.7],D:[-22,31,.69],E:[-22,32,.7],F:[-22,32,.77],
+  G:[16,28,.69],H:[-25,28,.74],I:[0,29,.71],J:[14,31,.73],K:[-23,29,.71],L:[-21,29,.72],
+  M:[0,-4,.67],N:[26,29,.74],O:[0,32,.635],P:[-24,-26,.73],Q:[-26,13,.71],R:[-23,32,.82],
+  S:[20,26,.69],T:[0,31,.73],U:[-26,30,.67],V:[0,-26,.73],W:[-34,29,.74],X:[24,29,.82],
+  Y:[-24,29,.74],Z:[23,32,.7]
+ }
+ function tone(g,light=1,retain=0){
+  const a=g?.attributes.color
+  if(!a)return
+  for(let j=0;j<a.count;j++){
+   const lum=.213*a.getX(j)+.715*a.getY(j)+.072*a.getZ(j)
+   if(lum<.055)continue
+   const color=shade((lum-.42)*.45).multiplyScalar(light)
+   color.lerp(new T.Color(a.getX(j),a.getY(j),a.getZ(j)),retain)
+   a.setXYZ(j,color.r,color.g,color.b)
+  }
+ }
+ const [cx,cy,ratio]=map[ch]
+ const f=ratio*(sea?'ANTYZ'.includes(ch)?1:1.1:'AX'.includes(ch)?1:1.11)
+ for(const head of heads){
+  const sign=heads.length>1?Math.sign(head.point.x):1
+  const p=v3(cx*.01*sign,cy*.01,sea&&ch==='F'?.055:!sea&&'SU'.includes(ch)?.116:sea&&'JYZ'.includes(ch)?.094:.071)
+  const offset=head.hinge.clone().sub(head.point).multiplyScalar(f)
+  head.point=p;head.hinge=p.clone().add(offset)
+  if(!sea&&head.long)head.hinge.z+=.023
+  if(sea&&ch==='F')head.hinge.z+=.016
+  if(head.eyeLift)head.eyeLift*=f
+  head.mobility=Math.min(head.mobility??.5,.42)
+  for(const key of ['cap','look','irises','upper','lower','crest','lidGeo','inner']){
+   const g=head[key]
+   if(!g)continue
+   let sx=f,sy=f
+   if(key==='upper'||key==='lower'){
+    if(!sea&&'EFZ'.includes(ch)){sx=.82;sy=.86}
+    else if(!sea&&ch==='R'){sx=1.055;sy=1}
+    else if(!head.front&&!sea)sx*=.78
+   }
+   if(key==='cap'&&sea&&ch==='K')sx*=.81
+   if(key==='crest'){sx*=.8;sy*=.8}
+   g.scale(sx,sy,f)
+   if(key==='cap'||key==='crest'||key==='inner')tone(g,key==='crest'?.71:1,key==='crest'?.71:.30)
+   if((key==='upper'||key==='lower')&&!sea){
+    if(head.long){
+     tone(g,key==='upper'?1.16:.53,.87)
+     if(ch==='E'||ch==='F'){
+      const a=g.attributes.color
+      for(let j=0;j<a.count;j++)a.setZ(j,a.getZ(j)*.48)
+     }
+    }
+   }
+  }
+  if(head.bell){
+   head.bell.geometry.scale(f,f,f)
+   head.mobility=.21
+  }
+ }
+ // Accessory colors only. The original stroke mesh, material and face rig are unchanged.
+ // A deeper local shadow, a brighter reflecting edge. Keep the coat around both.
+ const accent=new T.Color('#'+(sea?
+ '803c26 214e86 105a9d ffdb92 46236d 153d68 ac4c15 136086 b62f43 d992f7 982139 3f487c b62737 ffcc84 146851 b62754 ffd6a1 9d3042 18568e 163566 582d28 60328d b12c21 173d78 176fa7 f8a62c':
+ 'b42c39 125466 fff7de b64b26 144d8e f3e2ff d26916 146951 253468 c13362 b22e42 fff4d4 5f3231 513e98 b42760 d35f22 125270 be402d c15719 1d5394 4c832b 184b80 cd541f ab2250 ffd5a9 fff0ae').split(' ')[i])
+ const inlay=(amount=0)=>accent.clone().lerp(coat,amount)
+ const gleam=accent.clone().lerp(new T.Color('#fff6da'),.69)
+ const pearl=coat.clone().lerp(new T.Color('#fff8e4'),.54)
+ // A fan opens across the stroke, the hinge stays on its centerline.
+ function fan(x,y,X,Y,side=1,w=.058){
+  const g=new T.Group(),a=Math.atan2(Y-y,X-x),nx=-sin(a),ny=cos(a)
+  const len=Math.hypot(X-x,Y-y)
+  const span=Math.min(w*1.32,r*.86,len*.44)
+  const uv=(t,b,h,d)=>{
+   const drift=b+(sea?0:.019*side*sin(PI*t))
+   return [mix(x,X,t)+drift*nx,mix(y,Y,t)+drift*ny,h,d]
+  }
+  const K=span
+  if(sea){
+   // Two swept lobes with a short, pale leading ray.
+   for(const k of [-1,1]){
+    const end=k>0?1.07:.86
+    plume(g,k>0?accent:('HY'.includes(ch)?new T.Color('#79e8ec'):inlay(.56)),[uv(0,0,K*.4,0),uv(.36,k*K*.33,K*.69,.004),uv(.68,k*K*.54,K*.53,.001),uv(end,k*K*.82,K*.137,-.009)],.093,.58)
+   }
+   plume(g,gleam,[uv(.14,0,.008,0),uv(.43,.26*K,.012,.003),uv(.87,.67*K,.004,-.013)],.121,.52)
+  }else{
+   // Overlapping rounded flight feathers in two close shades.
+   for(const k of [-1,1,0]){
+    const h=k*K*.67,t=k===0?1:k>0?.86:.73
+    plume(g,k<0?accent:k>0?('CFLYZ'.includes(ch)?inlay(.46):inlay(.61)):inlay(.11),[uv(.04,0,K*.47,0),uv(.41,h*.85,K*.57,.003),uv(t*.84,h,K*.504,.004),uv(t,h*.86,K*.303,-.003)],k?.084:.099,.71)
+   }
+   oval(g,inlay(.21),mix(x,X,.245),mix(y,Y,.245),.106,Math.min(.084,len*.442),K,.028,a)
+   if(len>.16)for(const k of [-1,1]){
+    const [u,v]=uv(.31,k*K*.33)
+    oval(g,pearl,u,v,.132,.018,.008,.006,a+k*.26)
+   }
+  }
+  hinge(g,x,y,.091,side,sea?.32:.41)
+ }
+ function dot(x,y,a=.015,col=.22){oval(body,col<0?accent:shade(col+.29),x,y,.095,a,a,.013)}
+ function ribs(x,y,a=0,n=3){
+  for(let j=0;j<n;j++){
+   const u=j*.064,px=x+u*cos(a),py=y+u*sin(a)
+   plume(body,'GZM'.includes(ch)?'#ffe1a2':gleam,[-1,0,1].map(k=>[px-sin(a)*k*.069,py+cos(a)*k*.069,.009,-.022*k*k]),.095,.7)
+  }
+ }
+ function curl(x,y,scale=1){
+  const path=Array.from({length:33},(_,j)=>{
+   const a=-1.6+j*.294,v=(.077-.002*j)*scale
+   return [x+v*cos(a),y+v*sin(a),.013*scale]
+  })
+  plume(body,ch==='Z'?'#07565e':accent,path,.105,.72)
+ }
+ function tip(x,y,a,len=.181){
+  const g=new T.Group()
+  for(const k of [-1,1]){
+   const at=(t,h,r)=>[x+len*t*cos(a)-k*h*sin(a),y+len*t*sin(a)+k*h*cos(a),r]
+   plume(g,k<0?accent:('HY'.includes(ch)?new T.Color('#65dcde'):inlay(.32)),[at(0,0,.026),at(.43,.032,.049),at(.76,.076,.034),at(1,.117,.006)],.089,.8)
+   plume(g,gleam,[at(.32,.026,.008),at(.6,.053,.009),at(.83,.088,.004)],.121,.61)
+  }
+  hinge(g,x,y,.089,1,.36,'foot')
+ }
+ function fin(x,y,X,Y,side=1){
+  const g=new T.Group()
+  feather(g,accent,x,y,X,Y,.048,.068,.02*side)
+  feather(g,gleam,x,y,mix(x,X,.78),mix(y,Y,.78),.011,.101,.011*side)
+  hinge(g,x,y,.068,side,.37)
+ }
+ const half=PI/2
+ if(!sea){
+  // Tucked toes lie across the near surface instead of continuing the legs.
+  const feet={D:[-.135,-.344],E:[-.128,-.343],F:[-.23,-.35],G:[.014,-.342],H:[-.25,-.34],I:[0,-.348],K:[-.23,-.346],O:[0,-.347],R:[-.24,-.346],T:[0,-.346],U:[0,-.35],V:[0,-.343],Y:[0,-.34],Z:[-.101,-.352]}
+  if(feet[ch]){
+   const [x,y]=feet[ch],g=new T.Group()
+   for(let j=-1;j<=1;j++)oval(g,j===0?'#ffd378':'#ed7833',x+j*.038,y-.017,.088,.021,.039,.021,j*.22)
+   hinge(g,x,y+.025,.083,1,.51,'foot')
+  }
+  switch(ch){
+   case 'A':for(const k of [-1,1])fan(.177*k,-.056,.305*k,-.314,k,.057);break
+   case 'B':fan(-.11,0,.123,.01);for(const k of [-1,1])for(let j=0;j<3;j++)dot(-.14+j*.067,.31*k);break
+   case 'C':fan(-.122,-.284,.128,-.301);break
+   case 'D':fan(-.24,.13,-.24,-.192,-1);dot(.262,-.08);dot(.232,-.128);break
+   case 'E':case 'F':fan(-.181,.01,.153,.01);break
+   case 'G':fan(-.18,-.244,.056,-.324);break
+   case 'H':fan(-.19,0,.16,0);fan(.25,.083,.25,.263);break
+   case 'I':for(const k of [-1,1])fan(k*.059,.128,k*.088,-.104,k,.038)
+    oval(body,'#f8e8d6',0,-.022,.088,.064,.148,.025);break
+   case 'J':fan(.166,.142,.16,-.117,1,.049);break
+   case 'K':fan(-.064,.071,.231,.296);fan(.028,-.025,.24,-.289);break
+   case 'L':fan(-.106,-.301,.213,-.303);break
+   case 'M':for(const k of [-1,1])fan(.32*k,.217,.32*k,-.248,k);break
+   case 'N':fan(-.188,.221,.11,-.136);break
+   case 'O':for(const k of [-1,1])fan(k*.283,.078,k*.25,-.156,k,.064);break
+   case 'P':fan(-.117,.322,.103,.314);break
+   case 'Q':fan(.114,-.147,.291,-.312);break
+   case 'R':fan(-.17,0,.107,0);fan(.052,-.062,.243,-.294);break
+   case 'S':fan(.105,-.317,-.121,-.298);break
+   case 'T':for(const k of [-1,1])fan(.104*k,.32,.322*k,.32,k,.058);break
+   case 'U':fan(-.26,.088,-.251,-.145,-1);break
+   case 'V':for(const k of [-1,1])fan(.098*k,-.092,.254*k,.263,k);break
+   case 'W':fan(.21,-.218,.329,.266);break
+   case 'X':for(const k of [-1,1])fan(.064*k,-.078,.223*k,-.261,k);break
+   case 'Y':fan(.049,.062,.255,.296);break
+   case 'Z':fan(-.139,-.319,.192,-.319);break
+  }
+ }else{
+  switch(ch){
+   case 'A':for(const k of [-1,1]){
+    const paw=new T.Group()
+    oval(paw,accent,k*.093,-.099,.109,.084,.061,.031)
+    for(let j=-1;j<=1;j++)oval(paw,inlay(.52),.048*k,-.103+j*.028,.136,.032,.013,.009,j*k*.13)
+    hinge(paw,k*.159,-.1,.091,k,.23)
+    feather(body,'#fff0c7',k*.1,.103,k*.29,-.316,.054,.088)}break
+   case 'B':fan(.073,.011,-.136,.017);for(const k of [-1,1])ribs(-.241,.248*k,-half*k,3);break
+   case 'C':fin(-.243,.172,-.342,.316,-1);fin(-.233,.144,-.149,.014);tip(.149,-.295,.526,.187);break
+   case 'D':curl(.279,.014);ribs(-.091,.316,-.15);break
+   case 'E':for(const y of [.32,0,-.32])for(let j=0;j<4;j++)dot(-.205+j*.079,y+.022*sin(j*2),.012+.01*(j%2),j%2?-.28:.16);break
+   case 'F':fan(-.172,.009,.172,.009);tip(-.23,-.234,-half,.193)
+    plume(body,shade(.36),[[.024,.291,.041],[.15,.305,.046],[.295,.316,.029],[.406,.32,.003]],.087,.52)
+    plume(body,shade(-.65),[[.11,.297,.008],[.252,.304,.007],[.378,.315,.002]],.112,.52)
+    plume(body,accent,[[-.086,.387,.034],[-.139,.419,.032],[-.187,.462,.003]],.036);break
+   case 'G':ribs(-.292,.07,-half);fin(-.329,.034,-.424,-.052,-1);break
+   case 'H':for(const k of [-1,1]){fan(k*.22,0,k*.012,0,k);tip(k*.25,-.227,-half,.192);fin(k*.31,.102,k*.393,-.072,k)}break
+   case 'I':for(const k of [-1,1]){
+    const arm=new T.Group()
+    plume(arm,accent,[[0,-.16,.022],[k*.033,-.257,.025],[k*.107,-.333,.024],[k*.175,-.34,.013],[k*.19,-.304,.009]],.092)
+    hinge(arm,0,-.16,.092,k,.22,'arm')
+    feather(body,gleam,0,.346,k*.14,.301,.024,.094)
+   }break
+   case 'J':for(const k of [-1,0,1]){
+    const g=new T.Group(),x=.17+k*.067
+    plume(g,k>0?'#84edfc':k<0?'#6633b0':'#ffdbef',[[x,.265,.018],[x+.017,.116,.024],[x-.015,-.012,.019],[x+.007,-.11,.017],[x-.037,-.206,.007]],.092,.8)
+    hinge(g,x,.263,.092,k||1,.21,'arm')
+   }break
+   case 'K':case 'W':for(const k of [-1,1]){
+    const x=ch==='K'?.118:.303*k,y=ch==='K'?(k>0?.218:-.141):.134,a=ch==='K'?(k>0?.65:-.902):half-.25*k
+    const g=new T.Group()
+    for(const t of [-1,1]){
+     const at=(u,v,w)=>[x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a),w]
+     plume(g,t>0?accent:'#ffc37e',[at(0,0,.036),at(.079,t*.022,.061),at(.162,t*.067,.037),at(t>0?.256:.215,t*.048,.008)],.091,.69)
+    }
+    oval(g,'#ffe3b1',x+.083*cos(a)-.043*sin(a),y+.083*sin(a)+.043*cos(a),.134,.026,.011,.008,a)
+    hinge(g,x,y,.09,k,.35,'palm')
+   }if(ch==='K')ribs(-.23,-.11,-half);else {oval(body,'#ffc782',0,.172,.031,.095,.086,.071);curl(0,.175,.92)};break
+   case 'L':fan(-.204,.093,-.209,-.136);tip(.156,-.296,0);break
+   case 'M':for(const k of [-1,1]){ribs(.32*k,.169,-half,5);tip(.32*k,-.219,-half);feather(body,accent,.051*k,-.008,.104*k,-.153,.016,.121,.026*k)}break
+   case 'N':for(const k of [-1,1]){for(let j=0;j<4;j++)dot(k*.257,.241-j*.08,.018);plume(body,accent,[[k*.26,.199,.019],[k*.32,.256,.03],[k*.358,.31,.023]],.067)
+    oval(body,gleam,k*.357,.317,.068,.026,.029,.024)}break
+   case 'O':for(const k of [-1,1]){fin(k*.323,.112,k*.426,-.043,k);for(let j=0;j<4;j++){const a=.96+j*.589;dot(k*.29*sin(a),.316*cos(a),.033,.13)}}break
+   case 'P':ribs(-.039,.319);tip(-.24,-.22,-half,.164)
+   plume(body,accent,[[-.278,.054,.01],[-.349,.131,.012],[-.359,.205,.007],[-.317,.246,.003]],.109);break
+   case 'Q':for(const k of [-1,1])for(let j=0;j<5;j++){
+    const a=.7+.4*j,x=-.02+k*.285*sin(a),y=.31*cos(a)
+    oval(body,accent,x,y,.097,.031,.027,.012)
+    oval(body,'#941c4c',x,y,.108,.015,.013,.006)
+   }
+   feather(body,'#ffc2a6',.095,-.131,.307,-.333,.032,.094,.012);break
+   case 'R':curl(.231,.168,.89);fan(.042,-.051,.223,-.269);break
+   case 'S':fin(.056,.314,-.084,.231,1)
+   plume(body,'#e7f9fc',[[-.212,.141,.006],[-.11,.05,.017],[.096,-.015,.02],[.209,-.089,.009]],.098,.47);break
+   case 'T':for(const k of [-1,1]){fin(k*.055,.134,k*.142,-.05,k);for(let j=0;j<2;j++)dot(k*.052,.155-.045*j,.012)}tip(0,-.221,-half);break
+   case 'U':{
+    for(const k of [-1,1]){
+     const paw=new T.Group()
+     oval(paw,accent,.26+k*.047,.298,.083,.051,.077,.039)
+     oval(paw,'#ffc198',.26+k*.047,.299,.12,.029,.035,.01)
+     for(let j=-1;j<=1;j++)dot(.26+k*.047+j*.028,.35-.009*j*j,.012)
+     hinge(paw,.26+k*.047,.252,.082,k,.23,'foot')
+     oval(body,accent,-.26+k*.059,-.013,.106,.038,.062,.029,-.44*k)
+    }
+    for(let j=-1;j<=1;j++)oval(body,j?'#ea7779':'#ffa793',-.26+j*.032,.011,.123,.028,.054,.016,-j*.44)
+    break
+   }
+   case 'V':for(const k of [-1,1]){
+    oval(body,'#ffc0ec',k*.275,.327,.079,.075,.045,.016,-k*.428)
+    oval(body,shade(-.78),k*.275,.327,.092,.056,.032,.016,-k*.428)
+    for(let j=0;j<3;j++)dot(k*(.236-.048*j),.207-.11*j,.016)
+   }break
+   case 'X':for(const k of [-1,1]){tip(.2*k,-.249,-half+.69*k);feather(body,accent,.243*k,.293,.343*k,.423,.033,.051)}break
+   case 'Y':for(const k of [-1,1]){fan(.067*k,.095,.251*k,.298,k);dot(.305*k,.229,.02);dot(.173*k,.341,.018)}break
+   case 'Z':fin(.023,-.028,.143,-.108,1);ribs(-.121,-.146,.886,5);curl(.239,-.32,.82)
+    plume(body,'#92f5cf',[[.093,.326,.048],[-.089,.323,.037],[-.221,.32,.029]],.096,.67)
+    oval(body,'#ffbb48',-.183,.292,.145,.014,.041,.016);break
+  }
+ }
+ // Lay the nap along the stroke in rest space. The coordinates follow the skin
+// when the player swings a letter. Separate local frames follow each wing.
+const hull=bake(body)
+
+const shadow=[]
+function contacts(g,pivot){
+ const p=g.attributes.position
+ for(let j=0;j<p.count;j+=6){
+  const z=p.getZ(j)+pivot.z
+  if(z>.078)shadow.push(p.getX(j)+pivot.x+.014,p.getY(j)+pivot.y-.023,z)
+ }
+}
+for(const part of parts)contacts(part.geometry,part.pivot)
+for(const h of heads){
+ if(h.cap)contacts(h.cap,h.point)
+ if(h.upper)contacts(h.upper,h.hinge)
+ contacts(h.look,h.point)
+}
+const baseCount=coating.length/4
+const P=hull.attributes.position
+for(let j=baseCount;j<P.count;j++){
+ coating.push(P.getX(j)*3,-P.getY(j)*3,1,-1)
+ if(P.getZ(j)>.097&&j%4===0)shadow.push(P.getX(j)+.006,P.getY(j)-.012,P.getZ(j))
+}
+// Soft contact under resting parts, baked once into the cached geometry.
+for(let j=0;j<baseCount;j++){
+ if(P.getZ(j)<-.003)continue
+ const x=P.getX(j),y=P.getY(j)
+ let d2=.012
+ for(let k=0;k<shadow.length;k+=3){
+  const dx=shadow[k]-x
+  if(dx*dx>d2)continue
+  const dy=shadow[k+1]-y
+  d2=Math.min(d2,dx*dx+dy*dy)
+ }
+ coating[j*4+2]=1-.56*Math.exp(-d2*435)
+}
+hull.setAttribute('finish',new T.Float32BufferAttribute(coating,4))
+for(const part of parts){
+ const a=part.geometry.attributes.position,attr=[]
+ let dx=0,dy=0
+ for(let j=0;j<a.count;j++){dx+=a.getX(j);dy+=a.getY(j)}
+ const angle=Math.atan2(dy,dx),u=cos(angle),v=sin(angle)
+ for(let j=0;j<a.count;j++){
+  const x=a.getX(j),y=a.getY(j),z=a.getZ(j)
+  attr.push((-v*x+u*y)*3.7,(u*x+v*y)*2.1,clamp(.8+z*5,.6,1),sea&&ch==='J'?3:part.type==='wing'||sea&&part.type==='foot'?1:-1)
+ }
+ part.geometry.setAttribute('finish',new T.Float32BufferAttribute(attr,4))
+}
+return {hull,parts}
+
+}
+
 function bindFlock(ch,hull,parts,headData){
+ if(!silk&&!candy){
+  const animal=roundedAnimal(ch.slice(-1),headData)
+  hull=animal.hull;parts=animal.parts
+ }
 // Bind the flexible torso to a 3 × 3 bone lattice. Each vertex uses its four adjacent joints.
 const p=hull.getAttribute('position'),indices=[],weights=[]
 for(let i=0;i<p.count;i++){
@@ -3110,7 +3493,146 @@ return geomCache[ch]={hull,parts,headData}
 const rimMat=new T.MeshBasicMaterial({color:0xfff9df,side:T.BackSide})
 rimMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed = position + normal * 0.016;')}
 
-const characterMat=ocean||candy?bMat.clone():bMat
+const characterMat=bMat.clone()
+const billMat=(!silk&&!candy&&!ocean)?bMat.clone():characterMat
+if(billMat!==characterMat){
+ billMat.roughness=.62
+ billMat.onBeforeCompile=sh=>{
+  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+   {
+    float plane=dot(normal,normalize(vec3(-.43,.73,.52)));
+    float shine=dot(normal,normalize(vec3(-.32,.41,.85)));
+    outgoingLight*=mix(vec3(.7,.46,.39),vec3(1.08,1.09,1.05),smoothstep(-.42,.86,plane));
+    outgoingLight+=vec3(1.,.82,.49)*(.15*smoothstep(.87,1.,shine)+.07*smoothstep(.73,1.,plane));
+   }
+   #include <opaque_fragment>`)
+ }
+ billMat.customProgramCacheKey=()=>'sky-bill-1'
+}
+const coatMat=(!silk&&!candy)?makeCoatMaterial():characterMat
+// A single repeating mipmapped swatch per world. The smaller levels average
+// away the fine fibres on distant rows, without screen-space sparkle.
+function coatSwatch(marine){
+ const canvas=document.createElement('canvas'),S=512
+ canvas.width=canvas.height=S
+ const c=canvas.getContext('2d',{willReadFrequently:true})
+ let state=1597
+ function rand(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+ const grey=x=>'rgb('+Math.round(x)+' '+Math.round(x)+' '+Math.round(x)+')'
+ c.fillStyle=grey(128);c.fillRect(0,0,S,S)
+ c.lineCap='round'
+ for(let row=0;row<12;row++)for(let col=0;col<8;col++){
+  const x=(col+.5*(row%2)+(rand()-.5)*(marine?.07:.45))*64
+  const y=(row+(rand()-.5)*(marine?.09:.64))*S/12
+  const w=marine?33:20+rand()*19,h=marine?30:26+rand()*28
+  const lean=marine?0:(rand()-.5)*.74
+  const tint=rand()*32-16
+  for(const ix of [x-S,x,x+S])for(const iy of [y-S,y,y+S]){
+   if(ix< -80||ix>S+80||iy< -100||iy>S+100)continue
+   c.save();c.translate(ix,iy);c.rotate(lean)
+   const g=c.createLinearGradient(0,-h,0,h+12)
+   g.addColorStop(0,'#80808000');g.addColorStop(.55,grey(128+tint))
+   g.addColorStop(.81,grey((marine?206:169)+tint));g.addColorStop(.88,grey(marine?89:105))
+   g.addColorStop(1,'#80808000')
+   c.fillStyle=g;c.beginPath();c.ellipse(0,-h*.17,w,h*1.48,0,0,tau);c.fill()
+   if(marine){
+    c.lineWidth=4
+    c.strokeStyle=grey(83+tint)
+    c.beginPath();c.moveTo(-w,.05*h);c.quadraticCurveTo(0,1.88*h,w,.05*h);c.stroke()
+    c.lineWidth=5;c.strokeStyle=grey(200+tint)
+    c.beginPath();c.moveTo(-w*.88,.06*h);c.quadraticCurveTo(-w*.39,.8*h,.13*w,.68*h);c.stroke()
+   }else for(let j=0;j<38;j++){
+    const t=rand()*2-1,tip=h*(1.07-.52*t*t)+rand()*14
+    c.strokeStyle=grey(rand()*145+61);c.globalAlpha=.33+rand()*.57;c.lineWidth=.9+rand()*1.7
+    c.beginPath();c.moveTo(t*w*.84,tip-h*(.7+rand()))
+    c.quadraticCurveTo(t*w,tip-h*.23,t*w*.8+rand()*6,tip);c.stroke()
+   }
+   c.restore()
+  }
+ }
+ const data=c.getImageData(0,0,S,S)
+ for(let i=0;i<data.data.length;i+=4){
+  data.data[i]+=(rand()-.5)*52
+  data.data[i+1]=rand()*255
+  data.data[i+2]=rand()*255
+ }
+ c.putImageData(data,0,0)
+ const t=new T.CanvasTexture(canvas)
+ t.wrapS=t.wrapT=T.RepeatWrapping
+ return t
+}
+function makeCoatMaterial(){
+ const mat=bMat.clone(),swatch=coatSwatch(ocean)
+ mat.roughness=.97
+ mat.customProgramCacheKey=()=>ocean?'lagoon-nacre-1':'sky-down-1'
+ mat.onBeforeCompile=sh=>{
+  sh.uniforms.coatSample={value:swatch}
+  sh.vertexShader='attribute vec4 finish; varying vec4 vFinish; varying vec3 vRest;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+   vFinish=finish;vRest=position;
+   #include <begin_vertex>`)
+  sh.fragmentShader='uniform sampler2D coatSample; varying vec4 vFinish; varying vec3 vRest;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+   {
+    vec3 n=normalize(normal);
+    vec3 dye=diffuseColor.rgb;
+    float face=clamp(abs(n.z),0.,1.);
+    float edge=1.-face;
+    float key=dot(n,normalize(vec3(-.49,.75,.49)));
+    float shoulder=dot(n,normalize(vec3(.69,.65,-.08)));
+    float light=smoothstep(-.57,.98,key);
+    float belly=1.-smoothstep(-.41,.17,vRest.y);
+    float limb=step(.5,vFinish.w)*(1.-step(1.5,vFinish.w));
+    float body=step(-.5,vFinish.w)*(1.-limb);
+    float occlusion=vFinish.z;
+    vec2 st=vFinish.xy;
+    vec3 grain=texture2D(coatSample,st).rgb-.5;
+    vec3 spot=texture2D(coatSample,st*.063).rgb-.5;
+    float field=spot.g+.6*spot.b;
+    float tooth=texture2D(coatSample,st*.42).g-.5;
+    vec3 color=mix(outgoingLight,dye,.38);
+    float luma=dot(dye,vec3(.25,.62,.13));
+    #ifdef LAGOON_COAT
+     // Cool water fill, a broad shifting pearl reflection and light transmitted by thin fins.
+     float jelly=step(2.5,vFinish.w);
+     float scaleSkin=step(1.5,vFinish.w)-jelly;
+     vec2 p=vRest.xy;
+     float waves=sin(10.*p.x+4.*p.y+1.15*sin(17.*p.y-3.*p.x))+.73*cos(19.*p.y-2.5*p.x+sin(11.*p.x+3.*p.y));
+     float ripple=1.-smoothstep(.04,.34,abs(waves-.53));
+     float pearl=dot(n,normalize(vec3(-.34,.53,.78)))+.032*field+.012*waves;
+     float film=smoothstep(.77,1.,pearl);
+     float gleam=smoothstep(.955,1.,pearl);
+     float bounce=smoothstep(.31,.89,shoulder);
+     float thin=max(jelly,limb);
+     color*=mix(vec3(.39,.49,.68),vec3(1.18,1.27,1.34),light);
+     color+=vec3(.47,.86,1.)*(.022+.14*luma)*film;
+     color+=vec3(.68,.96,1.)*(.047+.07*thin)*gleam;
+     color+=vec3(.29,.82,1.)*bounce*(.14+limb*.14);
+     color+=vec3(1.,.90,.72)*luma*.29*belly*body*face;
+     color+=vec3(.32,.78,.96)*limb*(.084+.03*waves)*(.3+face);
+     color*=1.+.064*field+.059*waves+.07*tooth+scaleSkin*grain.r*1.05;
+     color+=vec3(.65,.98,1.)*smoothstep(.15,.35,grain.r)*scaleSkin*.20*light;
+     color+=vec3(.68,.93,1.)*(ripple*(.04+.076*thin)*(.14+film+.32*light)+jelly*(.065+.19*edge));
+     color+=vec3(.38,.75,1.)*.063*smoothstep(.35,.87,-n.y)*body;
+    #else
+     // Short down scatters grazing light. Staggered tufts run with each feather.
+     float flock=body+limb;
+     float barb=texture2D(coatSample,st*vec2(.68,.42)+vec2(.3,.17)).r-.51;
+     float soft=pow(max(0.,1.-face),1.4);
+     color*=mix(vec3(.51,.43,.61),vec3(1.26,1.29,1.34),light);
+     color+=vec3(1.,.76,.52)*luma*.25*belly*body*face;
+     color+=vec3(1.,.90,.74)*(.085+.31*luma)*smoothstep(.34,.97,shoulder)*flock;
+     color+=vec3(1.,.8,.7)*soft*(.026+.09*light);
+     color*=1.+flock*(.14*field+.38*tooth+.92*grain.r+.53*barb);
+     color+=flock*vec3(1.,.93,.84)*(.13+.25*light)*max(0.,grain.r+.57*barb);
+    #endif
+    color*=mix(vec3(.94,.95,.98),vec3(1.),face)*(1.-.42*smoothstep(.52,1.,edge));
+    outgoingLight=max(vec3(0.),color*vec3(occlusion,occlusion*occlusion*.24+.76*occlusion,mix(occlusion,1.,.12)));
+   }
+   #include <opaque_fragment>`)
+ }
+ if(ocean)mat.defines={...mat.defines,LAGOON_COAT:1}
+ return mat
+}
+
 if(silk){characterMat.roughness=.66}else if(candy){
  characterMat.roughness=.53
  characterMat.onBeforeCompile=shader=>{
@@ -3150,9 +3672,9 @@ function bird(root,ch){
  const b=group(root);b.ch=ch;b.phase=ready()*9
  const {hull,parts,headData}=species(ch)
  b.traits=flock[ch];b.rig=group(b)
- b.flesh=mesh(b.rig,hull,characterMat);b.flesh.castShadow=true;b.flesh.receiveShadow=true
+ b.flesh=mesh(b.rig,hull,coatMat);b.flesh.castShadow=true;b.flesh.receiveShadow=true
  b.joints=parts.map(d=>{
-  const pivot=group(b.rig);pivot.position.copy(d.pivot);mesh(pivot,d.geometry,characterMat)
+  const pivot=group(b.rig);pivot.position.copy(d.pivot);mesh(pivot,d.geometry,coatMat)
   return {...d,node:pivot}
  })
  b.heads=headData.map(d=>{
@@ -3163,7 +3685,7 @@ function bird(root,ch){
   const openEyes=d.swapEyes?mesh(eyes,d.look,characterMat):eyes
   const pupils=d.irises?mesh(openEyes,d.irises,characterMat):null
   const eyelid=d.lidGeo?mesh(eyes,d.lidGeo,characterMat):null
-  const upper=mesh(neck,d.upper,characterMat),jaw=mesh(neck,d.lower,characterMat)
+  const upper=mesh(neck,d.upper,billMat),jaw=mesh(neck,d.lower,billMat)
   upper.position.subVectors(d.hinge,d.point);jaw.position.copy(upper.position)
   const plume=d.crest?mesh(neck,d.crest,characterMat):null
 
@@ -6524,7 +7046,7 @@ function releaseBird(){
 // Only held birds need a skinning palette. The nine springs are integrated in world space.
 function beginGrip(h,b){
  endGrip(b);b.home=null
- const body=new T.SkinnedMesh(b.flesh.geometry,characterMat)
+ const body=new T.SkinnedMesh(b.flesh.geometry,coatMat)
  const rim=new T.SkinnedMesh(b.flesh.geometry,rimMat)
  const bones=Array.from({length:9},()=>new T.Bone())
  const skeleton=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()))
