@@ -853,7 +853,7 @@ if(silk){
  document.title='林间茧房 · Coco拼写大冒险'
  stage.setAttribute('aria-label','林间茧房。上下拨动丝茧，拖入昆虫字母解开蛛丝。')
  $('choose').querySelector('h2').textContent='林间茧房'+(silkPreview?' · 试玩':'')
- $('choose').querySelector('p').textContent='蜘蛛每缠一圈就多一行，拼对一词就能解开一圈。趁它收紧蛛丝时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战中，每张蛛网有 10 个词，拼对就能松开蛛丝。'+(silkPreview?'试玩不改变正式进度。':'')
+ $('choose').querySelector('p').textContent='蜘蛛每缠一圈就多一行，拼对一词就能解开一圈。趁它收紧蛛丝时点它，有机会打断。前三关看中文，之后双击补丁可花 1 金币看提示。首领战中，蜘蛛从外向内织网。拼对单词，昆虫就会挣脱，扯断最内圈，蜘蛛接着从断点织起。'+(silkPreview?'试玩不改变正式进度。':'')
 }else
 if(candy){
  document.body.classList.add('candy')
@@ -3218,7 +3218,7 @@ const STAGES=exam?studyGroups.map((group,i)=>[
  [35,12,1.50,3],
  [bossGoal,candy?15:9,1.60,3]
 ].map((values,i)=>{
- const labels=silk?['桑叶晨露','花间访客','萤火小径','蚕宝宝的家','蜻蜓溪谷','蛛丝迷阵','破茧时刻']:candy?['黄油曲奇','奶油花园','可可瀑布','彩虹软糖','马卡龙塔','泡泡车间','曲奇烤盘']:
+ const labels=silk?['桑叶晨露','花间访客','萤火小径','蚕宝宝的家','蜻蜓溪谷','蛛丝迷阵','蛛网逃生']:candy?['黄油曲奇','奶油花园','可可瀑布','彩虹软糖','马卡龙塔','泡泡车间','曲奇烤盘']:
   ocean?['珊瑚浅湾','海草摇篮','海龟水道','沉船寻宝','发光水母','深海暗流','章鱼墨阵']:
   ['初识云端','顺风飞行','穿过云层','逆风航线','暴风前夜','天际追逐','风暴云阵']
  return [labels[i],...values]
@@ -3622,12 +3622,23 @@ function syncEffects(){
 }
 function soundBuffer(kind){
  if(fxClips.has(kind))return fxClips.get(kind)
- const span={water:1.56,stoke:.76,burn:1.2,tick:.122,ding:1.23,sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
+ const span={tear:.81,water:1.56,stoke:.76,burn:1.2,tick:.122,ding:1.23,sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
  const rate=ac.sampleRate,b=ac.createBuffer(2,Math.ceil(rate*span),rate)
  const left=b.getChannelData(0),right=b.getChannelData(1)
  const random=rng(304+kind.length)
  const dot=(i,x,pan)=>{left[i]+=x*(1-pan);right[i]+=x*(1+pan)}
- if(kind==='water'){
+ if(kind==='tear'){
+  // Two tense plucks, a short snap, then the released silk rings out.
+  for(const [delay,hz,level,pan] of [[.035,376,.10,-.38],[.16,485,.094,.24],[.31,865,.22,.1],[.39,1174,.135,-.18]]){
+   for(let i=Math.floor(delay*rate);i<b.length;i++){
+    const a=i/rate-delay
+    if(a<0)continue
+    const snap=delay===.31,decay=snap?18:21
+    const pluck=sin(tau*hz*a*(1+(snap?-.36:.49)*a))*.78+.18*sin(tau*(2.13*hz)*a)
+    dot(i,level*(pluck*Math.min(a*500,1)*Math.exp(-decay*a)+(snap?1.3:0)*(random()-.5)*Math.exp(-58*a)),pan)
+   }
+  }
+ }else if(kind==='water'){
   let low=0
   for(let i=0;i<b.length;i++){
    const t=i/rate-.35
@@ -3952,7 +3963,7 @@ function reward(word){
  if(arcade)balloonScore();else{coins++;refreshShop()}
  if(!reduce)$('wallet').animate([{transform:'scale(1)'},{transform:'scale(1.28)'},{transform:'scale(1)'}],{duration:360})
  speak(word)
- if(!arcade)status(boss?(silk?'解开蛛丝！+1 金币':candy?'曲奇拼好了！+1 金币':ocean?'拼对了！墨汁退散 · +1 金币':'拼对了！驱散乌云 · +1 金币'):'拼对了，获得 1 枚金币')
+ if(!arcade)status(boss?(silk?'扯破蛛网！+1 金币':candy?'曲奇拼好了！+1 金币':ocean?'拼对了！墨汁退散 · +1 金币':'拼对了！驱散乌云 · +1 金币'):'拼对了，获得 1 枚金币')
 }
 $('meaning').onclick=()=>speak(lastWord)
 $('listen').onclick=()=>speak(lastWord)
@@ -3960,7 +3971,7 @@ refreshShop()
 
 const controls=$('modes')
 const label=n=>!exam&&n===7?'BOSS':'第 '+n+' 关'
-const guideText=silk?(boss?'拼对一词松开 10% 蛛丝 · 金边格横竖共用':'上下拨动丝茧 · 拖入昆虫字母 · 双击取回'):candy?(boss?'240°C 会烤糊 · 拼对一词降 18°C':'上下拨动泡泡糖 · 拖入甜品字母 · 双击取回'):!boss&&!ocean?'上下拨动找词 · 双击取回 · 首次过关加一格':ocean?(boss?'拼词洗去墨汁 · 金贝壳横竖共用':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'每拼对 2 词或聚云 2 次，长出新词':'上下拨动 · 点选或拖入 · 双击取回'
+const guideText=silk?(boss?'拼对一词挣断最内圈 · 金边格横竖共用':'上下拨动丝茧 · 拖入昆虫字母 · 双击取回'):candy?(boss?'240°C 会烤糊 · 拼对一词降 18°C':'上下拨动泡泡糖 · 拖入甜品字母 · 双击取回'):!boss&&!ocean?'上下拨动找词 · 双击取回 · 首次过关加一格':ocean?(boss?'拼词洗去墨汁 · 金贝壳横竖共用':'上下拨动河豚 · 拖入字母 · 双击取回'):boss?'每拼对 2 词或聚云 2 次，长出新词':'上下拨动 · 点选或拖入 · 双击取回'
 guide.textContent=guideText
 $('task').textContent=guided?'点中文重听':boss?(candy?'金边格横竖共用':ocean?'金贝壳共用':'金云横竖共用'):'双击补丁看中文'
 $('which').textContent=label(level)+'　'+stageName+' ▾'
@@ -4022,7 +4033,7 @@ $('more').onclick=openMenu
 STAGES.forEach(([name,n],i)=>{
  const btn=document.createElement('button')
  btn.classList.toggle('active',level===i+1)
- btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(silk&&i===6?'蛛网封印':candy&&i===6?'240°C 烤糊':pumpDelay(3,i+1)+' 秒起')+'</small>'
+ btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(silk&&i===6?'蛛网逃生':candy&&i===6?'240°C 烤糊':pumpDelay(3,i+1)+' 秒起')+'</small>'
  btn.disabled=i+1>highest()
  btn.dataset.info=btn.querySelector('small').textContent
  if(btn.disabled)btn.querySelector('small').textContent='通关第 '+i+' 关解锁'
@@ -4442,10 +4453,11 @@ function celebrateWords(words){
   btn.onclick=()=>speak(word)
  }
  if(!reduce)gloss.animate([{transform:'translateY(.36em) scale(.92)'},{transform:'translateY(-.15em) scale(1.045)',offset:.47},{transform:'none'}],{duration:350})
+ const beforeNet=temperature
  coolTray(words.length)
  if(silk){
-  cue('ding',.41);bakeTray.release(words.length)
-  status((words.length>1?'横竖双消！':'解开蛛丝！')+'  −'+lastCooling+'% · +'+words.length+' 金币')
+  cue('tear',.84);bakeTray.release(words,beforeNet)
+  status((beforeNet<10?'蛛网挣开啦！':words.length>1&&beforeNet>=20?'双消断两圈！':'挣断内圈！')+(lastCooling?'  −'+lastCooling+'%':'')+' · +'+words.length+' 金币')
   return
  }
  cue('water',.66)
@@ -4472,40 +4484,104 @@ function silkTile([top,bottom,rim],index){
  }
  return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
 }
+// Batched ribbons leave real gaps between the strands.
+// The working thread and the anchored spiral run behind the board.
+function silkThreads(parent,order,z,capacity){
+ const geo=new T.BufferGeometry(),count=capacity*4
+ const pos=new T.BufferAttribute(new Float32Array(count*3),3),tint=new T.BufferAttribute(new Float32Array(count*4),4)
+ const side=new Float32Array(count),ix=[]
+ for(let j=0;j<count;j+=4){
+  side[j]=side[j+2]=-1;side[j+1]=side[j+3]=1
+  ix.push(j,j+1,j+2,j+2,j+1,j+3)
+ }
+ geo.setAttribute('position',pos);geo.setAttribute('shade',tint)
+ geo.setAttribute('side',new T.BufferAttribute(side,1));geo.setIndex(ix)
+ const floor={value:-50}
+ const mat=new T.ShaderMaterial({
+  uniforms:{floorY:floor},
+  transparent:true,depthWrite:false,side:T.DoubleSide,
+  vertexShader:`attribute vec4 shade;attribute float side;
+   varying vec4 dye;varying float edge;varying float level;
+   void main(){dye=shade;edge=side;level=position.y;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float floorY;varying vec4 dye;varying float edge;varying float level;
+   void main(){
+    float l=1.-smoothstep(.12,1.,abs(edge));
+    vec3 pearl=mix(dye.rgb*.7,vec3(1.),.4*l+.28*(1.-smoothstep(.0,.58,abs(edge-.13))));
+    gl_FragColor=vec4(pearl,dye.a*l*smoothstep(floorY,floorY+.54,level));
+   }`
+ })
+ const m=mesh(parent,geo,mat,0,0,z)
+ m.frustumCulled=false;m.renderOrder=order
+ let index=0
+ function span(x,y,u,v,px,a,col){
+  if(a<.015||index>=count)return
+  const dx=u-x,dy=v-y,r=px/(scale*Math.max(.001,Math.sqrt(dx*dx+dy*dy)))
+  const fx=dy*r,fy=dx*r
+  pos.setXYZ(index,x+fx,y-fy,0);pos.setXYZ(index+1,x-fx,y+fy,0)
+  pos.setXYZ(index+2,u+fx,v-fy,0);pos.setXYZ(index+3,u-fx,v+fy,0)
+  for(let j=0;j<4;j++)tint.setXYZW(index++,col[0],col[1],col[2],a)
+ }
+ return {span,floor,commit(){
+  geo.setDrawRange(0,index*1.5)
+  pos.needsUpdate=tint.needsUpdate=true
+  index=0
+ }}
+}
 function makeSilkWeb(){
  document.body.classList.add('storm','baking')
- stage.setAttribute('aria-label','破茧时刻。每词松开百分之十蛛丝，拼完两张十词蛛网救出蚕蛾。')
+ stage.setAttribute('aria-label','蛛网逃生。蜘蛛从外向内织网，拼对单词让昆虫挣脱，挣断最内圈，蜘蛛从断点接着织。')
  size();arrange()
  drum.visible=pinGroup.visible=false
- const frame=group(scene,0,0,2.3),dew=group(frame),nest=group(scene),moth=group(nest)
- const rnd=rng(77),arms=15,lines=[],wrap=[],wings=[],particles=[],drops=[]
- const pale='#fff4cc',dark='#4e2d23'
- // Circular arcs sag between radial threads. Each loop can tighten separately.
- function spoke(i,r,sag=1){
-  const a=tau*i/arms
-  return v3(r*cos(a)*sag,r*sin(a)*sag,.026*sin(a*3))
+ const frame=group(scene),net=silkThreads(frame,-2,3.85,4300)
+ const pearl=[1,.93,.67],frost=[.76,.98,1],gold=[1,.58,.15],flare=[1,.21,.06]
+ const arms=20,turns=10,steps=8,rnd=rng(9122),web=[],spokes=[],drops=[],flecks=[]
+ const tip=v3(0,0,4),claw=v3(0,0,4.16),spark=group(scene),hero=group(scene)
+ let y0=0,rx=0,ry=0,bw=0,bh=0,wide=false,home=0,last=null,flash=-9,snap=-9,was=0
+ let pulse=0,seam=0,resumeAt=-1,focus=0,freedom=0,recoil=0
+ const clamp01=x=>clamp(x,0,1),ease=(x,a,b)=>soft(clamp01((x-a)/(b-a)))
+ const axis=Array.from({length:arms},(_,j)=>.50-j*tau/arms+.039*(rnd()-.5))
+ const width=()=>clamp(scale/44,.84,1.35)
+ function pt(k,p){
+  const angle=axis[(k+arms)%arms],r=1.045-.986*p
+  const dx=cos(angle),dy=sin(angle)
+  const corner=1+.37*(1-p)*dx*dx*dy*dy
+  return {x:dx*r*corner,y:dy*r*corner}
  }
- function strand(pts,color,alpha){
-  const geometry=new T.BufferGeometry().setFromPoints(pts)
-  const line=new T.Line(geometry,new T.LineBasicMaterial({color,transparent:true,opacity:alpha,depthWrite:false}))
-  frame.add(line);return line
+ // A single capture spiral. The last attachment of a course is the
+ // first of the next, and every arc sags towards the hub under tension.
+ function arc(j,p,u){
+  const a=pt(j,p),b=pt(j+1,p+1/(turns*arms))
+  const q=1-(.049+.024*sin(4*j+p*32))*4*u*(1-u)
+  return {x:mix(a.x,b.x,u)*q,y:mix(a.y,b.y,u)*q}
  }
  for(let j=0;j<arms;j++){
-  strand([v3(0,0),spoke(j,1.88)],pale,.63)
-  for(let k=0;k<3;k++){
-   const p=spoke(j,.52+rnd()*.75)
-   const drop=ball(dew,p.x,p.y,.034,.007,.009,.008,'#ffefc1')
-   drops.push(drop)
+  const a=pt(j,0)
+  const path=[]
+  for(let i=0;i<=36;i++){
+   const d=i/36*1.47
+   path.push({x:a.x*d,y:a.y*d})
+  }
+  spokes.push(path)
+ }
+ for(let i=0;i<turns*arms;i++){
+  const j=i%arms,p=i/(turns*arms),path=[]
+  for(let h=0;h<=steps;h++)path.push(arc(j,p,h/steps))
+  web.push({path,p,j})
+  if(i%4===1){
+   const o=ball(frame,0,0,4.03,.05,.058,.044,i%3?'#dcffff':'#fff4bd')
+   drops.push({o,p,v:path[0],r:.033+.03*rnd(),phase:rnd()*tau})
   }
  }
- for(let k=1;k<=19;k++){
-  const r=k/15,pts=[]
-  for(let j=0;j<=arms*12;j++){
-   const f=(j%12)/12
-   pts.push(spoke(j/12,r,1-.062*4*f*(1-f)))
-  }
-  lines.push(strand(pts,'#ffeed4',.38))
+ const tearMat=new T.MeshBasicMaterial({color:0xfffacc})
+ for(let n=0;n<52;n++){
+  const obj=mesh(frame,globe,n%4?tearMat:'#ffd654')
+  obj.visible=false;flecks.push(obj)
  }
+ ball(spark,0,0,0,.09,.09,.09,'#fffbe0')
+ ball(spark,0,0,.04,.029,.19,.025,'#ffffd1',.23)
+ ball(spark,0,0,.04,.22,.026,.026,'#fffbe6',.23)
+ const wings=[],moth=hero,pale='#fff4cc',dark='#4e2d23'
  for(const s of [-1,1]){
   const wing=group(moth)
   wings.push({s,wing})
@@ -4529,33 +4605,23 @@ function makeSilkWeb(){
   ball(moth,d*.076-.014,.24,.34,.022,.022,.015,'#ffffff')
  }
  pack(moth)
- for(let i=0;i<20;i++){
-  const a=new T.CatmullRomCurve3(Array.from({length:23},(_,k)=>{
-   const x=(k/11-1)*1.05
-   return v3(x,(i-9.5)*.049*(1-x*x*.57)+.071*sin(i*4+x*3),.388-.22*x*x)
-  }))
-  wrap.push(mesh(nest,new T.TubeGeometry(a,23,.026,7),i%3?pale:'#ddaf74'))
- }
- for(let i=0;i<26;i++){
-  const sparkle=ball(scene,0,0,0,.04,.04,.04,i%2?'#ffea6e':pale)
-  particles.push(sparkle);sparkle.visible=false
- }
- let y0=0,x0=0,home=0,wide=false,flash=-8
  function fit(cols,rows){
-  wide=innerWidth/innerHeight>=1.09
+  wide=innerWidth/innerHeight>=1.32
   const hud=Math.max(...[meter,$('modes'),$('pause')].map(o=>o.getBoundingClientRect().bottom))
-  const top=wide?H/2-1.4:H/2-Math.max((hud+10)/scale+.62,4.42)
-  const bottom=wide?-3.79:-3.035-beltOffset+.16+Math.max(1.02,61/scale)
+  const top=wide?H/2-1.39:H/2-Math.max((hud+10)/scale+.65,4.6)
+  const bottom=wide?-3.74:-3.035-beltOffset+.16+Math.max(1.02,61/scale)
   const side=wide?(7+Math.max(meter.getBoundingClientRect().right,$('modes').getBoundingClientRect().right))/scale:0
-  const width=wide?Math.max(Math.min(W*.46,11),Math.min(16.64,W-2*side,W*.576)):Math.min(16.7,W-.37)
+  const width=wide?Math.max(Math.min(W*.465,11),Math.min(16.64,W-2*side,W*.576)):Math.min(16.7,W-.49)
   cloudPitch=Math.min(width/cols,(top-bottom)/rows*1.19)
   cloudStep=Math.min((top-bottom)/rows,cloudPitch*1.1)
-  birdSize=Math.min(cloudPitch*.904,cloudStep*.9)
+  birdSize=Math.min(cloudPitch*.904,cloudStep*.88)
   y0=(top+bottom)*.5
-  frame.position.y=y0;frame.scale.set(width*.65,(top-bottom)*.63,1)
-  x0=wide?W*.395:W*.27;home=wide?2.68:top+1.38
-  crowRig.position.set(x0,wide?5.18:home+1.76,4.24)
-  nest.scale.setScalar(wide?1.33:.88)
+  bw=cols*cloudPitch*.5;bh=rows*cloudStep*.5
+  rx=wide?Math.max(bw*1.39,W*.414):Math.min(W*.469,bw*1.295)
+  ry=wide?Math.max(bh*1.18,5.32):Math.min(bh*1.33,(top-bottom)*.61)
+  home=wide?Math.min(W*.42,bw+2.63):top+1.72
+  frame.position.y=y0
+  net.floor.value=bY()+bSize()*.55-y0
   return y0
  }
  function place(c){
@@ -4564,39 +4630,260 @@ function makeSilkWeb(){
   c.tile.scale.set(cloudPitch*.981,cloudStep*.981,1)
   if(c.b){c.b.position.set(c.x,c.y,.35);c.b.scale.setScalar(birdSize)}
  }
- function release(){flash=time}
+ // The web is one continuous spiral of ten turns. Its length is the
+ // gameplay meter. Never mask out sections underneath completed words.
+ function release(words,before){
+  const freed=new Set(),center=v3(0,0)
+  for(const l of board.lines)if(words.includes(l.word))for(const c of l.cells)freed.add(c)
+  const now=heat
+  if(time>=snap)was=before/100
+  flash=time
+  snap=time+(reduce?0:.29)
+  resumeAt=time+.69
+  seam=now
+  for(const c of freed){center.x+=c.u;center.y+=c.v}
+  center.divideScalar(Math.max(freed.size,1))
+  let n=0
+  for(const c of freed){
+   const delay=reduce?0:n++*.019
+   c.breakAt=flash+delay
+   if(c.freedAt==null)c.freedAt=snap+delay
+   c.pullX=clamp((center.x-c.u)/cloudPitch,-1,1)
+   c.pullY=clamp((center.y-c.v)/cloudStep,-1,1)
+  }
+  // A piece of the innermost turn springs free from each spoke. All
+  // fragments and highlights come from the very same curve as the net.
+  for(const [j,p] of flecks.entries()){
+   const f=j<9?0:(j-8)/43
+   p.origin=onSilk(mix(seam,was,f))
+   p.birth=snap+f*.12
+   const a=j*2.39996
+   p.dx=cos(a);p.dy=sin(a)
+   p.speed=(j<9?2.3:1.3)+rnd()*.8
+   p.wiggle=4+4*rnd()
+  }
+ }
+ function onSilk(value){
+  const u=clamp01(value)*web.length
+  const i=Math.min(Math.floor(u),web.length-1)
+  const s=(u-i)*steps,k=Math.min(Math.floor(s),steps-1)
+  const a=web[i].path[k],b=web[i].path[k+1]
+  return {x:mix(a.x,b.x,s-k),y:mix(a.y,b.y,s-k)}
+ }
+ function activeTime(dt){
+  return time<resumeAt?0:Math.min(dt,Math.max(0,time-resumeAt))
+ }
+ function strands(path,px,alpha,color,limit=1){
+  const total=path.length-1
+  for(let k=0;k<total&&k<limit*total;k++){
+   const a=path[k],b=path[k+1],f=Math.min(1,limit*total-k)
+   net.span(rx*a.x,ry*a.y,rx*mix(a.x,b.x,f),ry*mix(a.y,b.y,f),px,alpha,color)
+  }
+ }
+ function brokenTurn(){
+  const age=time-snap
+  if(reduce||age<0||age>.64||was<=seam)return
+  const count=Math.max(1,Math.ceil((was-seam)*turns*arms-1e-7))
+  for(let j=0;j<count;j++){
+   const phase=(j+.5)/count,f=clamp01((age-phase*.115)/.39)
+   if(f>=1)continue
+   const left=mix(seam,was,j/count),right=mix(seam,was,(j+1)/count)
+   const mid=onSilk((left+right)*.5)
+   const a=j*2.39996,k=ease(f,0,1)
+   const ox=sin(PI*f)*.24*cos(a)+mid.x*k*.74
+   const oy=sin(PI*f)*.24*sin(a)+mid.y*k*.59-.41*f*f
+   let prev
+   for(let t=0;t<=steps;t++){
+    const u=t/steps,bow=sin(PI*u)
+    const v=onSilk(mix(left,right,mix(u,.5,k*.82)))
+    const x=rx*v.x+ox+sin(a)*bow*.28*sin(PI*f)
+    const y=ry*v.y+oy+cos(a)*bow*.33*sin(PI*f)
+    if(prev){
+     net.span(prev.x,prev.y,x,y,3.4*width(),(1-k)*.98,gold)
+     net.span(prev.x,prev.y,x,y,1.62*width(),(1-k)*.94,frost)
+    }
+    prev={x,y}
+   }
+  }
+ }
+
+ function drawWeb(t,cover){
+  const hot=ease(cover,.68,1)
+  const shine=1-freedom,unit=width()
+  const lastArc=cover*web.length
+  for(let j=0;j<arms;j++){
+   const s=spokes[j],major=j%2===0
+   strands(s,(major?1.65:1.15)*unit,(major?.32:.19)*shine,frost)
+   const inner=clamp01((1-cover)/1.5)
+   // Highlight just the lengths already secured to the capture spiral.
+   for(let k=Math.floor(inner*36);k<s.length-1;k++){
+    const a=s[k],b=s[k+1]
+    net.span(rx*a.x,ry*a.y,rx*b.x,ry*b.y,(major?2.24:1.52)*unit,.68*shine,pearl)
+   }
+  }
+  for(let i=0;i<lastArc&&i<web.length;i++){
+   const {path,p,j}=web[i]
+   const front=clamp01(1-(lastArc-i)/(arms*1.23))
+   const loaded=!reduce&&time<snap&&p>=seam-.001&&time>=flash
+   const light=front*.6+.4*(.5+.5*sin(3*t-j*.5-p*17))
+   const col=loaded?gold:hot>.38&&front>.2?flare:front>.25?gold:i%4===0?pearl:frost
+   const px=(1.97+front*1.35+light*.5+(loaded?1.8:0))*unit*(1-p*.23)
+   const f=clamp01(lastArc-i)
+   strands(path,px,(.72+.24*light)*shine,col,f)
+  }
+  for(const d of drops){
+   const o=d.o
+   o.visible=d.v.y*ry>net.floor.value+.44&&d.p<cover&&freedom<.35
+   if(!o.visible)continue
+   o.position.set(d.v.x*rx,d.v.y*ry,4.04)
+   const r=d.r*(1+.15*sin(t*3+d.phase))
+   o.scale.set(r,1.25*r,r)
+  }
+  brokenTurn()
+  const at=onSilk(cover)
+  tip.set(at.x*rx,at.y*ry+y0,4.13)
+  const snapAge=time-snap
+  spark.position.copy(tip);spark.position.z=5.21
+  spark.visible=!roundOver&&!ended
+  spark.scale.setScalar(reduce?.68:.93+.16*sin(17*t)+(snapAge>=0?1.52*(1-ease(snapAge,0,.4)):0))
+  spark.rotation.z=t
+  net.commit()
+ }
+
+ function fearAt(c,cover){
+  const radial=Math.sqrt((c.u/rx)**2+(c.v/ry)**2)
+  const near=ease(radial+cover,.895,1.20)
+  c.threat=c.locked?0:clamp01(.12+.45*cover+.46*near)
+ }
+ function actor(t,cover){
+  const age=time-snap,jolt=reduce?0:clamp01(1-age/.79)*(age>0?1:0)
+  const stretch=reduce?0:sin(t*3.13)*.107
+  const stalk=ease(cover,.05,.97)
+  const spin=t*1.75
+  const reach=reduce?0:Math.max(0,cos(spin))**6*stalk
+  const retreat=freedom*2.15+jolt*.7
+  const size=wide?clamp((W*.5-bw)*.33,.8,1.14):clamp((H*.5-home+.35)*.37,.73,1.07)
+  let px=wide?mix(home,bw+size*1.59,stalk)-.24*reach+stretch+retreat:
+   W*(.268+.081*cos(t*.64))
+  let py=wide?y0+1.79+.87*cos(t*.74)+.47*sin(t*.43):
+   home-.35*stalk-reach*.21+stretch+retreat
+  // Only after input closes can the spider cross a playable square.
+  const leap=!reduce&&ended&&!ended.win?ease(time-ended.start,.12,.7):0
+  if(leap){
+   let closest=null,dist=Infinity
+   for(const c of board.cells.values()){
+    if(c.locked||!c.b)continue
+    const d=(c.x-px)**2+(c.y-py)**2
+    if(d<dist){dist=d;closest=c}
+   }
+   px=mix(px,(closest?.x??0)+(wide?1.44:0),leap)
+   py=mix(py,(closest?.y??y0)+(wide?.1:1.31),leap)+sin(leap*PI)*.62
+  }
+  crowRig.position.set(px,py,5.16+leap)
+  crowRig.scale.setScalar(size*(1+.09*stalk+.23*leap))
+  focus=wide?clamp(Math.atan2(py-tip.y,Math.max(.3,px-tip.x)),-.4,.52):PI*.5-.22*sin(.7*t)
+  // The near strand at the spider's feet is in front of the board.
+  // On its way to the moving knot the silk passes *behind* the tiles.
+  claw.set(px-(wide?1.11:.32)*size,py-(wide?.49:1.06)*size,4.12)
+  const sx=claw.x,sy=claw.y-y0,tx=tip.x,ty=tip.y-y0
+  let x=sx,y=sy
+  for(let k=1;k<=12;k++){
+   const f=k/12
+   const a=mix(sx,tx,f),b=mix(sy,ty,f)-(.16+.068*sin(t*8))*sin(PI*f)
+   tiesBack.span(x,y,a,b,1.51*width(),.88*(1-freedom),gold)
+   x=a;y=b
+  }
+  tiesBack.commit()
+  return {reach,jolt}
+ }
+ const tiesBack=silkThreads(frame,-1,4.11,18)
+ function paint(){
+  if(last!==board){
+   last=board;flash=snap=resumeAt=-9;was=seam=0;freedom=0
+   for(const p of flecks){p.visible=false;p.origin=null}
+  }
+  update()
+ }
  function update(){
   updateTemperature()
-  const t=reduce?0:time,freed=roundOver?clamp(1-(roundOver-time)/1.68,0,1):0
-  const count=board.lines.filter(l=>l.done).length
-  const tight=Math.min(1,heat+.04)
-  nest.position.set(x0-(wide?x0*.91:W*.31)*freed,home+.078*sin(t*3)+freed*1.06,4)
-  for(const {s,wing} of wings)wing.rotation.y=s*(.18+.88*(.5+.5*sin(t*(freed?25:10)))*(.38+freed))
-  for(const [n,m] of wrap.entries()){
-   m.visible=!roundOver&&(n*7%20)<Math.ceil(temperature/5)
-   m.position.y=.021*cos(t*6+n)
-  }
-  for(const [n,m] of lines.entries()){
-   m.material.opacity=roundOver?.15:(n%2===0?.35:.056)+.56*clamp(tight*18-n,0,1)
-   m.material.color.set(heat>=.8?'#ffab6b':'#fff6d8')
-   m.scale.setScalar(1-.15*heat)
-  }
-  for(const [i,d] of drops.entries())d.visible=i<22+count*2
-  const age=time-flash
-  for(const [j,p] of particles.entries()){
-   p.visible=!reduce&&age<.85
+  const t=reduce?0:time
+  const raw=time<snap?was:heat
+  freedom=roundOver?ease(time,roundOver-(1.75),roundOver-.22):0
+  const cover=clamp01(raw)*(1-freedom)
+  drawWeb(t,cover)
+  const state=actor(t,cover)
+  pulse=state.reach;recoil=state.jolt
+  for(const c of board.cells.values())fearAt(c,cover)
+  for(const p of flecks){
+   const age=time-p.birth
+   p.visible=!!p.origin&&was>seam&&age>=0&&age<.61&&!reduce
    if(!p.visible)continue
-   const a=j*2.4
-   p.position.set(x0+cos(a)*age*2.54,home+age*(1.33+sin(a)*2.11),4.8)
-   p.scale.setScalar(.071*(1-age/.85))
+   const r=.016+p.speed*age
+   p.position.set(p.origin.x*rx+p.dx*r,p.origin.y*ry+p.dy*r+.94*age-2.82*age*age,5.1)
+   const k=1-age/.61
+   p.scale.set(.043*k,.155*k,.034*k);p.rotation.z=p.wiggle+age*p.wiggle*2
+  }
+  hero.visible=!!roundOver
+  if(hero.visible){
+   const q=freedom
+   hero.position.set((wide?bw*.55:W*.33)*q,y0+(wide?bh:ry)*.85*q,5.5)
+   hero.scale.setScalar((wide?1.36:1.13)*ease(q,0,.35))
+   for(const {s,wing} of wings)wing.rotation.y=s*(.16+.86*(.5+.5*sin(t*24)))
   }
  }
  function reactToHeat(c){
-  if(c.locked||heat<.65||reduce){c.b.rotation.z=0;return}
-  c.b.rotation.z=.056*sin(time*16+c.key)*heat
+  const b=c.b,age=c.breakAt==null?9:time-c.breakAt
+  const fear=c.threat||0,phase=b.phase
+  const t=reduce?0:time
+  const effort=reduce?0:ease(age,-.01,.09)*(1-ease(age,.27,.38))
+  const free=reduce?0:sin(PI*clamp01((age-.31)/.42))
+  const pulse=reduce?0:sin(t*9+phase)
+  const tremble=reduce?0:fear*fear*(.52+.48*sin(t*3.88+phase))*(.4+.6*fear)
+  const pull=effort*sin(2*PI*age*9)
+  const flick=sin(34*t+phase)
+  b.position.x=c.x+cloudPitch*(.034*tremble*flick+.092*pull+.081*effort*(c.pullX||0))
+  b.position.y=c.y+cloudStep*(.024*tremble*pulse+.067*effort*cos(age*54)+.226*free+.084*effort*(c.pullY||0))
+  b.position.z=.35+.16*effort+.31*free
+  b.rotation.z=.077*tremble*sin(t*25+phase)+pull*.219+free*.164*cos(age*15)
+  b.scale.set(birdSize*(1+.091*pull+.058*free),birdSize*(1-.09*pull+.154*free),birdSize)
+  for(const head of b.heads){
+   const {eyes,neck,pupils,jaw,upper,plume,point,hinge}=head
+   const scared=ease(fear,.19,.93)
+   if(!head.panic){
+    const drop=group(neck,.18,.04,.03)
+    ball(drop,0,0,0,.048,.065,.043,'#163654')
+    ball(drop,0,.005,.021,.039,.052,.042,'#5eeaff')
+    ball(drop,-.012,.019,.061,.015,.019,.009,'#ffffff')
+    pack(drop);head.panic=drop
+   }
+   const sweat=head.panic
+   const sign=point.x>.16?-1:1
+   sweat.visible=!c.locked&&scared>.39
+   if(sweat.visible){
+    const drip=reduce?.36:(t*1.22+phase)%1
+    sweat.position.set(sign*(.165+.043*scared+.039*drip),.15-.22*drip*drip,.1)
+    sweat.rotation.z=-sign*.39
+    sweat.scale.setScalar((.63+.74*scared)*(.57+.5*sin(PI*drip)))
+   }
+   const anxious=1+.41*scared+.12*effort
+   eyes.scale.set(anxious,1+.59*scared-.87*effort-.29*free,1)
+   eyes.position.y=.014*scared+.016*free
+   pupils.scale.set(1-.15*scared,1-.18*scared,1)
+   pupils.position.set(.016*scared*clamp((crowRig.position.x-c.x)*.52,-1,1),.016*scared*clamp((crowRig.position.y-c.y)*.55,-1,1),0)
+   upper.scale.set(1+.24*scared,1+1.55*scared+1.03*effort,1)
+   upper.position.y=hinge.y-point.y-.025*scared
+   jaw.position.y=hinge.y-point.y-.027*scared-.015*effort+.016*free
+   if(plume)plume.rotation.z=.24*tremble*flick+.45*pull
+   if(!reduce)neck.rotation.z+=.11*tremble*flick+.31*pull
+  }
+  if(!reduce)for(const part of b.joints)if(part.type==='wing'){
+   part.node.rotation.x+=.56*(tremble+effort+free)*sin(47*t+phase)
+   part.node.rotation.z+=part.side*.22*(effort+free)*cos(38*t+phase)
+  }
  }
- return {fit,place,paint:update,update,reactToHeat,release,target:()=>nest.position}
+ return {fit,place,paint,update,reactToHeat,release,activeTime,target:()=>claw,lean:()=>focus,pounce:()=>pulse,recoil:()=>recoil}
 }
+
 
 function makeBakeTray(){
  document.body.classList.add('storm','baking')
@@ -6414,6 +6701,7 @@ stage.addEventListener('contextmenu',e=>e.preventDefault())
 const villain={last:-5,heavy:false,angry:0,tried:false,miss:-5,target:null}
 function overVillain(e){
  if(silk&&!boss&&!baron.canTap(e))return false
+ if(silk&&boss&&gridHit((e.clientX-innerWidth/2)/scale,(innerHeight/2-e.clientY)/scale).ok)return false
  const node=ocean?villain.target:baron.head
  if(!node)return false
  const p=new T.Vector3().applyMatrix4(node.matrixWorld).project(cam)
@@ -6426,7 +6714,7 @@ function pokeVillain(){
  v.heavy=time-v.last<.39;v.last=time
  if(baking){
   v.miss=time
-  status(silk?'趁蛛网还没合拢，快拼词！':'浣熊又要拧旋钮了，快拼曲奇！')
+  status(silk?'蜘蛛盯上小虫了，快拼词救它们！':'浣熊又要拧旋钮了，快拼曲奇！')
   return
  }
  if(!boss&&nextCard>=deck.length)return
@@ -7630,12 +7918,14 @@ function buildWeaver(){
    pack(leg);limbs.push({leg,d,k})
   }
  }
- ball(head,0,-.191,.488,.221,.08,.039,'#130e17',.14)
- ball(head,.016,-.218,.528,.127,.043,.023,'#e3616c',.14)
+ const maw=ball(head,0,-.191,.488,.221,.08,.039,'#130e17',.14)
+ const tongue=ball(head,.016,-.218,.528,.127,.043,.023,'#e3616c',.14)
  for(const d of [-1,1]){
-  const tooth=mesh(head,new T.ConeGeometry(.041,.103,9),cream,d*.129,-.177+d*.018,.542)
-  tooth.rotation.z=PI
-  if(!boss)continue
+  if(!boss){
+   const tooth=mesh(head,new T.ConeGeometry(.041,.103,9),cream,d*.129,-.177+d*.018,.542)
+   tooth.rotation.z=PI
+   continue
+  }
   const arm=group(body,-.275+.29*d,-.23,.576)
   ball(arm,-.19,-.146,0,.325,.11,.102,light,.54)
   ball(arm,-.414,-.29,.03,.131,.148,.121,ink)
@@ -7643,11 +7933,18 @@ function buildWeaver(){
   pack(arm)
   const fingers=group(arm,-.45,-.34,.026)
   const silkLines=[]
-  for(let n=0;n<3;n++)silkLines.push(mesh(scene,new T.CylinderGeometry(.009,.015,1,5),n===1?'#fffdf4':'#efd7a7'))
+  for(let n=0;n<2;n++)silkLines.push(mesh(scene,new T.CylinderGeometry(.012,.019,1,5),n?'#fffdf4':'#efd7a7'))
   arms.push({arm,fingers,silkLines,d})
  }
+ if(boss){head.remove(maw,tongue)}
  pack(body);pack(head)
  if(!boss)return bindCocoonSpider(body,head,eyes)
+ head.add(maw,tongue)
+ const dribble=ball(head,-.155,-.27,.52,.038,.067,.035,'#97e3e5')
+ for(const d of [-1,1]){
+  const tooth=mesh(head,new T.ConeGeometry(.052,.148,10),cream,d*.158,-.203+d*.018,.572)
+  tooth.rotation.z=PI+.13*d
+ }
  const anchor=mesh(scene,new T.CylinderGeometry(.013,.013,1,5),'#fff3d2')
  const yAxis=v3(0,1,0)
  function thread(m,a,b){
@@ -7659,19 +7956,29 @@ function buildWeaver(){
   const t=reduce?0:time,wind=.25+.75*heat
   const beat=t*(2.3+wind*2.1),miss=clamp(1-(time-villain.miss)*1.6,0,1)
   const a=sin(beat)
-  crowRig.scale.setScalar(.81)
-  body.position.y=.085*a+.25*miss
-  head.rotation.z=.11+.06*sin(beat*1.35)+.31*miss
-  body.rotation.z=.085*sin(beat*.72)+.13*wind
+  const lean=bakeTray.lean(),pounce=bakeTray.pounce(),recoil=bakeTray.recoil()
+  const hunger=clamp(.16+heat*.85+.43*pounce-.83*recoil,0,1)
+  const bite=reduce?0:hunger*(.7+.3*sin(t*5.5))
+  body.position.y=.062*a+.25*miss+.2*recoil
+  head.position.x=-.215-.19*bite+.18*recoil
+  head.rotation.y=-.26+.25*recoil
+  maw.scale.y=.08+.114*hunger;maw.position.y=-.191-.038*bite
+  tongue.position.y=-.218-.085*bite
+  dribble.visible=hunger>.64&&!roundOver
+  dribble.position.y=-.285-.116*bite-.16*(t*1.95%1)**2
+  dribble.scale.y=.038+.076*(t*1.95%1)
+  head.rotation.z=-lean*.83+.11+.06*sin(beat*1.35)+.31*miss-.22*recoil
+  body.rotation.z=lean+.062*sin(beat*.72)+.16*recoil
   for(const eye of eyes)eye.scale.y=.975-.81*Math.max(0,cos(t*1.88+2))**62
   for(const {leg,d,k} of limbs)leg.rotation.z=d*((k-1.5)*.416+.12*sin(beat*2+k*1.4))
   const above=crowRig.position.clone()
-  above.y=H/2+.41;thread(anchor,above,crowRig.position)
+  above.x=innerWidth/innerHeight>=1.32?W*.445:W*.268;above.y=H/2+.41;thread(anchor,above,crowRig.position)
   for(const {arm,d,fingers,silkLines} of arms){
-   arm.rotation.z=.42+(.21+wind*.51)*sin(beat*1.88+d*1.53)+.8*miss
+   arm.rotation.z=.22+(.32+wind*.27)*sin(beat*1.88+d*1.53)+.8*miss+.61*recoil
    const from=fingers.getWorldPosition(v3(0,0))
    silkLines.forEach((m,n)=>{
-    const end=bakeTray.target().clone().add(v3(.42*d+.15*n-.12,.12+.05*n,.32))
+    m.visible=!roundOver
+    const end=bakeTray.target().clone().add(v3(.06*d+.056*n-.026,.043*n,.015))
     thread(m,from,end)
    })
   }
@@ -8173,7 +8480,7 @@ function layoutClouds(){
  else if(!ocean)weaveClouds()
 }
 function tint(c){
- const ix=c.locked?3:c.error>time?4:c.lines.length>1?1:c.ch==='_'?0:2
+ const ix=c.locked&&(!silk||c.freedAt==null||c.freedAt<=time)?3:c.error>time?4:c.lines.length>1?1:c.ch==='_'?0:2
  c.tile.material=tileMat[ix]
 }
 function writeCell(c,ch){
@@ -8209,11 +8516,11 @@ function gridTap(c){
  if(c.locked){
   const crossing=c.lines.find(l=>!l.done)
   if(crossing)speak(crossing.word)
-  else status('绿格已经拼对，横竖都可以用')
+  else status(silk?'这只小虫已经挣脱了！':'绿格已经拼对，横竖都可以用')
   return
  }
  if(c.ch==='_'){
-  if(pick===null){status(ocean?'先选传送带上的海洋字母':'先选传送带上的字母鸟');return}
+  if(pick===null){status(silk?'先选传送带上的昆虫字母':ocean?'先选传送带上的海洋字母':'先选传送带上的字母鸟');return}
   launch({cell:c,ok:true},pick);return
  }
  if(lastTap?.cell===c&&performance.now()-lastTap.t<410){
@@ -8286,7 +8593,7 @@ function scoreGrid(c){
    roundOver=time+(correct.length===2?2.6:baking?1.75:1.35)
    if(baking){
     cue('ding')
-    status(silk?(boardNo?'两只蚕蛾都飞出来啦！':'第一只蚕蛾自由了！'):boardNo?'两盘曲奇都出炉啦！':'第一盘出炉！下一盘换上新烤盘')
+    status(silk?(boardNo?'两张网里的小虫都获救啦！':'第一张网破啦！小虫们自由了！'):boardNo?'两盘曲奇都出炉啦！':'第一盘出炉！下一盘换上新烤盘')
    }
   }
   if(baking)updateBakeHUD()
@@ -8532,7 +8839,7 @@ function updateBakeHUD(){
   hudText($('score'),'100% 封网')
   hudText($('trayCount'),(boardNo+1)+'/2 网')
   hudText($('ovenCount'),count+'/10 词')
-  hudText($('ovenPower'),roundOver?'破茧':burnt?'封网':quenched?'松开':'缠丝')
+  hudText($('ovenPower'),roundOver?'脱险':burnt?'封网':quenched?'破网':heat>.78?'逼近':'缠丝')
  }else{
  hudText($('count'),shown+'°C')
  hudText($('score'),BURN_AT+'°C 烤糊')
@@ -8547,7 +8854,7 @@ function updateBakeHUD(){
 function tickBake(dt){
  if(!roundOver){
   const before=temperature
-  warmTray(dt)
+  warmTray(silk?bakeTray.activeTime(dt):dt)
   if(temperature>=BURN_AT){
    // Finish drops already released by the player. A correct answer can
    // immediately rescue this tray, even when more words are still missing.
@@ -8561,7 +8868,7 @@ function tickBake(dt){
    const gap=warning?2:4
    if(before<HOT_AT||Math.floor(before/gap)!==Math.floor(temperature/gap))cue('tick',warning?.9:.56)
    if(before<CRITICAL_AT&&warning)status(silk?'蛛网快合拢了！':'只差 10°C 就烤糊了！快拼词降温！')
-   else if(before<HOT_AT)status(silk?'快拼词，每词松开 10% 蛛丝！':'烤盘快糊了！拼对一词降 18°C')
+   else if(before<HOT_AT)status(silk?'蜘蛛扑过来了！快拼词挣断内圈！':'烤盘快糊了！拼对一词降 18°C')
   }
  }
  bakeTray.update()
@@ -8585,7 +8892,7 @@ function bossFrame(dt,elapsed=dt){
   roundOver=0;pick=null;mark.visible=false;lastTap=null
   villain.tried=false
   if(!baking)remaining=INTERVAL
-  if(baking){resetTemperature();elapsed=0;status(silk?'第二张蛛网！再解开 10 词，救出最后一只蚕蛾。':'第二盘开始！烤盘已换新，拼完 10 词就出炉')}
+  if(baking){resetTemperature();elapsed=0;status(silk?'第二张蛛网！再拼对 10 个词，救出剩下的小虫。':'第二盘开始！烤盘已换新，拼完 10 词就出炉')}
   else status(boardThemes[boardNo]+(ocean?' · 金贝壳横竖共用':' · 金云横竖共用'))
  }
  if(baking)tickBake(elapsed)
@@ -8736,7 +9043,7 @@ function burstFrame(){
   ended.shown=true
   if(lastWord){$('listen').hidden=false;$('listen').textContent='再听一次　'+lastWord+' · '+meanings[lastWord]}
   if(ended.win)celebrate()
-  else if(silk&&boss)showPanel('蛛网合拢了！','第 '+(boardNo+1)+' 张网还差 '+board.lines.filter(l=>!l.done).length+' 个词。拼对一词能松开 10% 蛛丝。','重新破网')
+  else if(silk&&boss)showPanel('蛛网合拢了！','第 '+(boardNo+1)+' 张网还差 '+board.lines.filter(l=>!l.done).length+' 个词。拼对一词，小虫就能扯破 10% 的网。','重新破网')
   else if(baking)showPanel('曲奇烤糊了！','第 '+(boardNo+1)+' 盘升到 '+BURN_AT+'°C，还差 '+board.lines.filter(l=>!l.done).length+' 个词。\n重新挑战从第一盘开始。','再烤一次')
   else showPanel(silk?'丝茧缠满啦！':candy?'啵！泡泡糖破啦！':ocean?(boss?'墨汁遮住了海湾！':'河豚撑不住啦！'):boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试重置金币和购买的槽位。','重试本关')
  }
@@ -9089,7 +9396,7 @@ function welcome(){
  ['放错了？双击取回','小鸟会回到传送带最右边。满了就挤走最左边那只。上下滑动气球可以换行。'],
  ['别让乌鸦撑爆气球！','乌鸦打气会增加一行。拼对就消行、赚金币。首次通关永久加一格，商店扩槽只在本局有效。']]
  let n=0
- if(silk&&boss)pages.splice(0,3,['破茧时刻','把昆虫字母拖进深色空格，拼完十个词，放出一只蚕蛾。'],['小心蛛网','蜘蛛会越织越快。缠到 100% 就会封网。'],['解开蛛丝','拼对一词松开 10% 蛛丝。金边格横竖共用，双消能松开 20%。'])
+ if(silk&&boss)pages.splice(0,3,['蛛网逃生','把昆虫字母拖进空格，拼对单词，帮小虫挣脱蛛网。'],['小心蛛网','蜘蛛从外往里织网。织到 100% 就会抓住小虫！'],['解开蛛丝','每拼对一词就挣断最内圈，蛛网倒退 10%。蜘蛛会从断点接着织。'])
  else
  if(baking)pages.splice(0,3,['别烤糊了！','每盘拼完 10 个词就出炉。把甜品字母拖进空格，金边格横竖共用。'],['当心盘温','浣熊每 15 秒调高一档，最高六档。烤盘升到 240°C 就烤糊了。'],['拼词降温','拼对一词，Coco 浇水降 18°C，横竖一起拼对降 36°C。最低 32°C。拼完第一盘会换上新烤盘。'])
  else if(boss)pages.splice(0,3,['Coco 的风暴云阵','金云里的字母横竖共用。每拼对 2 词或聚云 2 次，云阵就会长出新词。'],['击退乌云','拼对一个词退一层乌云，同时拼对两个词退三层。点击云上的字母鸟可以听读音。'],['当心雷击！','乌云集满十层就开始最后倒计时。赶快拼对一个词，打断乌鸦的施法！'])
@@ -9110,7 +9417,7 @@ function celebrate(){
  cue('coins')
  const bonus=ended.bonus
  panel.classList.add('won')
- showPanel(silk&&boss?'蚕蛾破茧啦！':baking?'两盘曲奇出炉啦！':trial&&boss?'击退了章鱼！':winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
+ showPanel(silk&&boss?'小虫们都脱险啦！':baking?'两盘曲奇出炉啦！':trial&&boss?'击退了章鱼！':winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
  (arcade?rush.points+' 分 · ':'')+'拼对 '+cleared+' 个词　·　拼词 +'+(arcade?rush.gold:cleared)+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins+(ended.newSlot?'\n首次通关 · 本模式永久槽位 +1（共 '+(freeSlots+1)+' 格）':''),
  exam&&level===7?'再练第一关':boss?(trial||silk?'重新挑战':candy?'进入林间茧房':ocean?'进入糖果工厂':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
  if(reduce)return
