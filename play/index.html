@@ -534,6 +534,36 @@ body.candy.silk.baking #panel.won{background:linear-gradient(#eeffbf,#fff8db 57%
 body.candy.silk.baking #panel.won h1{color:#366529}
 
 @media(min-aspect-ratio:109/100){#coolDrop{transform:translate(-91%,-7%)}}
+#recap{border:0;margin:auto;background:transparent;color:#16425b;padding:12px;width:min(99vw,540px);max-width:none;max-height:100dvh;text-align:center;touch-action:manipulation;cursor:pointer}
+#recap::backdrop{background:rgba(12,40,56,.69);backdrop-filter:blur(4px)}
+#recap section{padding:14px clamp(12px,4vw,26px) 20px;border-radius:31px;background:linear-gradient(#d4f6ff,#fffdf4 68%);border:4px solid #fff;box-shadow:0 6px #3888a0}
+#recap header,#recap footer,#recap button,#recapWord{display:flex;align-items:center;justify-content:center}
+#recap header{gap:9px}
+#recap header img{width:clamp(38px,8vh,64px);aspect-ratio:1;object-fit:contain}
+#recapTitle{font-size:clamp(16px,4.7vw,23px);margin:0;text-align:left;flex:1}
+#recapCount{font-size:15px;color:#32627b;font-weight:800;font-variant-numeric:tabular-nums}
+#recapMeter{margin-top:6px;background:#c1e4ea;height:6px;border-radius:6px;overflow:hidden}
+#recapMeter div{height:100%;background:#129f99;border-radius:6px}
+#recapKind{font-size:14px;font-weight:700;color:#396a7b;margin:22px 0 12px}
+#recapWord{font:800 min(50px,calc(min(80vw,437px) / var(--count))) "Arial Rounded MT Bold",Arial,sans-serif;line-height:1.32;gap:.06em}
+#recapWord span{background:white;box-shadow:0 .075em #b4d9e1;width:.94em;border-radius:.22em}
+#recapWord .fix{color:#843509;background:#ffde78;box-shadow:0 .075em #e59a3e}
+#recapWord .dash{box-shadow:none;background:none;width:.42em}
+#recapZh{font-size:clamp(18px,4.7vw,24px);font-weight:bold;line-height:1.4;margin:18px 0 24px;text-wrap:balance}
+#recap footer{gap:8px;justify-content:space-between}
+#recap button{font-family:inherit;font-size:16px;font-weight:bold;gap:4px;border:0;border-radius:30px;min-height:44px;color:#255268;cursor:pointer}
+#recap button:active{transform:translateY(2px)}
+#recapSkip{background:transparent;min-width:54px}
+#recapReplay{background:#ddf2f3;padding:0 13px}
+#recap #recapNext{color:#5b3711;background:#ffd361;box-shadow:0 4px #e79a35;flex:1;max-width:190px}
+@media(max-height:470px){
+ #recap section{padding-top:6px;padding-bottom:10px}
+ #recap header img{width:38px}
+ #recapTitle{font-size:18px}
+ #recapKind{margin:7px 0}
+ #recapZh{margin:11px 0 9px;font-size:18px}
+ #recapWord{font-size:min(12vh,calc(min(80vw,437px) / var(--count)))}
+}
 
 #metricsSettings {
  position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
@@ -765,6 +795,22 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  <div id="clock"></div><div id="rush"></div>
 </div>
 <button id="pause" type="button" title="暂停" aria-label="暂停"></button>
+<dialog id="recap" aria-labelledby="recapTitle">
+ <section>
+  <header><img alt=""><h2 id="recapTitle"></h2><span id="recapCount"></span></header>
+  <div id="recapMeter"><div></div></div>
+  <div aria-live="polite" aria-atomic="true">
+   <div id="recapKind"></div>
+   <div id="recapWord" lang="en"></div>
+   <div id="recapZh"></div>
+  </div>
+  <footer>
+   <button type="button" id="recapSkip">跳过</button>
+   <button type="button" id="recapReplay"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M2 8h5l6-5v18l-6-5H2z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>重听</button>
+   <button type="button" id="recapNext" autofocus>下一个</button>
+  </footer>
+ </section>
+</dialog>
 <dialog id="lesson" aria-labelledby="lessonTitle"><img src="./coco.png" alt="Coco"><h2 id="lessonTitle"></h2><p id="lessonText"></p><button id="skipTip">跳过教学</button><button id="nextTip"></button></dialog>
 <div id="panel" hidden><img src="./coco.png" alt="Coco"><h1></h1><p></p><button type="button"></button><button type="button" id="listen" hidden></button><button id="more">选择关卡</button></div>
 
@@ -810,6 +856,7 @@ function mountGame(){
   paused=true
   onkeydown=null
   clearTimeout(quietTimer);clearTimeout(stage.s);clearTimeout(mapTimer)
+  if(recap.open)recap.close()
   abort.abort()
   // End the current attempt before starting another, including exits via the map.
   if(typeof playMetrics!=='undefined')playMetrics.finish('exit')
@@ -4428,12 +4475,16 @@ async function readExtra(word,id){
  if(synth.paused)synth.resume()
  spoken=u;synth.speak(u)
 }
-async function speak(word){
- if(!word)return
- const id=++speechId;lowerMusic(id)
+function stopReading(){
+ ++speechId
  if(voice){voice.onended=null;voice.stop();voice.disconnect();voice=null}
  if(player){player.onerror=null;player.pause();player=null}
  if(spoken){spoken=null;window.speechSynthesis?.cancel()}
+}
+async function speak(word){
+ if(!word)return
+ stopReading()
+ const id=speechId;lowerMusic(id)
  const fallback=()=>readExtra(word,id).catch(()=>{
   restoreMusic(id)
   if(id===speechId)status(guided&&!lastWord?'点中文听读音':'读音未能播放，点喇叭重试')
@@ -9517,10 +9568,71 @@ function pausePlay(){
 $('pause').onclick=pausePlay
 resume.onclick=()=>{if(!ended)pausePlay();else if(!trial&&!silk&&boss&&ended.win)showAtlas(candy?'weave':ocean?'bake':'dive');else if((trial||candy)&&boss)go(7);else go(ended.win?level%7+1:level,ended.win&&!boss)}
 listen(document,'visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
+// Snapshot only prompts on the board at the end. On a quota win, the
+// winning row has been removed, but other complete rows can still be queued.
+function unfinishedWords(){
+ if(boss)return board.lines.filter(l=>!l.done).map(l=>({
+  word:l.word,letters:l.cells.map(c=>c.ch),kind:l.h?'横向拼词':'纵向拼词'
+ }))
+ return words.flatMap((word,i)=>{
+  const letters=rows[i]
+  if(accepts(i,letters.join('')))return []
+  return [{word,letters:letters.slice(),kind:readable(word)?'正确拼法':'自由拼写 · 参考拼法'}]
+ })
+}
+const recap=$('recap')
+function startRecap(){
+ if(!ended.pending.length){showResult();return}
+ recap.querySelector('img').src=$('lesson').querySelector('img').src
+ $('recapTitle').textContent=ended.win?'通关啦！拼写回顾':'本局结束 · 拼写回顾'
+ ended.index=0
+ recap.showModal()
+ readCard()
+}
+function readCard(){
+ const {pending,index}=ended
+ const {word,letters,kind}=pending[index]
+ const form=spelled(word),line=$('recapWord')
+ $('recapCount').textContent=(index+1)+' / '+pending.length
+ $('recapMeter').firstElementChild.style.width=(index+1)/pending.length*100+'%'
+ $('recapKind').textContent=kind
+ $('recapZh').textContent=meanings[word]||''
+ $('recapNext').textContent=index+1===pending.length?'查看结果':'下一个'
+ line.replaceChildren()
+ line.style.setProperty('--count',form.length)
+ let k=0
+ for(const c of form){
+  const tile=document.createElement('span')
+  tile.textContent=c
+  line.append(tile)
+  if(c==='-'){tile.className='dash';continue}
+  if(letters[k++]===c.toUpperCase())continue
+  tile.className='fix'
+  if(!reduce)tile.animate([{transform:'translateY(-.28em) scale(.8)',opacity:0},{transform:'translateY(.05em) scale(1.07)'},{transform:'none',opacity:1}],{duration:310,easing:'ease-out'})
+ }
+ replayCard()
+}
+function replayCard(){
+ const word=ended.pending[ended.index].word
+ ended.nextAt=time+2.7+Math.max(0,word.length-5)*.12
+ speak(word)
+}
+function nextCardReview(){
+ if(!recap.open||leaving)return
+ if(++ended.index===ended.pending.length)showResult()
+ else readCard()
+}
+recap.onclick=e=>{
+ if(leaving||!recap.open)return
+ if(e.target.closest('#recapSkip'))showResult()
+ else if(e.target.closest('#recapReplay'))replayCard()
+ else nextCardReview()
+}
+recap.oncancel=e=>{e.preventDefault();showResult()}
 const falling=[]
 function result(win){
  playMetrics.finish(win?'win':'loss')
- $('patchRail').hidden=true;ended={win,start:time};syncMusic()
+ $('patchRail').hidden=true;ended={win,start:time,pending:unfinishedWords()};syncMusic()
  if(win){
   ended.bonus=boss?10:5;coins+=ended.bonus;refreshShop()
   ended.newSlot=!trial&&!(medals&(1<<(level-1)))
@@ -9563,14 +9675,17 @@ function burstFrame(){
  falling.forEach(({b,v,speed,twist})=>{b.position.copy(v).addScaledVector(speed,t);b.position.y-=8*t*t;b.rotation.z=t*twist})
  if(!ended.shown&&t>(reduce?.3:1.2)){
   ended.shown=true
-  if(lastWord){$('listen').hidden=false;$('listen').textContent='再听一次　'+lastWord+' · '+meanings[lastWord]}
-  if(ended.win)celebrate()
-  else if(silk&&boss)showPanel('蛛网合拢了！','第 '+(boardNo+1)+' 张网还差 '+board.lines.filter(l=>!l.done).length+' 个词。拼对一词，小虫就能扯破 10% 的网。','重新破网')
-  else if(baking)showPanel('曲奇烤糊了！','第 '+(boardNo+1)+' 盘升到 '+BURN_AT+'°C，还差 '+board.lines.filter(l=>!l.done).length+' 个词。\n重新挑战从第一盘开始。','再烤一次')
-  else showPanel(silk?'丝茧缠满啦！':candy?'啵！泡泡糖破啦！':ocean?(boss?'墨汁遮住了海湾！':'河豚撑不住啦！'):boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试重置金币和购买的槽位。','重试本关')
+  startRecap()
  }
 }
-
+function showResult(){
+ if(recap.open){recap.close();stopReading();restoreMusic(speechId)}
+ if(lastWord){$('listen').hidden=false;$('listen').textContent='再听一次　'+lastWord+' · '+meanings[lastWord]}
+ if(ended.win)celebrate()
+ else if(silk&&boss)showPanel('蛛网合拢了！','第 '+(boardNo+1)+' 张网还差 '+board.lines.filter(l=>!l.done).length+' 个词。拼对一词，小虫就能扯破 10% 的网。','重新破网')
+ else if(baking)showPanel('曲奇烤糊了！','第 '+(boardNo+1)+' 盘升到 '+BURN_AT+'°C，还差 '+board.lines.filter(l=>!l.done).length+' 个词。\n重新挑战从第一盘开始。','再烤一次')
+ else showPanel(silk?'丝茧缠满啦！':candy?'啵！泡泡糖破啦！':ocean?(boss?'墨汁遮住了海湾！':'河豚撑不住啦！'):boss?'风暴吞没了云阵！':'气球撑爆了！','这次拼对了 '+cleared+' 个词。重试重置金币和购买的槽位。','重试本关')
+}
 
 function jointAt(b,o,p){
  o.position.copy(p)
@@ -9795,6 +9910,11 @@ function loop(now){
  drawFrame(dt,elapsed)
 }
 function drawFrame(dt,elapsed=dt){
+ // Keep the game clock for auto-advance, without rendering the covered 3D scene.
+ if(recap.open){
+  if(time>=ended.nextAt)nextCardReview()
+  return
+ }
  if(candyRoom){gumWindow.value.set(W,H);stretchTime.value=reduce?0:time}
  if(ocean&&!reduce)waterPhase.value=time*.42
  if(!paused&&!ended){if(boss)bossFrame(dt,elapsed);else tickPressure(dt)}
