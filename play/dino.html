@@ -641,6 +641,22 @@ body.workshop #sky{filter:none!important}
 
 body.workshop #modes{align-items:center}
 body.workshop #modes #pause{position:relative;inset:auto;margin:0 .12em 0 0;width:max(32px,2.25em);height:max(32px,2.25em);padding:0}
+/* Give the approaching jaws an uninterrupted lane above the drum. */
+body.workshop.wideFlight #modes{left:auto;right:2%;transform:none}
+body.workshop.wideFlight #soundCue{top:calc(4% + max(41px,3.4vw));bottom:auto;right:2%}
+@media(max-aspect-ratio:4/5){
+ body.workshop.candy.silk #meter{top:max(2%,calc(50% - 9.5 * var(--unit)));margin:0;left:3%}
+ body.workshop #modes{left:auto;right:3%;transform:none;top:max(2%,calc(50% - 9.5 * var(--unit)))}
+}
+
+@media(max-width:365px) and (orientation:portrait){
+ body.workshop.candy.silk #meter{font-size:10px;left:1.4%}
+ body.workshop #modes{font-size:10px;right:1.4%}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:3/2){
+ body.workshop.candy.silk #meter{top:2%;left:2%;margin:0}
+ body.workshop #modes{top:2%;right:2%;left:auto;transform:none}
+}
 
 </style>
 <body>
@@ -2406,7 +2422,7 @@ const runners=new Image()
 const sceneReady=Promise.all([timber,runners].map((el,i)=>new Promise((resolve,reject)=>{
  el.onload=()=>{if(i){runnerTexture.image=runners;runnerTexture.colorSpace=T.SRGBColorSpace;runnerTexture.needsUpdate=true}else{surface();endGrain()}resolve()}
  el.onerror=reject
- el.src=i?'./dino-run.webp':'./dino-wood.webp'
+ el.src=i?'./dino-stride.webp':'./dino-wood.webp'
 })))
 
 const preparedPaint=[]
@@ -9322,25 +9338,42 @@ let lead=19,peak=25,freezeUntil=-1,comboAt=-20,bonusAt=-20
 function startChase(){
  const frames=[[22,9,291,281],[344,17,276,284],[668,23,250,279],[977,12,263,280],[33,322,262,269],[354,324,249,291],[682,329,225,285],[986,322,254,284],[12,657,299,228],[326,660,299,227],[640,662,300,226],[958,653,293,233],[14,967,298,203],[330,972,295,236],[640,975,299,231],[952,967,300,237]]
  const tex=runnerTexture
- let clearance
- function measureHud(){
-  const bottom=$('modes').getBoundingClientRect().bottom
-  clearance=H/2-(bottom+4)/scale
- }
- measureHud()
- listen(window,'resize',measureHud)
+ // Atlas rows 0–1 are profile, 2–3 glance back and 4–5 the predator.
+ const sole=[[430,428,425,381,423,421,424,383],[429,429,427,383,424,422,427,383]]
+ const swingLift=[.028,0,0,.125,.024,0,0,.123]
  const actors=[0,1].map(i=>{
-  const m=mesh(valley,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:.025}))
+  const m=mesh(valley,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:i?.12:.51}))
   m.renderOrder=8+i
   return m
  })
- function step(m,index,x,y,h,depth){
-  const [u,v,w,b]=frames[index],sz=h/(index<8?284:230),uv=m.geometry.attributes.uv
-  for(let j=0;j<4;j++)uv.setXY(j,(u+(j%2)*w)/1254,1-(v+(j<2?0:b))/1254)
+ function poseFrame(m,u,v,w,h){
+  const uv=m.geometry.attributes.uv
+  for(let i=0;i<4;i++)uv.setXY(i,(u+i%2*w)/1280,1-(v+(i<2?0:h))/1920)
   uv.needsUpdate=true
-  const lift=reduce?0:([0,4,7].includes(index%8)?.035:0)
-  m.scale.set(w*sz,b*sz,1)
-  m.position.set(x,y+b*sz/2+h*lift,depth)
+ }
+ function runner(phase,back,foot,h,loss){
+  const actor=actors[0],side=back?1:0
+  // The two sprite sequences register on identical hip and shoulder axes.
+  poseFrame(actor,phase%4*320+2,(side*2+(phase>>2))*320+2,316,316)
+  const px=h/413,air=reduce?0:swingLift[phase]
+  actor.scale.setScalar(px*443.5*316/320)
+  actor.rotation.z=loss*.25
+  actor.position.set(foot.x,foot.y+px*(sole[side][phase]-221.75)+h*air,foot.z+.22)
+  shadows[0].position.set(foot.x+h*(reduce?0:[.17,0,-.21,0,.17,0,-.21,0][phase]),foot.y+.005,foot.z+.42)
+  shadows[0].scale.set(h*(air>.07?.64:.86),.235,1)
+  shadows[0].material.opacity=1-3*air
+ }
+ function rex(phase,snout,top,width,z,stun){
+  // Register the jaw and crown, so changes in stride length never move the
+  // dinosaur's face. The lower legs disappear naturally behind the log.
+  const actor=actors[1],[u,v,w,h]=frames[8+phase],k=1280/1254
+  poseFrame(actor,(u+.5)*k,1280+(v-627+.5)*k,(w-1)*k,(h-1)*k)
+  const bob=reduce?0:.052*sin(dinoStep*PI/2)
+  actor.scale.set(width,width*h/w,1)
+  actor.position.set(snout-width*.5,top-width*h/w*.5+bob,z)
+  actor.rotation.z=stun&&!reduce?.046*sin(time*23):0
+  shadows[1].position.set(actor.position.x,top-width*h/w,z-.1)
+  shadows[1].scale.set(width,.46,1)
  }
  const [shade,pen]=makeMap(256,64)
  const g=pen.createRadialGradient(128,32,0,128,32,128)
@@ -9373,39 +9406,35 @@ function startChase(){
   const stun=time<freezeUntil
   shown=mix(shown,lead,1-Math.exp(-6*dt))
   const danger=1-shown/peak
-  const foot=fromLog(2.25+dash*.38+win*10,rad*.992,.24)
-  const x=foot.x,y=foot.y, bottom=rollerY-rad*zoomY
-  const room=Math.min(4.9,H/2-y-.2)
-  const h=Math.min(room*.83,zoomX*(W<14?2.53:2.77))
-  // The dinosaur is on the uphill trail, behind the far edge of the cylinder.
-  // Its feet become occluded first, then it grows as it closes the gap.
-  const behind=-8+danger*3.1
-  const predator=zoomX*(-6.02+6.82*danger+loss*.64)-win*W
-  const road=bottom+rad*zoomY*(1.87-.44*danger)
-  const maxHeight=(clearance*(1-behind/lens.position.z)-road)/1.08
-  const size=Math.min(h*(1.13+.41*danger),room*1.25,W<14?3.47:5.15,Math.max(2.4,maxHeight))
+  const foot=fromLog(2.68+dash*.38+win*10,rad*.992,.24)
+  const x=foot.x,y=foot.y,bottom=rollerY-rad*zoomY
+  const room=H/2-y
+  const h=Math.min(room*.692,zoomX*2.25,3.23)
+  const behind=-8+danger*3.1,depth=1-behind/lens.position.z
+  const reach=zoomX*(2.68-4.42*(1-danger))-.47*h+loss*.25-win*W
+  const nose=reach*depth
+  const width=Math.min(zoomX*(5.58+1.22*danger),h*(2.62+.68*danger))*depth
+  const top=(y+Math.min(room-.35,zoomX*4.12,h*(1.55+.14*danger)))*depth
   runStep+=dt*(13+danger*3+dash*6)
   if(!stun)dinoStep+=dt*(10+danger*4)
-  step(actors[0],reduce?0:Math.floor(runStep)%8,x,y,h,foot.z+.18)
-  step(actors[1],8+(reduce?1:Math.floor(dinoStep)%8),predator,road,size,behind)
-  actors[0].rotation.z=reduce?0:.026*sin(6*time)+.055*danger*sin(13*time)+loss*.35
-  actors[1].rotation.z=stun&&!reduce?.14*sin(time*23):0
-  shadows[0].position.set(x,y+.006,foot.z+.38);shadows[0].scale.set(h*.93,.28,1)
-  shadows[1].position.set(predator,road,behind-.1);shadows[1].scale.set(size*1.38,.46,1)
+  const phase=reduce?1:Math.floor(runStep)%8
+  const glance=!reduce&&(stun||loss>0||time%(danger>.74?2.5:5.1)>(danger>.74?1.54:4.41))
+  runner(phase,glance,foot,h,loss)
+  rex(reduce?1:Math.floor(dinoStep)%8,nose,top,width,behind,stun)
   shadows[2].position.set(0,bottom-.01,-3.7);shadows[2].scale.set(15.2*zoomX,2.02,1)
   shadows[3].position.set(0,bottom-.125,-2.1);shadows[3].scale.set(13.24*zoomX,1.46,1)
   shadows[4].position.set(0,-5.88-beltOffset,-.25);shadows[4].scale.set(14.1,1.04,1)
   shadows[2].material.opacity=.99
   for(const [j,{o,s,a,r}] of trail.entries()){
-   const mud=j<10, foot=j>=32
-   const t=mud?(time-bonusAt-r*.13)/.63:(s+time*(foot?2.6:.87+.88*r))%1
+   const mud=j<10, atSole=j>=32
+   const t=mud?(time-bonusAt-r*.13)/.63:(s+time*(atSole?2.6:.87+.88*r))%1
    o.visible=!reduce&&t>0&&t<1
    if(!o.visible)continue
-   const radius=(mud?.102:foot?.06:.095)*(.46+a)*sin(t*PI)
+   const radius=(mud?.102:atSole?.06:.095)*(.46+a)*sin(t*PI)
    o.scale.set(radius*1.48,radius,radius)
    o.rotation.z=t*8
-   if(mud)o.position.set(mix(x,predator+.36*size,t)+s*.32,y+size*.6*t+sin(t*PI)*(1.55+a),3.7)
-   else if(foot)o.position.set(x-t*(.8+1.7*r),y+sin(t*PI)*.63*a,foot.z+.45)
+   if(mud)o.position.set(mix(x,(nose-.09*width)/depth,t)+s*.22,mix(y,(top-.18*width)/depth,t)+sin(t*PI)*(1.22+a),3.7)
+   else if(atSole)o.position.set(x-t*(.8+1.7*r),y+sin(t*PI)*.63*a,foot.z+.45)
    else o.position.set((j%2?1:-1)*(4.1*zoomX+t*(1.25+a*1.6)),bottom+.05+sin(t*PI)*1.2*r,2)
   }
  }
