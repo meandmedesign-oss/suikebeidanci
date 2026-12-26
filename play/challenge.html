@@ -1,0 +1,83 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
+<title>Coco 拼写大冒险 · 云端挑战</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1977a1 url('./load-sky.webp') center/cover fixed;font:16px/1.55 system-ui;color:#123e58;min-height:100dvh;display:grid;place-items:center;padding:20px 12px}
+@media(orientation:portrait){body{background-image:url('./load-sky-tall.webp')}}
+main{width:min(430px,100%);padding:22px;background:#fffdf3fa;border-radius:30px;box-shadow:0 12px 40px #12365855;border:3px solid white}
+header{display:flex;align-items:center;gap:12px}img{width:70px;height:70px;object-fit:contain}h1{font-size:26px;line-height:1.2;margin:4px 0}b,a{color:#146383}p{margin:12px 0}button,summary,a{font:inherit;font-weight:700;cursor:pointer}
+button{border-radius:16px;padding:10px 13px;border:0;background:#d9eff4;color:#155272}#play{background:#ffcf54;box-shadow:0 4px #e79b27;width:100%;font-size:20px;color:#493510;margin:3px 0 12px}
+nav{display:flex;gap:8px}nav button{flex:1}details{margin:14px 0}textarea,input{width:100%;font-size:16px;padding:8px;border:1px solid #8db7c6;border-radius:10px;margin:6px 0}small,footer{display:block;font-size:14px}footer{border-top:1px dashed #93b9c2;padding-top:12px}#msg{color:#934016;font-size:14px}summary{color:#146383}a{display:inline-block;padding:5px 0}
+</style>
+<main><header><img src="./coco.png" alt=""><div><b>Coco 拼写大冒险</b><h1 id="title">云端十词挑战</h1></div></header>
+<p>看中文，拖动字母小鸟填空。赶在乌鸦吹大气球前拼完这一组！</p>
+<button id="play">开始挑战</button>
+<nav><button id="send">邀请朋友挑战</button><button id="save">导出词单</button></nav>
+<p role="status" id="msg"></p><input id="copy" hidden readonly aria-label="复制挑战链接">
+<details id="editor"><summary>查看词单 · 导入自己的词</summary>
+<small>从随课背单词导出 CSV，或粘贴两列。每组 3–20 词，每词 3–9 个字母。请勿填个人资料。</small>
+<input type="file" id="file" accept=".csv,.tsv,.txt"><select id="groups" hidden aria-label="选择挑战分组" style="width:100%;font-size:16px"></select><textarea rows="6" spellcheck="false" aria-label="英文和中文释义"></textarea>
+<button id="reset">换回示例</button></details>
+<footer><a href="./index.html?game=1">进入原版冒险 ›</a><br><button id="suike">把这组词存入随课背单词</button><small>需要支持挑战导入的新版随课。也可导出 CSV 后在随课词库工具中导入。</small><br><a href="https://apps.apple.com/app/id6792474434" target="_blank" rel="noopener noreferrer">家长了解《随课背单词》 ↗</a></footer></main>
+<script src="./challenge-words.js"></script><script>
+const el=id=>document.getElementById(id),box=document.querySelector('textarea'),msg=el('msg')
+const update=()=>{el('copy').hidden=true;msg.textContent='';try{const rows=Words.parse(box.value);el('title').textContent='云端挑战 · '+rows.length+' 词';return rows}catch(e){msg.textContent=e.message;el('title').textContent='检查词单'}}
+function fill(rows){box.value=rows.map(r=>r.join('\t')).join('\n');update()}
+function load(){
+ el('groups').hidden=true
+ if(!location.hash)return fill(Words.sample)
+ try{if(!location.hash.startsWith('#v1='))throw Error();fill(Words.decode(location.hash.slice(4)))}
+ catch{box.value='';el('editor').open=true;update();msg.textContent='链接不完整，请重新获取或换回示例'}
+}
+load();onhashchange=load;box.oninput=update
+el('reset').onclick=()=>{history.replaceState(null,'',location.href.split('#')[0]);load()}
+el('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ e.target.value=''
+ const select=el('groups')
+ select.hidden=true
+ try{
+  if(f.size>5000000)throw Error('请选择小于 5 MB 的词单')
+  const {pages,skipped}=Words.groups(await f.text())
+  select.replaceChildren(...pages.map((page,i)=>new Option('第 '+(i+1)+' 组 · '+page.length+' 词 · '+page[0][0]+' – '+page.at(-1)[0],i)))
+  select.hidden=pages.length===1
+  select.onchange=()=>{
+   fill(pages[Number(select.value)])
+   msg.textContent='共 '+pages.length+' 组，跳过 '+skipped+' 条重复或不适用的词。长释义仅取一个短义项，请核对后分享。'
+  }
+  select.onchange()
+ }catch(err){box.value='';update();msg.textContent=err.message}
+}
+el('suike').onclick=()=>{
+ const rows=update()
+ if(!rows){el('editor').open=true;return}
+ if(confirm('将交给随课背单词预览，确认后才会新增。请勿传递私密信息。\n'+rows.map(r=>r.join(' · ')).join('\n')))
+  location.assign(Words.suike(rows))
+}
+el('play').onclick=()=>{const rows=update();if(!rows){el('editor').open=true;return}
+ const hash='#v1='+Words.encode(rows)
+ history.replaceState(null,'',location.href.split('#')[0]+hash)
+ location.assign('./round.html'+hash)}
+function makeFile(rows){return new File([Words.csv(rows)],'Coco-词单.csv',{type:'text/csv'})}
+function save(rows){const a=document.createElement('a'),f=makeFile(rows);a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+el('save').onclick=()=>{try{const rows=update();if(rows)save(rows)}catch(e){msg.textContent=e.message}}
+el('send').onclick=async()=>{
+ const rows=update();if(!rows){el('editor').open=true;return}
+ if(!confirm('收件人可以看到以下单词和释义。请确认没有个人信息。\n'+rows.map(r=>r.join(' · ')).join('\n')))return
+ try{
+ const text='Coco 拼写大冒险 · 一起挑战这 '+rows.length+' 个词！'
+ if(location.protocol!=='https:'||/^(localhost|127\.|\[::1\])/.test(location.hostname)){
+  const files=[makeFile(rows)]
+  if(navigator.canShare?.({files})){await navigator.share({files,text});return}
+  save(rows);msg.textContent='本地试玩版已导出 CSV，可转发给安装同版的朋友。';return
+ }
+ const url=location.origin+location.pathname+'#v1='+Words.encode(rows)
+ history.replaceState(null,'',url)
+ if(navigator.share){
+  try{await navigator.share({text,url});return}
+  catch(e){if(e.name==='AbortError')return}
+ }
+ try{await navigator.clipboard.writeText(url);msg.textContent='链接已复制，粘贴到微信发给朋友即可。'}
+ catch{const c=el('copy');c.hidden=false;c.value=url;c.select();msg.textContent='请长按下方链接，完整复制到微信。'}
+ }catch(e){if(e.name!=='AbortError')msg.textContent='暂时无法分享，请检查词单后导出 CSV'}
+}
+</script></html>
