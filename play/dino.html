@@ -1015,7 +1015,7 @@ if(magic){
  stage.setAttribute('aria-label','上下拨动原木，拖入恐龙字母。拼对二十个词逃脱霸王龙。')
 
  $('choose').querySelector('h2').textContent='恐龙时代 · 滚木大逃亡'+(trial?' · 试玩':'')
- $('choose').querySelector('p').textContent='霸王龙在追你！拼对一个词就向前冲刺，连着拼对还能向它甩泥巴。点中文重听，拖恐龙字母入格，双击取回。拼满 20 词逃出丛林。'
+ $('choose').querySelector('p').textContent='领先距离到 0 米，霸王龙就追上你了！拼对一词拉开 3.7 米，连续拼对还能甩泥巴让它暂停追赶。点中文重听，拖恐龙字母入格，双击取回。拼满 20 词逃出丛林。'
 
 }else if(silk){
  document.body.classList.add('candy','silk')
@@ -2422,7 +2422,7 @@ const runners=new Image()
 const sceneReady=Promise.all([timber,runners].map((el,i)=>new Promise((resolve,reject)=>{
  el.onload=()=>{if(i){runnerTexture.image=runners;runnerTexture.colorSpace=T.SRGBColorSpace;runnerTexture.needsUpdate=true}else{surface();endGrain()}resolve()}
  el.onerror=reject
- el.src=i?'./dino-stride.webp':'./dino-wood.webp'
+ el.src=i?'./dino-toward.webp':'./dino-wood.webp'
 })))
 
 const preparedPaint=[]
@@ -9336,14 +9336,15 @@ function buildWitch(){
 // Distance is measured in metres. Neither the camera nor the log changes scale in a chase.
 let lead=19,peak=25,freezeUntil=-1,comboAt=-20,bonusAt=-20
 function startChase(){
- const frames=[[22,9,291,281],[344,17,276,284],[668,23,250,279],[977,12,263,280],[33,322,262,269],[354,324,249,291],[682,329,225,285],[986,322,254,284],[12,657,299,228],[326,660,299,227],[640,662,300,226],[958,653,293,233],[14,967,298,203],[330,972,295,236],[640,975,299,231],[952,967,300,237]]
+ // Fixed cell origins preserve shoulder and hip alignment across the
+ // full front-facing stride and the over-shoulder glance.
  const tex=runnerTexture
- // Atlas rows 0–1 are profile, 2–3 glance back and 4–5 the predator.
- const sole=[[430,428,425,381,423,421,424,383],[429,429,427,383,424,422,427,383]]
- const swingLift=[.028,0,0,.125,.024,0,0,.123]
+ const sole=[436,438,437,417,438,437,437,421]
+ const steps=[7,4,1,2,3,5,5,6]
+ const lift=[.074,0,0,.018,.074,0,0,.018]
  const actors=[0,1].map(i=>{
-  const m=mesh(valley,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:i?.12:.51}))
-  m.renderOrder=8+i
+  const m=mesh(valley,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:i?.23:.57}))
+  m.renderOrder=9-i // The runner stays in front when their silhouettes overlap.
   return m
  })
  function poseFrame(m,u,v,w,h){
@@ -9351,28 +9352,28 @@ function startChase(){
   for(let i=0;i<4;i++)uv.setXY(i,(u+i%2*w)/1280,1-(v+(i<2?0:h))/1920)
   uv.needsUpdate=true
  }
- function runner(phase,back,foot,h,loss){
-  const actor=actors[0],side=back?1:0
-  // The two sprite sequences register on identical hip and shoulder axes.
-  poseFrame(actor,phase%4*320+2,(side*2+(phase>>2))*320+2,316,316)
-  const px=h/413,air=reduce?0:swingLift[phase]
+ function runner(phase,back,foot,h,loss,win){
+  const mirror=phase===5&&!back
+  const actor=actors[0],frame=mirror?4:steps[phase],row=(back?2:0)+(frame>>2)
+  poseFrame(actor,(frame%4)*320+(mirror?318:2),row*320+2,mirror?-316:316,316)
+  const px=h/432,air=reduce?0:lift[phase]
   actor.scale.setScalar(px*443.5*316/320)
-  actor.rotation.z=loss*.25
-  actor.position.set(foot.x,foot.y+px*(sole[side][phase]-221.75)+h*air,foot.z+.22)
-  shadows[0].position.set(foot.x+h*(reduce?0:[.17,0,-.21,0,.17,0,-.21,0][phase]),foot.y+.005,foot.z+.42)
-  shadows[0].scale.set(h*(air>.07?.64:.86),.235,1)
-  shadows[0].material.opacity=1-3*air
+  actor.rotation.z=loss*.13
+  actor.position.set(foot.x,foot.y+px*(sole[frame]-221.75)+h*air,foot.z+.22)
+  shadows[0].position.set(foot.x+(phase<4?-.11:.11)*h,rollerY+rad*zoomY-.01,.75)
+  shadows[0].scale.set(h*.65,.22,1)
+  shadows[0].material.opacity=(1-3*air)*(1-win)
  }
- function rex(phase,snout,top,width,z,stun){
-  // Register the jaw and crown, so changes in stride length never move the
-  // dinosaur's face. The lower legs disappear naturally behind the log.
-  const actor=actors[1],[u,v,w,h]=frames[8+phase],k=1280/1254
-  poseFrame(actor,(u+.5)*k,1280+(v-627+.5)*k,(w-1)*k,(h-1)*k)
-  const bob=reduce?0:.052*sin(dinoStep*PI/2)
-  actor.scale.set(width,width*h/w,1)
-  actor.position.set(snout-width*.5,top-width*h/w*.5+bob,z)
-  actor.rotation.z=stun&&!reduce?.046*sin(time*23):0
-  shadows[1].position.set(actor.position.x,top-width*h/w,z-.1)
+ function rex(phase,x,top,width,z,stun){
+  const actor=actors[1]
+  poseFrame(actor,phase%4*320+1,(4+(phase>>2))*320+1,318,318)
+  actor.scale.set(width,width,1)
+  // Compensate for the six-percent variation in crown height in the atlas.
+  const crown=[7,29,0,21,10,35,9,23][phase]/443.5
+  const bob=reduce?0:.085*sin(dinoStep*PI/2)
+  actor.position.set(x,top-width*(.5-crown)+bob,z)
+  actor.rotation.z=stun&&!reduce?.058*sin(time*23):0
+  shadows[1].position.set(x,top-width,z-.1)
   shadows[1].scale.set(width,.46,1)
  }
  const [shade,pen]=makeMap(256,64)
@@ -9406,21 +9407,30 @@ function startChase(){
   const stun=time<freezeUntil
   shown=mix(shown,lead,1-Math.exp(-6*dt))
   const danger=1-shown/peak
-  const foot=fromLog(2.68+dash*.38+win*10,rad*.992,.24)
-  const x=foot.x,y=foot.y,bottom=rollerY-rad*zoomY
-  const room=H/2-y
-  const h=Math.min(room*.692,zoomX*2.25,3.23)
-  const behind=-8+danger*3.1,depth=1-behind/lens.position.z
-  const reach=zoomX*(2.68-4.42*(1-danger))-.47*h+loss*.25-win*W
-  const nose=reach*depth
-  const width=Math.min(zoomX*(5.58+1.22*danger),h*(2.62+.68*danger))*depth
-  const top=(y+Math.min(room-.35,zoomX*4.12,h*(1.55+.14*danger)))*depth
-  runStep+=dt*(13+danger*3+dash*6)
-  if(!stun)dinoStep+=dt*(10+danger*4)
-  const phase=reduce?1:Math.floor(runStep)%8
-  const glance=!reduce&&(stun||loss>0||time%(danger>.74?2.5:5.1)>(danger>.74?1.54:4.41))
-  runner(phase,glance,foot,h,loss)
-  rex(reduce?1:Math.floor(dinoStep)%8,nose,top,width,behind,stun)
+  // Positive Z points into the lens. Keep the runner in one lane on the
+  // crown, varying stride depth instead of moving sideways along the axle.
+  const lane=1.12*zoomX
+  const ground=rollerY+rad*zoomY
+  const room=H/2-ground
+  const h=Math.min(room*.718,zoomX*2.47,3.33)
+  const bottom=rollerY-rad*zoomY
+  const leap=reduce?0:win,panic=reduce?0:loss
+  const foot=fromLog(1.12,rad*.99,.28)
+  foot.x=lane*(1-leap)+(!reduce?.035*h*sin(runStep*PI/4):0)
+  foot.y+=h*(.085*sin(PI*dash)+.15*sin(PI*panic)+.78*leap-2.95*leap*leap)
+  foot.z+=dash*4.2+leap*45
+  const x=foot.x,y=foot.y
+  const behind=-20+danger*15+panic*1.4-win*20,depth=1-behind/lens.position.z
+  const width=Math.min(zoomX*5.55,h*2.72)*1.045
+  const offset=zoomX*(3.98-2.46*danger-.65*panic)
+  const rexX=(lane-offset)*depth-width*.18
+  const top=(ground+Math.min(room-.34,zoomX*4.0,h*(1.29+.29*danger)))*depth
+  if(!ended||ended.win||end<.34)runStep+=dt*(13+danger*3+dash*6)
+  if(!stun&&(!ended||end<.55))dinoStep+=dt*(9+danger*3)
+  const phase=reduce?1:loss>.57?1:Math.floor(runStep)%8
+  const glance=!reduce&&!win&&(stun||loss>0||time%(danger>.74?2.5:5.1)>(danger>.74?1.54:4.41))
+  runner(phase,glance,foot,h,panic,leap)
+  rex(reduce?1:Math.floor(dinoStep)%8,rexX,top,width,behind,stun)
   shadows[2].position.set(0,bottom-.01,-3.7);shadows[2].scale.set(15.2*zoomX,2.02,1)
   shadows[3].position.set(0,bottom-.125,-2.1);shadows[3].scale.set(13.24*zoomX,1.46,1)
   shadows[4].position.set(0,-5.88-beltOffset,-.25);shadows[4].scale.set(14.1,1.04,1)
@@ -9433,8 +9443,8 @@ function startChase(){
    const radius=(mud?.102:atSole?.06:.095)*(.46+a)*sin(t*PI)
    o.scale.set(radius*1.48,radius,radius)
    o.rotation.z=t*8
-   if(mud)o.position.set(mix(x,(nose-.09*width)/depth,t)+s*.22,mix(y,(top-.18*width)/depth,t)+sin(t*PI)*(1.22+a),3.7)
-   else if(atSole)o.position.set(x-t*(.8+1.7*r),y+sin(t*PI)*.63*a,foot.z+.45)
+   if(mud)o.position.set(mix(x,rexX+.22*width,t)+s*.21,mix(y,(top-.24*width),t)+sin(t*PI)*(1.24+a),mix(.5,behind+.32,t))
+   else if(atSole)o.position.set(lane+(j%2?1:-1)*(.29+t*(.43+1.08*r)),ground+sin(t*PI)*.68*a,.48-t*1.65)
    else o.position.set((j%2?1:-1)*(4.1*zoomX+t*(1.25+a*1.6)),bottom+.05+sin(t*PI)*1.2*r,2)
   }
  }
@@ -9448,11 +9458,11 @@ function dashAway(){
  status(combo?'连击！泥巴糊住了霸王龙的鼻子！':'冲刺！拉开距离 · +1 金币')
 }
 function renderMeter(){
- hudText($('count'),'领先 '+Math.ceil(lead)+' 米')
+ hudText($('count'),'领先 '+(lead>0?Math.ceil(lead):0)+' 米')
  hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<lead/peak*bars.length))
  meter.classList.toggle('danger',lead<6)
- hudText(clock,ended?.win?'逃出丛林！':time<freezeUntil?'霸王龙打了个喷嚏！':time-comboAt<.92?'加速冲刺！':lead<6?'快跑！要被追上了！':'拼对一个词就能冲刺')
+ hudText(clock,ended?(ended.win?'逃出丛林！':'被霸王龙追上了！'):time<freezeUntil?'霸王龙打了个喷嚏！':time-comboAt<.92?'加速冲刺！':lead<6?'快拼！要被追上了':'拼对加速，0 米被追上')
 }
 function pumpDelay(){return 12}
 function tickPressure(dt){
@@ -10455,7 +10465,7 @@ const recap=$('recap')
 function startRecap(){
  if(!ended.pending.length){showResult();return}
  recap.querySelector('img').src=$('lesson').querySelector('img').src
- $('recapTitle').textContent=ended.win?'通关啦！拼写回顾':'本局结束 · 拼写回顾'
+ $('recapTitle').textContent=ended.win?'通关啦！拼写回顾':'被霸王龙追上了 · 拼写回顾'
  ended.index=0
  recap.showModal()
  readCard()
@@ -10529,7 +10539,7 @@ function result(win){
   if(!win){cue(silk?'tick':'burn');bakeTray.update()}
   return
  }
- if(!win)cue('tick')
+ renderMeter();if(!win)cue('tick')
  if(false){
   if(candy&&!silk)cue('sugar')
   rowNodes.forEach((p,i)=>{
@@ -10553,7 +10563,7 @@ function burstFrame(){
  if(baking)bakeTray.update()
  animateCrow()
  falling.forEach(({b,v,speed,twist})=>{b.position.copy(v).addScaledVector(speed,t);b.position.y-=8*t*t;b.rotation.z=t*twist})
- if(!ended.shown&&t>(reduce?.3:1.2)){
+ if(!ended.shown&&t>(reduce?.3:1.55)){
   ended.shown=true
   startRecap()
  }
