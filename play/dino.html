@@ -4231,7 +4231,7 @@ function renderChase(){
  renderer.render(scene,cam)
 }
 const drumRoot=group(valley,0,center)
-drumRoot.rotation.set(0,.478,-.028,'ZXY')
+// Keep the axle parallel to the screen. Only the child drum spins on X.
 function fromLog(x,y,z){
  return drumRoot.localToWorld(v3(x,y,z))
 }
@@ -4899,7 +4899,7 @@ let lastPatch=null,focusLine=null,focusUntil=0
 const readable=w=>guided||revealed.has(w)
 function gridFit(i){
  const n=rows[i].length
- if(magic)return [.24,Math.min(1.19,7.48/n)]
+ if(magic)return [(clueWidth(i)+.115)/2,Math.min(1.15,7.48/n)]
  if(silk)return [.82,Math.min(W<14?1.21:1.09,7.29/n)]
  if(candy)return [.84,Math.min(1.06,7.37/n)]
  if(ocean){
@@ -4910,9 +4910,13 @@ function gridFit(i){
  return n>8?[.87,8.14/n]:n===8?[.74,.98]:n===7?[.23,1]:[0,1]
 }
 const gridStart=i=>gridFit(i)[0],gapX=i=>gridFit(i)[1]
-function clueBox(i){
+function clueWidth(i){
  const w=words[i],text=meanings[w]
  const width=ocean?clamp(readable(w)?text.length*.404+.346:1.33,1.17,1.398):readable(w)?clamp(text.length*.415+.34,1.15,1.77):1.64
+ return width
+}
+function clueBox(i){
+ const text=meanings[words[i]],width=clueWidth(i)
  const edge=gridStart(i)-gapX(i)*rows[i].length/2
  return {x:edge-.115-width/2,width,edge,text}
 }
@@ -4979,8 +4983,8 @@ function paintPufferSkin(atlas){
 // The same surface of revolution drives the mesh, touch projection and tile poses.
 // A gently elliptical Zeppelin shoulder meets two small brass rotary unions.
 function vialRadius(x){
- const bevel=Math.max(0,(Math.abs(x)-5.38)/.36)
- return baseRadius*(1-.013*(x/5.74)**4-.038*bevel**2)
+ const bevel=clamp((Math.abs(x)-5.22)/.52,0,1)
+ return baseRadius*(1-.105*(1-Math.sqrt(1-bevel*bevel)))
 }
 const jarSize=new T.Vector4(),roomUV=new T.Vector4(),tincture=new T.Vector3()
 const roomSampler={value:null}
@@ -8456,7 +8460,7 @@ function fitRoller(){
  const fit=frameHeight/((candy?radiusAt(0):rad)+.08)
  const space=Math.min(1.26,(W-.22)/12.52)
  const zoom=ocean?1+(space-1)*clamp((3.77-rad)/1.93,0,1):Math.min(frameWidth,fit)
- if(magic){zoomX=Math.min(frameWidth*1.063,1.88,(W-.48)/12.27);zoomY=Math.min(1.50,zoomX*1.18);drumRoot.scale.set(zoomX,zoomY,zoomY)}else{zoomX=zoomY=zoom;drumRoot.scale.setScalar(zoom)}
+ if(magic){zoomX=Math.min(frameWidth,1.72,(W-.45)/12.10);zoomY=Math.min(1.50,zoomX*1.18);drumRoot.scale.set(zoomX,zoomY,zoomY)}else{zoomX=zoomY=zoom;drumRoot.scale.setScalar(zoom)}
  drumRoot.position.y=rollerY
  crowRig.position.set(4.04*zoomX,wide?4.72:4.48+clamp((H-16)*.17,0,1.63),3.9)
  hose.scale.x=crowRig.position.x/4.04
@@ -9388,8 +9392,8 @@ function startChase(){
   actors[1].rotation.z=stun&&!reduce?.14*sin(time*23):0
   shadows[0].position.set(x,y+.006,foot.z+.38);shadows[0].scale.set(h*.93,.28,1)
   shadows[1].position.set(predator,road,behind-.1);shadows[1].scale.set(size*1.38,.46,1)
-  shadows[2].position.set(-.2,bottom-.01,-3.7);shadows[2].scale.set(15.2*zoomX,2.02,1)
-  shadows[3].position.set(-.17,bottom-.125,-2.1);shadows[3].scale.set(13.24*zoomX,1.46,1)
+  shadows[2].position.set(0,bottom-.01,-3.7);shadows[2].scale.set(15.2*zoomX,2.02,1)
+  shadows[3].position.set(0,bottom-.125,-2.1);shadows[3].scale.set(13.24*zoomX,1.46,1)
   shadows[4].position.set(0,-5.88-beltOffset,-.25);shadows[4].scale.set(14.1,1.04,1)
   shadows[2].material.opacity=.99
   for(const [j,{o,s,a,r}] of trail.entries()){
