@@ -7,7 +7,7 @@ window.CocoRank=(()=>{
  const select=b=>{if(!valid(b))throw Error();localStorage.setItem('coco.race.active',b)}
  function score(){
   let best=0
-  for(const [i,w] of ['sky','reef','candy','silk'].entries()){
+  for(const [i,w] of ['sky','reef','candy','silk','magic'].entries()){
    const mask=Number(localStorage.getItem(w+'-spelling.cleared.v1'))&127
    if(mask)best=i*7+32-Math.clz32(mask)
   }
