@@ -639,6 +639,8 @@ body.workshop.candy.silk #howfull{font-size:1em}
 body.workshop.candy.silk #meter #count{font-size:1.65em}
 body.workshop #sky{filter:none!important}
 
+body.workshop #modes{align-items:center}
+body.workshop #modes #pause{position:relative;inset:auto;margin:0 .12em 0 0;width:max(32px,2.25em);height:max(32px,2.25em);padding:0}
 
 </style>
 <body>
@@ -703,7 +705,7 @@ const travel=(()=>{
  const backdrop=document.getElementById('travelBackdrop').getContext('2d')
  const portrait=matchMedia('(max-aspect-ratio:999/1000)')
  const illustrations={
-  5:["./dino-valley.webp","./dino-valley.webp"],
+  5:["./dino-slope.webp","./dino-slope.webp"],
 
   4:["./load-silk.webp","./load-silk.webp"],
   1:['./load-sky.webp','./load-sky-tall.webp'],
@@ -987,12 +989,12 @@ if(ocean){
  $('choose').querySelector('h2').textContent='深海奇遇'+(reefPreview?' · 试玩':'')
  $('choose').querySelector('p').textContent='上下拨动河豚换行。章鱼用海草惹怒河豚，它气鼓鼓地涨大一圈就会多出一行。拼对单词消行，让它消消气！前三关看中文，第四关起双击补丁花 1 金币看中文。首领战共 20 词，分 2 盘，每盘 10 词。每拼对 2 词或喷墨 2 次，就会长出新贝壳。'
 }
-const magicRoom='./dino-valley.webp',magicTall=magicRoom
+const magicRoom='./dino-slope.webp',magicTall=magicRoom
 
 if(magic){
  document.body.classList.add('candy','silk','workshop')
  document.title='恐龙时代 · 滚木大逃亡 · Coco拼写大冒险'
- const backdrop=()=>{const s=$('sky').style;s.setProperty('background','center / cover no-repeat url("./dino-valley.webp")','important')};backdrop();listen(window,'resize',backdrop)
+ const backdrop=()=>{const s=$('sky').style;s.setProperty('background','center / cover no-repeat url("./dino-slope.webp")','important')};backdrop();listen(window,'resize',backdrop)
 
  stage.setAttribute('aria-label','上下拨动原木，拖入恐龙字母。拼对二十个词逃脱霸王龙。')
 
@@ -4209,7 +4211,53 @@ if(boss)board=newBoard()
 const center=.86,mod=(v,n)=>(v%n+n)%n
 let num=rows.length,slots=num,pitch=tau/slots,rad=num/tau
 let zoomX=1,zoomY=1
-const drumRoot=group(scene,0,center)
+// A physical lens for the log, running lane and cast shadows. The controls
+// and draggable foreground pieces keep their pixel-accurate orthographic camera.
+$('modes').prepend($('pause'))
+const valley=new T.Scene(),lens=new T.PerspectiveCamera(25,1,.25,110)
+valley.add(ambient.clone(),sun.clone())
+lens.position.z=63
+renderer.autoClear=false
+function frameValley(){
+ lens.aspect=W/H
+ lens.fov=360/PI*Math.atan(.5*H/lens.position.z)
+ lens.updateProjectionMatrix()
+ lens.updateMatrixWorld()
+}
+function renderChase(){
+ renderer.clear()
+ renderer.render(valley,lens)
+ renderer.clearDepth()
+ renderer.render(scene,cam)
+}
+const drumRoot=group(valley,0,center)
+drumRoot.rotation.set(0,.478,-.028,'ZXY')
+function fromLog(x,y,z){
+ return drumRoot.localToWorld(v3(x,y,z))
+}
+function toScreen(p){
+ const q=p.project(lens)
+ return q.set(q.x*W*.5,q.y*H*.5,2.67)
+}
+const pickRay=new T.Raycaster()
+function logPoint(x,y){
+ // Cast in drumRoot space, before the barrel's own rotation. Use the near
+ // intersection, then refine it for the bevel. No flat screen-space grid.
+ drumRoot.updateWorldMatrix(true,false)
+ pickRay.setFromCamera({x:2*x/W,y:2*y/H},lens)
+ const ray=pickRay.ray.applyMatrix4(new T.Matrix4().copy(drumRoot.matrixWorld).invert())
+ const o=ray.origin,d=ray.direction
+ const a=d.y*d.y+d.z*d.z,b=o.y*d.y+o.z*d.z
+ function contact(r){
+  const det=b*b-a*(o.y*o.y+o.z*o.z-r*r)
+  if(det<0)return null
+  return ray.at((-b-Math.sqrt(det))/a,v3(0,0))
+ }
+ const first=contact(rad+.06)
+ if(!first||Math.abs(first.x)>5.85)return null
+ return contact(radiusAt(first.x)+.06)
+}
+
 const drum=group(drumRoot),rowNodes=[],things=rows.map(r=>r.map(()=>null))
 let scroll=boss?0:1,goal=scroll,vel=0,hand=null,time=0,highlight=null,lastTap=null,solved=null
 let change=null,attention=null,paused=true,ended=null,cleared=0,remaining=pumpDelay(num),lastScoreAt=-10
@@ -4851,7 +4899,7 @@ let lastPatch=null,focusLine=null,focusUntil=0
 const readable=w=>guided||revealed.has(w)
 function gridFit(i){
  const n=rows[i].length
- if(magic)return [1.1,Math.min(1.22,7.61/n)]
+ if(magic)return [.24,Math.min(1.19,7.48/n)]
  if(silk)return [.82,Math.min(W<14?1.21:1.09,7.29/n)]
  if(candy)return [.84,Math.min(1.06,7.37/n)]
  if(ocean){
@@ -4931,8 +4979,8 @@ function paintPufferSkin(atlas){
 // The same surface of revolution drives the mesh, touch projection and tile poses.
 // A gently elliptical Zeppelin shoulder meets two small brass rotary unions.
 function vialRadius(x){
- const d=Math.max(0,Math.abs(x)-5.2)
- return baseRadius*(1-.025*Math.pow(x/5.74,4)-.17*d*d)
+ const bevel=Math.max(0,(Math.abs(x)-5.38)/.36)
+ return baseRadius*(1-.013*(x/5.74)**4-.038*bevel**2)
 }
 const jarSize=new T.Vector4(),roomUV=new T.Vector4(),tincture=new T.Vector3()
 const roomSampler={value:null}
@@ -6822,9 +6870,7 @@ for(let h=0;h<=segs;h++){
  if(candy){
   x=5.74*sin(a*PI*.5)
   radius=shape(x)
-  const left=soft(clamp((-x-4.70)/1.04,0,1))
-  x+=left*(.62+.67*cos(theta))+.025*cos(17*theta)*Math.abs(a)**6
-  radius*=1+.007*cos(theta*13)+.008*sin(theta*7+x)
+  radius*=1+(.005*cos(theta*13)+.006*sin(theta*7+x))*Math.min(1,(5.74-Math.abs(x))*4)
  }
  pos.push(x,radius*sin(theta),radius*cos(theta));uv.push(.5+x/12,h/segs)
  if(h<segs&&k<lon){let a=h*(lon+1)+k;indices.push(a,a+1,a+lon+1,a+1,a+lon+2,a+lon+1)}
@@ -6893,7 +6939,7 @@ function alignRows(count){
  slots=12;pitch=tau/slots
  rad=2.04
 
- if(!ocean&&change?.adding&&!change.replacing&&!reduce)rad+=candy?.166*sin(PI*change.gap)**2:.105*sin(PI*change.gap)**2
+ 
  if(ocean&&change?.adding&&!change.replacing&&!reduce)rad+=.044*sin(PI*change.gap)**2
  gas.scale.y=gas.scale.z=rad/baseRadius
  $('dock').style.setProperty('--rowOffset','calc('+Math.max(2.56,rad-.40)+' * var(--unit))') 
@@ -6978,14 +7024,11 @@ if(!ocean&&!candy)for(let s of [-1,1]){
  let wheel=group(gas,s*5.37,0,0);for(let k=0;k<12;k++){let a=k*PI/6;let tab=mesh(wheel,globe,'#f4dcad',0,1.98*sin(a),1.98*cos(a));tab.scale.set(.082,.068,.068)}
  pack(wheel)
 }
-// A beveled, oblique cut at the log's left end. Slide along the hull in lockstep with the grid.
+// The cut shares the axis and bevel of the bark, including during swipes.
 const [cut,grainPen]=makeMap(640,640)
-const rings=mesh(drumRoot,new T.CircleGeometry(1,100),new T.MeshStandardMaterial({map:cut,roughness:.96}),-5.12,0,0)
-const cutGeo=rings.geometry
-const endScale=group(drumRoot,-5.12,0,0)
-endScale.scale.set(.708,1.91,1)
-endScale.add(rings)
-rings.position.set(0,0,2.23)
+const rings=mesh(drum,new T.CircleGeometry(1,112),new T.MeshStandardMaterial({map:cut,roughness:.98,emissive:0x4b2310}),-5.74,0,0)
+rings.rotation.y=-PI/2
+rings.scale.setScalar(radiusAt(-5.74)*1.006)
 function endGrain(){
  grainPen.drawImage(timber,0,596,631,628,0,0,640,640)
  cut.needsUpdate=true
@@ -7642,7 +7685,7 @@ function toBelt(ch,k,origin){
 }
 function takeBack(src,b){
  pick=null;mark.visible=false;lastTap=null
- const origin=baking&&src.cell?v3(src.cell.x,src.cell.y,4.57):b.getWorldPosition(v3(0,0,0)),ch=b.ch
+ const origin=baking&&src.cell?v3(src.cell.x,src.cell.y,4.57):toScreen(b.getWorldPosition(v3(0,0,0))),ch=b.ch
  const gap=q.findIndex(o=>!o.ch)
  const needs=lastTrayNeeds()
  const exit=gap>=0?gap:needs.length?(trayStock(needs).spare[0]??0):0
@@ -7659,7 +7702,7 @@ function drop(i,k){
 }
 function aim(i,k){
  const a=front(i),x=pad(i,k),r=radiusAt(x)+.12
- return v3(x*zoomX,drumRoot.position.y+zoomY*r*sin(a),zoomY*r*cos(a))
+ return toScreen(fromLog(x,r*sin(a),r*cos(a)))
 }
 function moveFlights(){
  for(const f of [...flights]){
@@ -7857,15 +7900,16 @@ function beltZone(x,y){
 }
 function onDrum(e){
  const x=(e.clientX-innerWidth*.5)/scale,y=(innerHeight*.5-e.clientY)/scale
- return !boss&&num>1&&Math.abs(x)<5.66*zoomX&&Math.abs(y-drumRoot.position.y)<(radiusAt(x/zoomX)+.06)*zoomY
+ return num>1&&!!logPoint(x,y)
+
 }
 
 function locate(e,forDrop=false){let x=(e.clientX-innerWidth/2)/scale,y=(innerHeight/2-e.clientY)/scale
  const zone=!forDrop&&beltZone(x,y)
  if(zone)return zone
  if(boss)return gridHit(x,y)
- x/=zoomX;y=(y-drumRoot.position.y)/zoomY
- let a=Math.asin(clamp(y/(radiusAt(x)+.11),-1,1))
+ const surfaceHit=logPoint(x,y);if(!surfaceHit)return {ok:false};x=surfaceHit.x;y=surfaceHit.y
+ let a=Math.atan2(y,surfaceHit.z)
  let r=Math.round(scroll+a/pitch),i=mod(r,slots)
  if(change){
   i=nearestRow()
@@ -8405,14 +8449,14 @@ function fitRoller(){
  const wide=innerWidth/innerHeight>=1.5
  const phone=wide&&innerHeight<=650
  document.body.classList.toggle('wideFlight',wide)
- rollerY=wide?-.025:.12
+ frameValley();rollerY=wide?-.14:.08
  // Keep the entire roller isotropic. Only the framing changes as the cylinder fills.
  const frameWidth=wide?Math.min(W*(phone?.75:.71)/11.84,2.22):Math.min(1.23,(W-.55)/11.84)
  const frameHeight=candy?(wide?3.71:3.22):wide?4.26:3.50+Math.min(1,Math.max(0,H-15)*.12)
  const fit=frameHeight/((candy?radiusAt(0):rad)+.08)
  const space=Math.min(1.26,(W-.22)/12.52)
  const zoom=ocean?1+(space-1)*clamp((3.77-rad)/1.93,0,1):Math.min(frameWidth,fit)
- if(magic){zoomX=Math.min(frameWidth,1.7,(W-.35)/11.78);zoomY=Math.min(1.41,zoomX*1.17);drumRoot.scale.set(zoomX,zoomY,zoomY)}else{zoomX=zoomY=zoom;drumRoot.scale.setScalar(zoom)}
+ if(magic){zoomX=Math.min(frameWidth*1.063,1.88,(W-.48)/12.27);zoomY=Math.min(1.50,zoomX*1.18);drumRoot.scale.set(zoomX,zoomY,zoomY)}else{zoomX=zoomY=zoom;drumRoot.scale.setScalar(zoom)}
  drumRoot.position.y=rollerY
  crowRig.position.set(4.04*zoomX,wide?4.72:4.48+clamp((H-16)*.17,0,1.63),3.9)
  hose.scale.x=crowRig.position.x/4.04
@@ -9274,30 +9318,49 @@ let lead=19,peak=25,freezeUntil=-1,comboAt=-20,bonusAt=-20
 function startChase(){
  const frames=[[22,9,291,281],[344,17,276,284],[668,23,250,279],[977,12,263,280],[33,322,262,269],[354,324,249,291],[682,329,225,285],[986,322,254,284],[12,657,299,228],[326,660,299,227],[640,662,300,226],[958,653,293,233],[14,967,298,203],[330,972,295,236],[640,975,299,231],[952,967,300,237]]
  const tex=runnerTexture
+ let clearance
+ function measureHud(){
+  const bottom=$('modes').getBoundingClientRect().bottom
+  clearance=H/2-(bottom+4)/scale
+ }
+ measureHud()
+ listen(window,'resize',measureHud)
  const actors=[0,1].map(i=>{
-  const m=mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:.025}))
+  const m=mesh(valley,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,alphaTest:.025}))
   m.renderOrder=8+i
   return m
  })
- function step(m,index,x,y,h){
+ function step(m,index,x,y,h,depth){
   const [u,v,w,b]=frames[index],sz=h/(index<8?284:230),uv=m.geometry.attributes.uv
   for(let j=0;j<4;j++)uv.setXY(j,(u+(j%2)*w)/1254,1-(v+(j<2?0:b))/1254)
   uv.needsUpdate=true
   const lift=reduce?0:([0,4,7].includes(index%8)?.035:0)
   m.scale.set(w*sz,b*sz,1)
-  m.position.set(x,y+b*sz/2+h*lift,1)
+  m.position.set(x,y+b*sz/2+h*lift,depth)
  }
  const [shade,pen]=makeMap(256,64)
  const g=pen.createRadialGradient(128,32,0,128,32,128)
  g.addColorStop(0,'rgba(40,13,3,.78)');g.addColorStop(1,'rgba(30,7,0,0)')
  pen.scale(1,.25);pen.fillStyle=g;pen.fillRect(0,0,256,256)
- const shadows=[0,1,2].map(()=>mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false})))
+ const shadows=[0,1,2,3,4].map(()=>mesh(valley,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false})))
+ // Broad ambient shadow plus a short, denser strip along the whole contact line.
+ const [contact,brush]=makeMap(512,96)
+ for(let i=0;i<32;i++){
+  const k=i/32
+  brush.fillStyle='rgba(35,12,4,.085)'
+  brush.beginPath()
+  brush.ellipse(256,48,250-62*k,45*(1-k)**2+2,0,0,tau)
+  brush.fill()
+ }
+ shadows[3].material.map=contact
+ shadows[4].material.map=contact
+ shadows[4].material.opacity=.75
  const random=rng(610)
  const trail=Array.from({length:44},(_,i)=>{
-  const o=mesh(scene,globe,['#d49848','#e9ba69','#eab870','#98af24','#fed26b'][i%5])
+  const o=mesh(valley,globe,['#d49848','#e9ba69','#eab870','#98af24','#fed26b'][i%5])
   return {o,s:random(),a:random(),r:random()}
  })
- let last=0,shown=lead,runStep=0,dinoStep=0,spin=0
+ let last=0,shown=lead,runStep=0,dinoStep=0
  function pose(){
   const dt=Math.max(0,Math.min(.18,time-last));last=time
   const end=ended?clamp((time-ended.start)/1.18,0,1):0
@@ -9306,25 +9369,29 @@ function startChase(){
   const stun=time<freezeUntil
   shown=mix(shown,lead,1-Math.exp(-6*dt))
   const danger=1-shown/peak
-  const top=rollerY+rad*zoomY, bottom=rollerY-rad*zoomY
-  const room=Math.min(4.8,H/2-top-.18),wide=W>19
-  const h=Math.min(room*.85,zoomX*(W<14?2.5:2.84))
-  const size=Math.min(h*(.85+.32*danger),room*.95,W<14?2.58:4.3)
-  const x=zoomX*2.48+dash*.52+win*W*.6
-  const gap=zoomX*5.83*(1-danger)
-  const predator=x-gap-.31*h-.59*size-loss*.68-win*W*.72
-  const y=top-.066
+  const foot=fromLog(2.25+dash*.38+win*10,rad*.992,.24)
+  const x=foot.x,y=foot.y, bottom=rollerY-rad*zoomY
+  const room=Math.min(4.9,H/2-y-.2)
+  const h=Math.min(room*.83,zoomX*(W<14?2.53:2.77))
+  // The dinosaur is on the uphill trail, behind the far edge of the cylinder.
+  // Its feet become occluded first, then it grows as it closes the gap.
+  const behind=-8+danger*3.1
+  const predator=zoomX*(-6.02+6.82*danger+loss*.64)-win*W
+  const road=bottom+rad*zoomY*(1.87-.44*danger)
+  const maxHeight=(clearance*(1-behind/lens.position.z)-road)/1.08
+  const size=Math.min(h*(1.13+.41*danger),room*1.25,W<14?3.47:5.15,Math.max(2.4,maxHeight))
   runStep+=dt*(13+danger*3+dash*6)
   if(!stun)dinoStep+=dt*(10+danger*4)
-  spin+=dt*(1.94+.47*danger+dash*1.8)
-  step(actors[0],reduce?0:Math.floor(runStep)%8,x,y,h)
-  step(actors[1],8+(reduce?1:Math.floor(dinoStep)%8),predator,y-.12,size)
+  step(actors[0],reduce?0:Math.floor(runStep)%8,x,y,h,foot.z+.18)
+  step(actors[1],8+(reduce?1:Math.floor(dinoStep)%8),predator,road,size,behind)
   actors[0].rotation.z=reduce?0:.026*sin(6*time)+.055*danger*sin(13*time)+loss*.35
   actors[1].rotation.z=stun&&!reduce?.14*sin(time*23):0
-  shadows[0].position.set(x,y+.01,1.1);shadows[0].scale.set(h*1.23,.31,1)
-  shadows[1].position.set(predator,y-.1,1.1);shadows[1].scale.set(size*1.38,.46,1)
-  shadows[2].position.set(0,bottom-.08,-1);shadows[2].scale.set(13*zoomX,.94,1)
-  rings.rotation.z=reduce?0:spin+.38*scroll
+  shadows[0].position.set(x,y+.006,foot.z+.38);shadows[0].scale.set(h*.93,.28,1)
+  shadows[1].position.set(predator,road,behind-.1);shadows[1].scale.set(size*1.38,.46,1)
+  shadows[2].position.set(-.2,bottom-.01,-3.7);shadows[2].scale.set(15.2*zoomX,2.02,1)
+  shadows[3].position.set(-.17,bottom-.125,-2.1);shadows[3].scale.set(13.24*zoomX,1.46,1)
+  shadows[4].position.set(0,-5.88-beltOffset,-.25);shadows[4].scale.set(14.1,1.04,1)
+  shadows[2].material.opacity=.99
   for(const [j,{o,s,a,r}] of trail.entries()){
    const mud=j<10, foot=j>=32
    const t=mud?(time-bonusAt-r*.13)/.63:(s+time*(foot?2.6:.87+.88*r))%1
@@ -9334,7 +9401,7 @@ function startChase(){
    o.scale.set(radius*1.48,radius,radius)
    o.rotation.z=t*8
    if(mud)o.position.set(mix(x,predator+.36*size,t)+s*.32,y+size*.6*t+sin(t*PI)*(1.55+a),3.7)
-   else if(foot)o.position.set(x-t*(.8+1.7*r),y+sin(t*PI)*.63*a,1.42)
+   else if(foot)o.position.set(x-t*(.8+1.7*r),y+sin(t*PI)*.63*a,foot.z+.45)
    else o.position.set((j%2?1:-1)*(4.1*zoomX+t*(1.25+a*1.6)),bottom+.05+sin(t*PI)*1.2*r,2)
   }
  }
@@ -10700,7 +10767,7 @@ function drawFrame(dt,elapsed=dt){
  if(candyRoom){gumWindow.value.set(W,H);stretchTime.value=reduce?0:time}
  if(ocean&&!reduce)waterPhase.value=time*.42
  if(!paused&&!ended){if(boss)bossFrame(dt,elapsed);else tickPressure(dt)}
- if(ended){controls.hidden=true;burstFrame();updateSkin();renderer.render(scene,cam);return}
+ if(ended){controls.hidden=true;burstFrame();updateSkin();renderChase();return}
  if(num<slots&&!change){goal=clamp(goal,0,num-1);if(hand?.move)scroll=clamp(scroll,-.35,num-.65)}
  if(!hand?.rollable){
   // Exact, critically damped response at any display refresh rate.
@@ -10773,7 +10840,7 @@ function drawFrame(dt,elapsed=dt){
   }else catchShadow.w=0
  }
  updateSkin()
- renderer.render(scene,cam)
+ renderChase()
 }
 const lessonKey='coco.tutorial.1'
 // The centred guided row has a single answer. Free spelling has no target to announce.
