@@ -150,7 +150,21 @@
 #study:active{transform:translateY(3px)}
 #startGame:enabled:hover{filter:brightness(1.07)}
 #startGame:active{transform:translate(-50%,4px)}
-#startGame:focus-visible{outline:4px solid white;outline-offset:9px}
+#startGame:focus-visible,#coverMap:focus-visible{outline:4px solid white;outline-offset:9px}
+#intro.returning:not([hidden]){display:flex;align-items:flex-end;justify-content:center;gap:clamp(12px,2vw,22px);padding:0 8px max(4.5vh,calc(env(safe-area-inset-bottom) + 13px))}
+#intro.returning #startGame,#coverMap{position:relative;bottom:auto;left:auto;transform:none;white-space:nowrap}
+#intro.returning #startGame{font-size:clamp(18px,min(5.7vw,3.2vh),29px);padding:.34em 1.12em .32em;letter-spacing:.04em}
+#startGame small{display:block;font:800 clamp(12px,min(3.35vw,1.95vh),16px)/1.35 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:0;color:#594010;margin-top:2px}
+#coverMap{font:900 clamp(15px,min(4.2vw,2.45vh),21px)/1.3 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.04em;color:#fff9da;background:linear-gradient(#2889ac,#145878);border:3px solid #fff2bf;border-radius:60px;padding:.58em 1em;box-shadow:0 4px #123f55,0 8px 15px #00294266;cursor:pointer;margin-bottom:4px}
+#coverMap:enabled:hover{filter:brightness(1.12)}
+#intro.returning #startGame:active,#coverMap:active{transform:translateY(3px)}
+#openRanking~#study{left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 49px);font-size:14px}
+@media(orientation:landscape){
+ #openRanking~#study{top:auto;bottom:max(5vh,calc(env(safe-area-inset-bottom) + 15px))}
+}
+@media(orientation:landscape) and (max-width:565px){
+ #intro.returning #study{bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px))}
+}
 #lesson,#panel.won{width:min(91vw,400px);padding:clamp(12px,3vh,26px);border:4px solid #fff;border-radius:32px;background:linear-gradient(#c9f5ff,#fff9e9 53%);text-align:center;color:#16455a;box-shadow:0 9px 0 #207087,0 20px 50px #09364e60;text-shadow:none}
 #lesson::backdrop{background:#06334c80}
 #panel.won{margin:auto;inset:0;height:max-content;max-height:94dvh;place-content:start center;gap:8px;box-shadow:0 9px 0 #207087,0 0 0 110vmax #10374b99}
@@ -613,9 +627,19 @@ body.workshop.candy.silk.baking #sky{filter:saturate(.89) brightness(.67)}
 </section>
 <script data-loading>
 "use strict";
-// Progress belongs to a world. Keep existing cloud saves and hashes intact.
+// Preserve the original per-world masks, including saves made before the cover had Continue.
+const sessionMedals=new Map()
 function readMedals(key){
- try{return Number(localStorage.getItem(key))&127}catch{return 0}
+ let mask=sessionMedals.get(key)||0
+ try{
+  const n=Number(localStorage.getItem(key))
+  if(Number.isInteger(n)&&n>0&&n<=127)mask|=n
+ }catch{}
+ return mask
+}
+function recordMedals(key,mask){
+ try{localStorage.setItem(key,String(mask));sessionMedals.delete(key);return true}
+ catch{sessionMedals.set(key,mask);return false}
 }
 const examKey='coco.six.v1'
 const skyKey='sky-spelling.cleared.v1',seaKey='reef-spelling.cleared.v1'
@@ -626,6 +650,31 @@ const magicKey='magic-spelling.cleared.v1'
 const canBrew=()=>!!((readMedals(silkKey)|(history.state?.silkMedals||0))&64)
 const canWeave=()=>!!((readMedals(sugarKey)|(history.state?.sugarMedals||0))&64)
 const canBake=()=>!!((readMedals(seaKey)|(history.state?.seaMedals||0))&64)
+const adventureKeys=[skyKey,seaKey,sugarKey,silkKey,magicKey]
+const medalFields=['skyMedals','seaMedals','sugarMedals','silkMedals','magicMedals']
+const adventureHashes=['#stage-','#reef-','#candy-','#silk-','#magic-']
+const trialKey=i=>'coco.trial.'+adventureKeys[i]
+const lastTrialKey='coco.trial.lastWorld.v1'
+function lastTrial(){
+ let i=0
+ try{i=Number(localStorage.getItem(lastTrialKey))}catch{}
+ if(!Number.isInteger(i)||i<1||i>=adventureKeys.length)return null
+ const mask=readMedals(trialKey(i))&63
+ return mask?{i,n:nextLevel(mask)}:null
+}
+// Each bit is one completed stage. Stop at the boss after six wins.
+const nextLevel=mask=>Math.min(7,1+(32-Math.clz32(mask)))
+function adventureProgress(){
+ const record={}
+ medalFields.forEach((field,i)=>{record[field]=readMedals(adventureKeys[i])|((history.state?.[field]||0)&127)})
+ return record
+}
+function continueAt(record){
+ let i=0
+ while(i+1<adventureKeys.length&&(record[medalFields[i]]&64))i++
+ const mask=record[medalFields[i]]
+ return i||mask?{i,n:nextLevel(mask),finished:!!(mask&64)}:null
+}
 function currentRoute(){
 const exam=/^#exam-[1-7]$/.test(location.hash)
 const reefPreview=(new URLSearchParams(location.search).get('trial')==='reef')&&(!location.hash||location.hash.startsWith('#reef-'))
@@ -642,6 +691,29 @@ const island=magic?4:silk?3:candy?2:ocean?1:0
 const resumeLevel=exam||ocean||candy||!!history.state?.cocoContinue
 return {exam,ocean,candy,silk,magic,magicPreview,silkPreview,reefPreview,candyPreview,trial,island,resumeLevel}
 }
+// Resolve a returning link before the loader selects artwork and the free-spelling dictionary.
+// In-game level selections use mountGame directly and always honor an explicit replay.
+function resumeVisit(){
+ const {trial,island:i,exam}=currentRoute()
+ if(exam)return
+ const prefix=adventureHashes[i]
+ const n=Number(location.hash.slice(prefix.length))||1
+ if(!Number.isInteger(n)||n<1||n>7)return
+ if(trial){
+  // A trial boss shortcut never counts as clearing levels 1–6.
+  const saved=readMedals(trialKey(i))&63
+  if(n!==7&&(n===1||(saved&(1<<(n-1))))&&nextLevel(saved)>n)
+   history.replaceState({},'',prefix+nextLevel(saved))
+  return
+ }
+ if(!location.hash.startsWith(prefix))return
+ const record=adventureProgress(),mask=record[medalFields[i]]
+ if(!(mask&(1<<(n-1))))return
+ const dest=continueAt(record)
+ if(!dest||(n===7&&history.state?.wonStage!==location.hash))return
+ history.replaceState({...record,cocoContinue:true,medals:record[medalFields[dest.i]]},'',adventureHashes[dest.i]+dest.n)
+}
+resumeVisit()
 const travel=(()=>{
  const screen=document.getElementById('worldLoader'),art=document.getElementById('travelArt')
  const backdrop=document.getElementById('travelBackdrop').getContext('2d')
@@ -709,7 +781,7 @@ const travel=(()=>{
  <p id="metricsHint">记录随机编号、关卡、活跃时长、结果和单词对错次数，忽略误拼内容。仅在本机保留近 30 天内最多 200 局。关闭后清除本机统计和编号。</p>
  <button id="metricsExport" type="button" disabled>导出 JSON</button>
 </details>
-<a id="openRanking" href="./board.html" style="position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:2;text-decoration:none;border-radius:24px;padding:10px 14px;background:#fff3cb;color:#174660;font:bold 15px system-ui">🏆 好友榜</a><button id="startGame" disabled>原版冒险</button><button id="study" disabled>六上百词　›</button></section>
+<a id="openRanking" href="./board.html" style="position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:2;text-decoration:none;border-radius:24px;padding:10px 14px;background:#fff3cb;color:#174660;font:bold 15px system-ui">🏆 好友榜</a><button id="startGame" disabled>原版冒险</button><button type="button" id="coverMap" hidden disabled>世界地图</button><button id="study" disabled>六上百词　›</button></section>
 <dialog id="atlas" aria-labelledby="atlasTitle">
  <div id="atlasArt">
   <picture><source media="(orientation:portrait)" srcset="./atlas-tall.webp"><img id="archipelago" src="./atlas.webp" alt="" fetchpriority="low"></picture>
@@ -4173,10 +4245,10 @@ const STAGES=exam?studyGroups.map((group,i)=>[
   ['初识云端','顺风飞行','穿过云层','逆风航线','暴风前夜','天际追逐','风暴云阵']
  return [labels[i],...values]
 })
-const completedKey=magic?magicKey:silk?silkKey:candy?sugarKey:exam?examKey:ocean?seaKey:skyKey
-let medals=exam||trial?0:(history.state?.cocoContinue?history.state.medals:history.state?.[magic?'magicMedals':silk?'silkMedals':candy?'sugarMedals':ocean?'seaMedals':'skyMedals'])&127
-if(!trial)try{medals|=(Number(localStorage.getItem(completedKey))||0)&127}catch{}
-const highest=()=>exam||trial?7:Math.min(7,1+32-Math.clz32(medals))
+const completedKey=exam?examKey:trial?trialKey(island):adventureKeys[island]
+let medals=exam&&trial?0:readMedals(completedKey)
+if(!exam&&!trial)medals|=adventureProgress()[medalFields[island]]
+const highest=()=>exam||trial?7:nextLevel(medals)
 const stagePrefix=magic?'#magic-':silk?'#silk-':candy?'#candy-':exam?'#exam-':ocean?'#reef-':'#stage-'
 const requested=exam?Number(location.hash.slice(-1)):Number(location.hash.match(magic?/^#magic-([1-7])$/:silk?/^#silk-([1-7])$/:candy?/^#candy-([1-7])$/:ocean?/^#reef-([1-7])$/:/^#stage-([1-7])$/)?.[1]||1)
 const level=Math.min(highest(),requested)
@@ -4932,11 +5004,8 @@ $('task').textContent=guided?'点中文重听':boss?(candy?'金边格横竖共�
 $('which').textContent=label(level)+'　'+stageName+' ▾'
 const winAllExam=()=>exam&&medals===127
 function progressState(){
- const record={}
- for(const [i,key] of [skyKey,seaKey,sugarKey,silkKey,magicKey].entries()){
-  const field=['skyMedals','seaMedals','sugarMedals','silkMedals','magicMedals'][i]
-  record[field]=readMedals(key)|(history.state?.[field]||0)|(!exam&&!trial&&i===island?medals:0)
- }
+ const record=adventureProgress()
+ if(!exam&&!trial)record[medalFields[island]]|=medals
  return record
 }
 function go(n,carry=false){
@@ -4947,8 +5016,9 @@ function go(n,carry=false){
 function switchWorld(i){
  const saved=progressState()
  if(i===4&&!(saved.silkMedals&64)||i===3&&!(saved.sugarMedals&64)||i===1&&!(saved.skyMedals&64)&&!canDive()||i===2&&!(saved.seaMedals&64))return
- const h=['#stage-1','#reef-1','#candy-1','#silk-1','#magic-1'][i]
- history.replaceState({...saved,cocoContinue:true,medals:[saved.skyMedals,saved.seaMedals,saved.sugarMedals,saved.silkMedals,saved.magicMedals][i],run:carryRun()},'',h)
+ const mask=saved[medalFields[i]]
+ const h=adventureHashes[i]+nextLevel(mask)
+ history.replaceState({...saved,cocoContinue:true,medals:mask,run:carryRun()},'',h)
  nextStage()
 }
 function worldButton(){
@@ -10511,7 +10581,12 @@ function result(win){
   ended.bonus=boss?10:5;coins+=ended.bonus;refreshShop()
   ended.newSlot=!trial&&!(medals&(1<<(level-1)))
   medals|=1<<(level-1)
-  if(!trial)try{medals|=Number(localStorage.getItem(completedKey))&127;localStorage.setItem(completedKey,medals)}catch{}
+  if(!(trial&&exam)){
+   medals|=readMedals(completedKey)
+   ended.temporary=!recordMedals(completedKey,medals)
+   if(trial&&!boss)try{localStorage.setItem(lastTrialKey,String(island))}catch{}
+  }
+  if(!trial&&!exam)history.replaceState({...progressState(),wonStage:location.hash},'')
   if(!trial&&!exam)window.CocoRank?.sync()
   const next=$('list').children[level]
   worldButton()
@@ -10938,8 +11013,9 @@ function celebrate(){
  const bonus=ended.bonus
  panel.classList.add('won')
  showPanel(magic&&boss?'夺回了 20 页！':silk&&boss?'小虫们都脱险啦！':baking?'两盘曲奇出炉啦！':trial&&boss?'击退了章鱼！':winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
- (arcade?rush.points+' 分 · ':'')+'拼对 '+cleared+' 个词　·　拼词 +'+(arcade?rush.gold:cleared)+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins+(ended.newSlot?'\n首次通关 · 本模式永久槽位 +1（共 '+(freeSlots+1)+' 格）':''),
+ (arcade?rush.points+' 分 · ':'')+'拼对 '+cleared+' 个词　·　拼词 +'+(arcade?rush.gold:cleared)+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins+(ended.newSlot&&!ended.temporary?'\n首次通关 · 本模式永久槽位 +1（共 '+(freeSlots+1)+' 格）':''),
  exam&&level===7?'再练第一关':boss?(trial||magic?'重新挑战':silk?'进入女巫的怪药房':candy?'进入林间茧房':ocean?'进入糖果工厂':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
+ if(ended.temporary)panel.querySelector('p').textContent+='\n浏览器无法保存，进度仅在本页有效。'
  if(reduce)return
  for(let i=0;i<54;i++){
   const coin=i%3===0,el=document.createElement('i')
@@ -11045,7 +11121,7 @@ function enterIsland(i){
  if(mapOrigin==='brew'&&i!==4||mapOrigin==='weave'&&i!==3||!worldMap.open||islands[i].disabled||mapOrigin==='dive'&&i!==1||mapOrigin==='bake'&&i!==2)return
  clearTimeout(mapTimer)
  worldMap.close()
- if(i!==island){switchWorld(i);return}
+ if(i!==island||(mapOrigin==='start'&&nextLevel(progressState()[medalFields[i]])!==level)){switchWorld(i);return}
  if(mapOrigin==='menu')closeMenu()
  else {
   unlock()
@@ -11085,9 +11161,44 @@ if(resumeLevel){
  const cover=$('coverArt')
  cover.replaceWith(cover.content)
  introScreen.hidden=false
- startGame.onclick=()=>{
+ const coverMap=$('coverMap')
+ function coverDestination(){
+  const saved=continueAt(progressState())
+  if(saved||new URLSearchParams(location.search).get('game')==='1')return saved
+  const preview=lastTrial()
+  return preview&&{...preview,preview:true}
+ }
+ function refreshContinue(){
+  const dest=coverDestination()
+  introScreen.classList.toggle('returning',!!dest)
+  coverMap.hidden=!dest
+  coverMap.textContent=dest?.preview?'正式冒险':'世界地图'
+  startGame.textContent=!dest?'原版冒险':dest.preview?'继续试玩':dest.finished?'再战首领':'继续冒险'
+  if(dest){
+   const subtitle=document.createElement('small')
+   subtitle.textContent=destinations[dest.i][0]+' · '+(dest.n===7?'首领关':'第 '+dest.n+' 关')
+   startGame.append(subtitle)
+  }
+ }
+ refreshContinue()
+ listen(window,'storage',e=>{if(!introScreen.hidden&&(!e.key||adventureKeys.includes(e.key)||e.key.startsWith('coco.trial.')))refreshContinue()})
+ listen(window,'pageshow',()=>{if(!introScreen.hidden)refreshContinue()})
+ coverMap.onclick=()=>{
   introScreen.hidden=true
   showAtlas('start')
+ }
+ startGame.onclick=()=>{
+  const dest=coverDestination()
+  if(!dest)return coverMap.onclick()
+  introScreen.hidden=true
+  if(dest.preview){
+   const prefix=adventureHashes[dest.i]
+   const url=new URL(location.href)
+   url.searchParams.set('trial',prefix.slice(1,-1))
+   url.hash=prefix+dest.n
+   history.replaceState({},'',url)
+   nextStage()
+  }else switchWorld(dest.i)
  }
  $('study').onclick=()=>{
   const done=readMedals(examKey)
@@ -11095,7 +11206,7 @@ if(resumeLevel){
   history.replaceState({},'','#exam-'+(first<0?1:first+1))
   nextStage()
  }
- travel.finish(()=>{startGame.disabled=$('study').disabled=false},introScreen.querySelector('img'))
+ travel.finish(()=>{coverMap.disabled=startGame.disabled=$('study').disabled=false},introScreen.querySelector('img'))
 }
 // Each stage owns its attempt and listener lifetime. Never upload historical runs or queue a retry.
 function createPlayMetrics(endpoint, {world, level, active, known, listen}) {
