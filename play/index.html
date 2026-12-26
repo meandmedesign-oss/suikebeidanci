@@ -594,6 +594,14 @@ body.workshop #soundCue{bottom:max(1vh,3px);font-size:clamp(10px,1.46vh,15px);ba
 body.workshop.wideFlight #soundCue{bottom:auto;top:4%;right:2%;left:auto;transform:none}
 
 
+#atlas #world6.open{top:38%;left:89%;height:35%;width:18%}
+#atlas #world6.open:before{content:"";position:absolute;bottom:12%;width:100%;height:89%;background:center/contain no-repeat url("./dino-isle.webp");filter:drop-shadow(0 .32em .22em #3e609370)}
+#atlas #world6.open span{background:linear-gradient(#fff9c9,#c0ed85);color:#2e3d0a;font-size:.94em}
+#atlas #world6.open b{background:#46611e}
+@media(orientation:portrait){
+ #atlas #world6.open{top:39.7%;left:74%;height:11.3%;width:43%}
+ #atlas #world6.open:before{height:76%;bottom:30%;width:80%}
+}
 #atlas #world5.open{top:78%;left:89%;height:41%;width:18.8%}
 #atlas #world5.open:before{content:"";position:absolute;bottom:13%;width:100%;height:82%;background:center/contain no-repeat url("./magic-isle.webp");filter:drop-shadow(0 .32em .22em #3e609370)}
 #atlas #world5.open span{background:linear-gradient(#ffe8fd,#d1a0ff);color:#39134d;font-size:.94em}
@@ -10508,7 +10516,7 @@ function pausePlay(){
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
 $('pause').onclick=pausePlay
-resume.onclick=()=>{if(!ended)pausePlay();else if(!trial&&!magic&&boss&&ended.win)showAtlas(silk?'brew':candy?'weave':ocean?'bake':'dive');else if((trial||candy)&&boss)go(7);else go(ended.win?level%7+1:level,ended.win&&!boss)}
+resume.onclick=()=>{if(!ended)pausePlay();else if(!trial&&magic&&boss&&ended.win)location.assign('./dino.html');else if(!trial&&!magic&&boss&&ended.win)showAtlas(silk?'brew':candy?'weave':ocean?'bake':'dive');else if((trial||candy)&&boss)go(7);else go(ended.win?level%7+1:level,ended.win&&!boss)}
 listen(document,'visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
 // Snapshot only prompts on the board at the end. On a quota win, the
 // winning row has been removed, but other complete rows can still be queued.
@@ -11014,7 +11022,7 @@ function celebrate(){
  panel.classList.add('won')
  showPanel(magic&&boss?'夺回了 20 页！':silk&&boss?'小虫们都脱险啦！':baking?'两盘曲奇出炉啦！':trial&&boss?'击退了章鱼！':winAllExam()?'245 词全部复习完成！':boss?'七关全通！':label(level)+' · '+stageName+' 通关！',
  (arcade?rush.points+' 分 · ':'')+'拼对 '+cleared+' 个词　·　拼词 +'+(arcade?rush.gold:cleared)+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins+(ended.newSlot&&!ended.temporary?'\n首次通关 · 本模式永久槽位 +1（共 '+(freeSlots+1)+' 格）':''),
- exam&&level===7?'再练第一关':boss?(trial||magic?'重新挑战':silk?'进入女巫的怪药房':candy?'进入林间茧房':ocean?'进入糖果工厂':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
+ exam&&level===7?'再练第一关':boss?(trial?'重新挑战':magic?'试玩滚木大逃亡':silk?'进入女巫的怪药房':candy?'进入林间茧房':ocean?'进入糖果工厂':'进入深海奇遇'):'进入第 '+(level+1)+' 关')
  if(ended.temporary)panel.querySelector('p').textContent+='\n浏览器无法保存，进度仅在本页有效。'
  if(reduce)return
  for(let i=0;i<54;i++){
@@ -11065,8 +11073,8 @@ const destinations=[
  ['糖果工厂',52,65.3,73.2,47],
  ['林间茧房',70.6,65,26,47],
  ['女巫的怪药房',89.6,63.6,26,36.7],
- ['宇宙漫游',89.5,27.2,74,36.7],
- ['恐龙时代',71,27.8,74,26.8],
+ ['恐龙时代 · 试玩',89.5,27.2,74,36.7],
+ ['宇宙漫游',71,27.8,74,26.8],
  ['派对之夜',52.3,28,26,26.8],
  ['洗衣日',34,27.7,26,17.4],
  ['肥猫餐厅',14,27.2,74,17.4]
@@ -11082,14 +11090,15 @@ const islands=destinations.map(([name,x,y,px,py],i)=>{
  return b
 })
 function paintMap(dive,bake,weave,brew){
+ const chase=brew&&!!(adventureProgress().magicMedals&64)
  const route=worldMap.querySelector('.route')
  route.querySelector('.across').setAttribute('d',(dive?'M118 840 Q205 865 330 813 C427 798 455 653 520 653':'M118 840 C239 865 239 667 330 660 S455 615 520 653')+' S639 728 706 650 S824 620 896 636 C993 650 992 260 895 272 S777 325 710 278 S597 244 523 280 S411 305 340 277 S223 230 140 272')
  route.querySelector('.down').setAttribute('d',(dive?'M254 823 Q501 862 741 812 C957 810 966 470 732 470':'M254 823 C529 858 458 702 741 700 C940 700 944 470 732 470')+' S490 487 260 470 C83 456 96 367 260 367 S517 380 740 367 C914 359 921 268 740 268 S484 255 260 268 C83 266 80 174 260 174 S526 156 740 174')
  $('seaMist').hidden=dive&&!worldMap.classList.contains('reveal')
  worldMap.classList.toggle('sweets',!!bake)
- $('worldCount').textContent='已解锁 '+(brew?5:weave?4:bake?3:dive?2:1)+' / 10'
+ $('worldCount').textContent='已解锁 '+(chase?6:brew?5:weave?4:bake?3:dive?2:1)+' / 10'
  islands.forEach((b,i)=>{
-  const name=destinations[i][0],open=i===0||i===1&&dive||i===2&&bake||i===3&&weave||i===4&&brew
+  const name=destinations[i][0],open=i===0||i===1&&dive||i===2&&bake||i===3&&weave||i===4&&brew||i===5&&chase
   b.disabled=!open;b.classList.toggle('open',open)
   b.setAttribute('aria-label','世界 '+(i+1)+(open?' '+name:' 未解锁'))
   b.innerHTML='<span>'+(open?'<b>'+(i+1)+'</b>'+name:lockMark+(i+1))+'</span>'
@@ -11119,6 +11128,7 @@ function showAtlas(origin){
 }
 function enterIsland(i){
  if(mapOrigin==='brew'&&i!==4||mapOrigin==='weave'&&i!==3||!worldMap.open||islands[i].disabled||mapOrigin==='dive'&&i!==1||mapOrigin==='bake'&&i!==2)return
+ if(i===5){location.assign('./dino.html');return}
  clearTimeout(mapTimer)
  worldMap.close()
  if(i!==island||(mapOrigin==='start'&&nextLevel(progressState()[medalFields[i]])!==level)){switchWorld(i);return}
