@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
+<title>Coco 拼写大冒险 · 一起冲榜</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 12px;min-height:100dvh;background:#2282ac url(./load-sky-tall.webp) center/cover fixed;color:#154661;font:16px/1.5 system-ui}
+main{max-width:460px;margin:auto;background:#fffdf5fa;border-radius:26px;box-shadow:0 12px 40px #09315644;padding:19px;border:3px solid white}
+header,nav,li,.line{display:flex;align-items:center;gap:8px}header img{width:76px}h1{margin:0;font-size:26px}small,p{font-size:14px}p{margin:10px 0}button,a,input{font:inherit;border-radius:14px;border:0;padding:10px;font-weight:700;cursor:pointer;background:#def2fa;color:#145576;text-decoration:none}nav>*{flex:1;text-align:center}button:disabled{opacity:.55}#join{background:#ffce4b;color:#493200}#share{background:#155a82;color:white}
+ol{padding:0;margin:10px 0;max-height:38dvh;overflow:auto}li{padding:10px 8px;border-bottom:1px solid #dce8e8;font-size:15px}li b,.line button{margin-left:auto}li span{width:32px;text-align:center}li.mine{background:#fff0bf;border-radius:12px}#mine{color:#885015;font-weight:bold}#box{background:#eef8fc;padding:10px;border-radius:14px;margin-top:12px}input,#copy{width:100%;font-weight:400;background:white;margin:4px 0;user-select:text;-webkit-user-select:text}#copy{background:#ffcf54;font-weight:700}footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;margin-top:16px}footer>*{font-size:14px;background:none;padding:5px}#note{color:#744317}#refresh{padding:5px 10px;font-size:14px}
+</style>
+<main><header><img src="./coco.png" alt=""><div><small>Coco 拼写大冒险</small><h1>好友闯关榜</h1></div></header>
+<p id="mine"></p><nav><button id="join" disabled>加入并闯关</button><button id="share" disabled>邀请好友</button></nav>
+<section id="box" hidden><b>转发同一个好友榜</b><p id="tip">微信右上角「···」发送给朋友，或复制下方链接。朋友再转发也能加入这个榜。</p><input id="url" readonly aria-label="好友榜链接"><button id="copy">复制邀请链接</button><button id="native" hidden>系统分享</button></section>
+<p id="note" role="status">正在读取好友榜…</p>
+<div class="line"><b id="count">最高通关</b><button id="refresh">刷新</button></div><ol id="list"></ol>
+<small>持链接的人都能查看和加入。加入后用随机昵称同步本浏览器原版冒险最高通关，含已有进度。同关并列，词库练习不计分。仅同步最近加入的榜。换设备或清除缓存会获得新身份。</small>
+<footer><a href="./challenge.html?v=wx4">分享词库</a><button id="new">另建好友榜</button><button id="leave" hidden>退出此榜</button></footer></main>
+<script src="./ranking.js"></script><script>
+const R=CocoRank,$=s=>document.getElementById(s),param=new URLSearchParams(location.search)
+let recent
+try{recent=localStorage.getItem('coco.race.recent')}catch{}
+const board=param.get('b')??(param.has('new')?R.create():R.active()||(R.valid(recent)?recent:R.create()))
+let busy=false,joined=false
+function display(rows){
+ const mine=rows.find(r=>r.me)
+ joined=!!mine&&R.active()===board
+ $('join').textContent=joined?'继续闯关':'加入并闯关'
+ $('leave').hidden=!mine
+ $('count').textContent='最高通关 · '+rows.length+' 人'
+ $('list').replaceChildren()
+ let rank=0
+ for(const [i,r] of rows.entries()){
+  if(i===0||r.level!==rows[i-1].level)rank=i+1
+  const li=document.createElement('li'),pos=document.createElement('span'),score=document.createElement('b')
+  pos.textContent=['🥇','🥈','🥉'][rank-1]||rank
+  score.textContent=r.level?'第 '+r.level+' 关':'准备中'
+  li.append(pos,r.name+(r.me?'（我）':''),score)
+  if(r.me)li.className='mine'
+  $('list').append(li)
+ }
+ $('mine').textContent=mine?mine.name+' · 第 '+(1+rows.filter(r=>r.level>mine.level).length)+' 名 · 已过 '+mine.level+' 关':'本机已过 '+R.score()+' 关'
+ $('note').textContent=joined?'通过新关卡后自动更新，返回这里查看名次。':R.active()&&R.active()!==board?'加入后改为同步到此榜，旧榜保留原纪录。':rows.length?'加入后和朋友比一比谁能走得更远！':'还没有人上榜，来当第一位吧！'
+}
+async function refresh(action='view',start=false){
+ if(busy)return
+ busy=true;$('join').disabled=true
+ try{
+  const rows=await R.request(board,action)
+  if(action==='join')R.select(board)
+  if(action==='leave'&&board===R.active())localStorage.removeItem('coco.race.active')
+  display(rows)
+  $('share').disabled=false
+  if(start)location.assign('./index.html?game=1&v=rank1')
+ }catch(e){$('note').textContent=e.message==='409'?'此榜已满，请另建好友榜。':'暂时无法同步，请检查网络和浏览器存储，再点刷新。'}
+ finally{busy=false;$('join').disabled=false}
+}
+$('join').onclick=()=>refresh('join',true)
+$('refresh').onclick=()=>refresh(board===R.active()?'join':'view')
+$('new').onclick=()=>location.assign(R.link(R.create()))
+$('leave').onclick=()=>{if(confirm('从这个榜删除你的排名？本机游戏进度会保留。'))refresh('leave')}
+$('share').onclick=()=>{
+ const url=R.link(board),input=$('url')
+ $('box').hidden=false;input.value=url
+ input.onclick=()=>{input.select();input.setSelectionRange(0,url.length)}
+ $('copy').onclick=async()=>{
+  input.focus();input.onclick()
+  $('tip').textContent='已选中链接，可长按复制并发送给朋友。'
+  try{if(!document.execCommand('copy'))throw Error()}catch{try{await navigator.clipboard.writeText(url)}catch{return}}
+  $('tip').textContent='已复制，粘贴到微信即可邀请朋友加入同一个榜。'
+ }
+ $('native').hidden=!navigator.share||/MicroMessenger/i.test(navigator.userAgent)
+ $('native').onclick=()=>navigator.share({title:document.title,text:'来 Coco 拼写大冒险，看看谁能闯得更远！',url}).catch(()=>{})
+ $('box').scrollIntoView({block:'nearest'})
+}
+if(!R.valid(board)){$('note').textContent='链接不完整，请向朋友索取原链接。';$('refresh').disabled=true}
+else if(!param.has('b'))location.replace(R.link(board))
+else{
+ try{localStorage.setItem('coco.race.recent',board)}catch{}
+ $('refresh').click()
+ addEventListener('pageshow',e=>{if(e.persisted)$('refresh').click()})
+ setInterval(()=>{if(!document.hidden&&!busy)refresh()},20000)
+}
+</script></html>

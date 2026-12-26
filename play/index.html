@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Coco拼写大冒险</title>
+<script defer src="./ranking.js"></script><title>Coco拼写大冒险</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#abd8ed;color:#2a5160;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}canvas{display:block;position:fixed;inset:0;touch-action:none;width:100%;height:100%}
 #guide{position:fixed;bottom:max(2.2%,env(safe-area-inset-bottom));left:0;width:100%;pointer-events:none;text-align:center;font-size:clamp(12px,1.7vh,17px);font-weight:600;letter-spacing:.06em;text-shadow:0 1px 4px white;transition:opacity .5s}#guide span{padding:0 .8em;opacity:.5}#oops{position:absolute;left:15%;top:45%;right:15%;text-align:center}
@@ -683,7 +683,7 @@ const travel=(()=>{
  <p id="metricsHint">记录随机编号、关卡、活跃时长、结果和单词对错次数，忽略误拼内容。仅在本机保留近 30 天内最多 200 局。关闭后清除本机统计和编号。</p>
  <button id="metricsExport" type="button" disabled>导出 JSON</button>
 </details>
-<button id="startGame" disabled>原版冒险</button><button id="study" disabled>六上百词　›</button></section>
+<a id="openRanking" href="./board.html" style="position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:2;text-decoration:none;border-radius:24px;padding:10px 14px;background:#fff3cb;color:#174660;font:bold 15px system-ui">🏆 好友榜</a><button id="startGame" disabled>原版冒险</button><button id="study" disabled>六上百词　›</button></section>
 <dialog id="atlas" aria-labelledby="atlasTitle">
  <div id="atlasArt">
   <picture><source media="(orientation:portrait)" srcset="./atlas-tall.webp"><img id="archipelago" src="./atlas.webp" alt="" fetchpriority="low"></picture>
@@ -820,7 +820,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  </section>
 </dialog>
 <dialog id="lesson" aria-labelledby="lessonTitle"><img src="./coco.png" alt="Coco"><h2 id="lessonTitle"></h2><p id="lessonText"></p><button id="skipTip">跳过教学</button><button id="nextTip"></button></dialog>
-<div id="panel" hidden><img src="./coco.png" alt="Coco"><h1></h1><p></p><button type="button"></button><button type="button" id="listen" hidden></button><button id="more">选择关卡</button></div>
+<div id="panel" hidden><img src="./coco.png" alt="Coco"><h1></h1><p></p><button type="button"></button><button type="button" id="listen" hidden></button><button id="more">选择关卡</button><a href="./board.html" style="font:bold 16px system-ui;color:#fff;border-radius:24px;background:#164968;padding:8px 16px;text-decoration:none">🏆 好友榜 · 邀请好友</a></div>
 
 <button id="soundCue" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 8h5l6-5v18l-6-5H2z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>轻触任意位置开启声音</button>
 <div id="guide" role="status">上下拨动<span>·</span>选小鸟，点空格<span>·</span>双击取回</div>
@@ -9648,6 +9648,7 @@ function result(win){
   ended.newSlot=!trial&&!(medals&(1<<(level-1)))
   medals|=1<<(level-1)
   if(!trial)try{medals|=Number(localStorage.getItem(completedKey))&127;localStorage.setItem(completedKey,medals)}catch{}
+  if(!trial&&!exam)window.CocoRank?.sync()
   const next=$('list').children[level]
   worldButton()
   if(next){next.disabled=false;next.querySelector('small').textContent=next.dataset.info}

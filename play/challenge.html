@@ -14,7 +14,7 @@ nav{display:flex;gap:8px}nav button{flex:1}details{margin:14px 0}textarea,input{
 <section id="raceInfo" hidden><p id="record"></p><a id="adventure" href="./index.html?game=1">进入原版冒险，开始闯关 ›</a></section>
 <section id="wordInfo"><p>看中文，拖动字母小鸟填空。赶在乌鸦吹大气球前拼完这一组！</p>
 <button id="play">开始挑战</button></section>
-<nav><button id="race">邀请好友闯关</button><button id="send">分享词库</button></nav>
+<nav><button id="race">🏆 好友闯关榜</button><button id="send">分享词库</button></nav>
 <small id="hint">闯关比进度，分享词库只发当前这组词。</small>
 <p role="status" id="msg"></p><section id="invite" hidden>
 <b id="kind"></b>
@@ -29,7 +29,7 @@ nav{display:flex;gap:8px}nav button{flex:1}details{margin:14px 0}textarea,input{
 <small>从随课背单词导出 CSV，或粘贴两列。每组 3–20 词，每词 3–9 个字母。请勿填个人资料。</small>
 <input type="file" id="file" accept=".csv,.tsv,.txt"><select id="groups" hidden aria-label="选择挑战分组" style="width:100%;font-size:16px"></select><textarea rows="6" spellcheck="false" aria-label="英文和中文释义"></textarea>
 <button id="save">导出 CSV</button> <button id="reset">换回示例</button></details>
-<footer id="wordFooter"><a href="./index.html?game=1">进入原版冒险 ›</a><br><button id="suike">把这组词存入随课背单词</button><small>需要支持挑战导入的新版随课。也可导出 CSV 后在随课词库工具中导入。</small><br><a href="https://apps.apple.com/app/id6792474434" target="_blank" rel="noopener noreferrer">家长了解《随课背单词》 ↗</a></footer><a id="toWords" hidden href="./challenge.html?v=wx3">查看或分享自己的词库 ›</a></main>
+<footer id="wordFooter"><a href="./index.html?game=1">进入原版冒险 ›</a><br><button id="suike">把这组词存入随课背单词</button><small>需要支持挑战导入的新版随课。也可导出 CSV 后在随课词库工具中导入。</small><br><a href="https://apps.apple.com/app/id6792474434" target="_blank" rel="noopener noreferrer">家长了解《随课背单词》 ↗</a></footer><a id="toWords" hidden href="./challenge.html?v=wx4">查看或分享自己的词库 ›</a></main>
 <script src="./challenge-words.js"></script><script>
 const el=id=>document.getElementById(id),box=document.querySelector('textarea'),msg=el('msg')
 const update=()=>{el('invite').hidden=true;msg.textContent='';try{const rows=Words.parse(box.value);el('title').textContent='云端挑战 · '+rows.length+' 词';return rows}catch(e){msg.textContent=e.message;el('title').textContent='检查词单'}}
@@ -90,11 +90,7 @@ el('play').onclick=()=>{const rows=update();if(!rows){el('editor').open=true;ret
 function makeFile(rows){return new File([Words.csv(rows)],'Coco-词单.csv',{type:'text/csv'})}
 function save(rows){const a=document.createElement('a'),f=makeFile(rows);a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 el('save').onclick=()=>{try{const rows=update();if(rows)save(rows)}catch(e){msg.textContent=e.message}}
-el('race').onclick=()=>{
- const level=record()
- const text=level?'我在 Coco 拼写大冒险通过了第 '+level+' 关，你能超过吗？':'Coco 拼写大冒险 · 看看谁能闯得更远！'
- sharePanel(new URL('./challenge.html?v=wx3&race='+level,location.href).href,text,null)
-}
+el('race').onclick=()=>location.assign('./board.html')
 el('send').onclick=async()=>{
  const rows=update();if(!rows){el('editor').open=true;return}
  try{
@@ -105,18 +101,18 @@ el('send').onclick=async()=>{
   if(navigator.canShare?.({files})){await navigator.share({files,text});return}
   save(rows);msg.textContent='本地试玩版已导出 CSV，可转发给安装同版的朋友。';return
  }
- const url=location.origin+location.pathname+'?v=wx3#v1='+Words.encode(rows)
+ const url=location.origin+location.pathname+'?v=wx4#v1='+Words.encode(rows)
  sharePanel(url,text,rows)
  }catch(e){if(e.name!=='AbortError')msg.textContent='暂时无法分享，请检查词单后导出 CSV'}
 }
 function sharePanel(url,text,rows){
- el('kind').textContent=rows?'分享词库 · '+rows.length+' 词':'邀请好友闯关'
+ el('kind').textContent='分享词库 · '+rows.length+' 词'
  el('notice').hidden=!rows
- el('copyBtn').textContent=rows?'复制词库链接':'复制闯关链接'
+ el('copyBtn').textContent='复制词库链接'
  msg.textContent=''
  const input=el('copy'), feedback=el('feedback'), panel=el('invite')
  input.value=url
- el('review').textContent=rows?rows.map(r=>r.join(' ')).join(' · '):text+' 不包含词库。'
+ el('review').textContent=rows.map(r=>r.join(' ')).join(' · ')
  feedback.textContent='复制后到微信聊天里粘贴发送。也可长按下方链接，选取全部后复制。'
  panel.hidden=false
  input.onclick=()=>{input.select();input.setSelectionRange(0,url.length)}
