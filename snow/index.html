@@ -79,6 +79,20 @@ dialog .actions button{font-size:14px}dialog .actions{margin-top:20px}
  header{top:12px}.brand svg{width:34px}#touch button{width:49px;height:49px;font-size:16px}#touch #jump{font-size:14px}#hint{font-size:12px;bottom:6%;max-width:55%}#meter{font-size:12px;min-width:158px}
  #heat{top:5%;font-size:12px}#toast{top:21%}dialog,#panel{padding:16px 22px}
 }
+#pace{display:flex;justify-content:space-between;align-items:baseline;gap:12px;white-space:nowrap}
+#speed{color:#f3fbff;line-height:1.2;font-size:.91em;min-width:7em;text-align:right}
+#meter #sector{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#touch #boost.on:not(.ready){background:linear-gradient(to top,#67ebd7 var(--boost),#47bcbf var(--boost))}
+#speed.pushing{color:#65f9e1}#speed.ready{color:#ffce61}
+#touch #boost{background:#076c73e6;font-size:16px;font-weight:800;border:1px solid #8be7d9}
+#touch #boost.on{color:#052931;background:#67ebd7}
+#touch #boost.ready,#touch #jump.ready{box-shadow:0 0 0 3px #ffdd75,0 0 14px #ffba2c}
+#touch button{touch-action:none}
+#meter{min-width:232px;max-width:calc(94vw - 115px)}
+#sector{white-space:nowrap}
+@media(max-width:420px){#meter{min-width:184px}#touch .actions{gap:7px}#touch #boost{font-size:14px}}
+@media(max-width:360px){#touch button{width:47px;height:47px}#touch .actions{gap:6px}#meter{font-size:11px;min-width:168px;max-width:calc(94vw - 92px)}#pace{gap:6px}#pauseBtn{font-size:13px}}
+@media(pointer:coarse) and (max-height:560px){#hint{bottom:calc(max(4%,env(safe-area-inset-bottom)) + 58px);max-width:83%;padding:6px 11px}}
 </style></head>
 <body>
 <div id="frost"></div><div id="cover"></div>
@@ -91,14 +105,14 @@ dialog .actions button{font-size:14px}dialog .actions{margin-top:20px}
    <div id="riders"><button id="board" aria-pressed="true">狗狗 · 单板</button><button id="ski" aria-pressed="false">兔兔 · 双板</button></div>
    <div class="actions"><button id="begin" class="sun">出发 <span>➜</span></button><button id="how">滑行指南</button></div>
  </div>
- <div class="bottom"><span id="best">山顶营地　/　海拔 3,120 米</span><span id="keys">← → 转向　 ↓ 刹车　 空格 起跳</span></div>
+ <div class="bottom"><span id="best">山顶营地　/　海拔 3,120 米</span><span id="keys">← → 转向　 ↑ 加速　 ↓ 刹车　 空格 起跳</span></div>
 </section>
 <section id="hud" hidden>
- <div class="topline"><div id="meter"><b id="sector"></b><span id="remain"></span><span id="points"></span><div class="track"><i id="progress"></i></div></div><button id="pauseBtn">Ⅱ 暂停</button></div>
+ <div class="topline"><div id="meter"><div id="pace"><b id="sector"></b><strong id="speed"></strong></div><span id="remain"></span><span id="points"></span><div class="track"><i id="progress"></i></div></div><button id="pauseBtn">Ⅱ 暂停</button></div>
  <div id="heat" hidden><b id="temp"></b><div class="track"><i id="energy"></i></div></div>
  <div id="toast"></div><div id="hint"></div>
  <div id="touch" hidden><div class="actions"><button data-key="0">◀</button><button data-key="1">▶</button></div>
- <div class="actions"><button data-key="2">刹</button><button id="jump" data-key="3">跳</button></div></div>
+ <div class="actions"><button data-key="2">刹</button><button id="boost" data-key="10">加速</button><button id="jump" data-key="3">跳</button></div></div>
 </section>
 <section id="theater" hidden><div class="topline"><b id="watch"></b><button id="cut">跳过 ›</button></div></section>
 <div id="pauseWrap" hidden><section id="panel">
@@ -108,11 +122,11 @@ dialog .actions button{font-size:14px}dialog .actions{margin-top:20px}
 <dialog id="popup"><div id="guide">
 <h2>风铃雪脊 · 4.56 公里</h2><p>看雪痕和黄箭头提前入弯，按住方向键压刃，松开回正。湖畔冰面更滑，进弯前先减速。途中两次分岔都可以自由选边。</p><p>下坡自动加速。<strong>左侧</strong>穿过山腰松林，<strong>右侧</strong>沿雪脊飞跳。避开中间的深沟。经过边旗时注意脚下的坡度，趁雪面还缓，向坡上回切。滑进陡崖会结束这一趟。</p>
 <p><strong>暴风雪</strong>会让人失温。循电缆找橙灯，贴近篝火可回温。深雪里走得慢，失温更快。体温耗尽就会冻死。</p>
-<p id="controls">← → 转向，↓ 刹车。按空格起跳，长按抓板。空中 A / D 转体，W / S 前后空翻，落地前松手。P 暂停，R 重来。</p>
+<p id="controls">← → 转向，↑ 加速，↓ 刹车。按空格起跳，长按抓板。空中 A / D 转体，W / S 前后空翻，落地前松手。P 暂停，R 重来。</p>
 <p>滑到终点就赢。贴崖回切、手擦雪和落稳的空中动作能得分。连续完成动作有倍率加成。</p></div>
 <div id="ranking" hidden><h2>滑行榜</h2><div id="rows"></div>
 <p id="note">本机完赛记录按得分排名。点任意一趟看高光，也可以导入朋友发来的 .ridge 路线文件。</p>
 <label class="btn" for="file">导入朋友的路线</label><input hidden type="file" accept=".ridge,application/json" id="file"></div>
 <div class="actions"><button class="sun" id="close">返回</button></div></dialog>
 <div id="loading"><b>风铃雪脊</b><span id="loadText">正在铺雪…</span></div>
-<script src="./relay.083576023390.js"></script><script src="./three.d4a144db0506.js"></script><script src="./physics.1ab2126c5a52.js"></script><script src="./downhill.c3b6d9547922.js"></script></body></html>
+<script src="./relay.083576023390.js"></script><script src="./three.d4a144db0506.js"></script><script src="./physics.1ab2126c5a52.js"></script><script src="./downhill.c40aab820daa.js"></script></body></html>
