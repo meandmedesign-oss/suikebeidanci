@@ -667,14 +667,23 @@ body.jawFight.workshop.candy.silk #meter.danger #bar i.on{background:#d62c13}
 @media(max-aspect-ratio:4/5){
  body.jawFight.workshop #modes,body.jawFight.workshop.candy.silk #meter{top:max(1.8%,calc(50% - 10.7 * var(--unit)))}
 }
-/* Leave a clear landing area for the feather carrier. */
 body.jawFight.wideFlight #dock{top:calc(50% + 5.48 * var(--unit))}
-body.jawFight:not(.wideFlight) #dock{left:37.5%;width:69%;max-width:calc(13 * var(--unit))}
+/* Keep the controls between the lowest playable cell and the belt. */
+body.jawFight:not(.wideFlight) #dock{
+ left:50%;width:min(94%,calc(14 * var(--unit)));justify-content:space-between;
+ top:calc(50% + 3.54 * var(--unit));transform:translate(-50%,-50%)
+}
+@media(max-aspect-ratio:3/4){
+ body.jawFight:not(.wideFlight) #dock{top:calc(50% + 3.1 * var(--unit))}
+}
 @media(max-width:600px) {
- body.jawFight:not(.wideFlight) #dock{justify-content:flex-start}
- body.jawFight:not(.wideFlight) #task{display:none}
- body.jawFight:not(.wideFlight) #dock #meaning{position:absolute;left:0;bottom:calc(100% + .38em);max-width:100%}
- body.jawFight:not(.wideFlight) #dock #meaning>span{flex-direction:row;gap:.48em}
+ body.jawFight:not(.wideFlight) #dock{font-size:clamp(10px,2.95vw,13px)}
+ body.jawFight:not(.wideFlight) #dock #meaning{max-width:40%}
+ body.jawFight:not(.wideFlight) #dock #meaning>span{flex-direction:column;gap:.14em}
+}
+@media(max-height:480px) and (min-aspect-ratio:4/5){
+ body.jawFight:not(.wideFlight) #dock{font-size:10px}
+ body.jawFight:not(.wideFlight) #meaning svg{display:none}
 }
 
 </style>
@@ -4257,7 +4266,9 @@ function dinoBoards(pool){
       }else if(cells.has(p-side)||cells.has(p+side)){ok=false;break}
      }
      if(!ok)continue
-     const weight=height*1.75+width*.91+Math.random()*5-n*2.5-len*.58
+     // Prefer a short, wide bounding box. Save longer words for rows
+     // so the vertical entries don't shrink every tile in the mouth.
+     const weight=Math.max(height*1.84,width)*2.2+height*.8+width*.48+Math.random()*4-n*2.5-len*(dx?.85:.28)
      if(weight<cost){cost=weight;best=[w,x,y,dx]}
     }
    }
@@ -4266,9 +4277,9 @@ function dinoBoards(pool){
  }
  for(let trial=0;trial<80;trial++){
   const choices=shuffle(pool.slice()),books=[]
-  const count=trial<14?5:4
+  const count=trial<12||trial>=36&&trial<42?5:4
   while(choices.length){
-   const rows=trial<8?6:trial<27?7:9,cols=trial<12?10:11
+   const rows=trial<4||trial>=12&&trial<19?5:trial<36?6:trial<58?7:9,cols=trial<8||trial>=12&&trial<28?10:11
    const seed=choices.slice().sort((a,b)=>b.length-a.length)[0]
    const lines=[[seed,0,0,1]]
    choices.splice(choices.indexOf(seed),1)
@@ -10027,6 +10038,60 @@ function startJaws(){
  underJaw.material.depthTest=true
  const ledge=card(null,2,ledgeMap),contact=card(null,3,umbra)
  const feather=card(plume,11),man=card(null,12,gripMap)
+ // Forked hazel wand, modelled from the grip (x=0) to the quill (x=1).
+ // Its local X axis can swing towards the viewer while the wrist stays put.
+ const wand=group(valley)
+ const bark=material(0x994d1d),cut=material(0xefad58),vine=material(0xf5cd7a)
+ function limb(path,r,mat){
+  const axis=new T.CatmullRomCurve3(path.map(p=>v3(...p)))
+  mesh(wand,new T.TubeGeometry(axis,Math.max(10,path.length*4),r,10,false),mat)
+ }
+ const shaft=[[-.09,-.03,0],[0,0,0],[.26,.022,0],[.50,-.075,.006],[.61,-.074,0],[.82,.007,0],[1,0,0]]
+ limb(shaft,.041,bark)
+ limb(shaft.map(([x,y,z])=>[x,y-.024,z+.028]),.009,cut)
+ limb([[.53,-.076,0],[.59,-.175,0],[.62,-.176,0]],.029,bark)
+ limb([[.78,-.008,.01],[.82,.075,0],[.87,.114,0]],.021,bark)
+ for(const [x,y] of [[-.09,-.03],[.62,-.176],[.87,.114],[1,0]]){
+  const m=mesh(wand,globe,cut,x,y,0);m.scale.set(.012,.035,.035)
+ }
+ for(const x of [.02,.045,.07,.92,.947,.974,1]){
+  const o=mesh(wand,new T.TorusGeometry(.047,.014,8,16),vine,x,0,0)
+  o.rotation.y=PI/2
+ }
+ for(const [x,y,a] of [[.565,-.178,.46],[.646,-.22,-.76]]){
+  const leaf=mesh(wand,globe,0x8db535,x,y,0)
+  leaf.scale.set(.073,.045,.014);leaf.rotation.z=a
+ }
+ wand.traverse(o=>{
+  if(!o.isMesh)return
+  o.material.transparent=true;o.material.depthTest=false;o.material.depthWrite=false
+  o.renderOrder=10
+ })
+ const wrist=v3(0,0,0),endPoint=v3(0,0,0)
+ let staffGap=0,reachError=0,standing=0
+ function sweep(gx,gy,nx,ny,h,extend,scared,since,narrow){
+  const f=h*(narrow?.65:.72)
+  const touch=Math.atan2(ny-gy,gx-nx)
+  const brush=reduce?0:sin(since*36)*.19*extend
+  const readyAngle=narrow?.77:.94
+  const a=mix(readyAngle,touch,extend)+(reduce?0:(.032*sin(time*3)-scared*.16)*(1-extend))
+  const reach=Math.hypot(gx-nx,gy-ny)-.76*f
+  // Move the tip in depth at rest, then swing the branch into the plane of the nose.
+  const distance=mix(Math.min(h*(.82-.16*scared),reach*.67),reach,extend)
+  const x=gx-distance*cos(a),y=gy+distance*sin(a)
+  const z=4.45,k=1-z/lens.position.z
+  wrist.set(gx*k,gy*k,z)
+  const dz=Math.sqrt(Math.max(0,reach*reach-distance*distance))*k
+  const q=1-(z+dz)/lens.position.z
+  endPoint.set(x*q,y*q,z+dz).sub(wrist)
+  wand.position.copy(wrist)
+  wand.rotation.set(0,-Math.atan2(endPoint.z,Math.hypot(endPoint.x,endPoint.y)),Math.atan2(endPoint.y,endPoint.x),'ZYX')
+  wand.scale.set(endPoint.length(),h*k,h*k)
+  const tilt=a+brush-1.05
+  place(feather,x-f*(.228*cos(tilt)-.387*sin(tilt)),y+f*(.387*cos(tilt)+.228*sin(tilt)),-f*.83,f,3.83,-tilt)
+  staffGap=Math.hypot(nx-x,ny-y)
+  reachError=Math.hypot(x-.76*f*cos(a+brush)-nx,y+.76*f*sin(a+brush)-ny)/h
+ }
  const grips=Array.from({length:4},(_,i)=>[i%2*512+2,(i>>1)*512+2,508,508])
  const scare=Array.from({length:8},(_,i)=>[i%4*320+2,(i>>2)*320+2,316,316])
  const jets=Array.from({length:18},(_,i)=>{
@@ -10153,7 +10218,7 @@ function startJaws(){
   return all.map(b=>({b,p:b.position.clone(),dx:Math.sign(b.position.x||random()-.5)*(random()*6+1.9),dy:5+random()*8,spin:random()*8-4}))
  }
  function pose(){
-  const {span,px,top,mid}=mouthBounds()
+  const {span,px,top,mid,cx}=mouthBounds()
   const age=ended?(reduce?1.20:time-ended.start):-1,win=!!ended?.win
   const t=Math.max(0,age-(win?.95:.62)),since=time-lastStroke
   const p=strain/100,anger=rage(),dtB=time-lastBite
@@ -10171,12 +10236,12 @@ function startJaws(){
   const slam=ended?+!win:reaction?backoff*(1-release)*(1-pulse(since,.58,.75)):Math.max(snap,jawLoad())
   const tremor=reduce?0:sin(49*time)*(slam+anger**4*.81)
   const load=win?0:clamp((3+anger*10+Math.min(5,bites*.53))*(1-release)+(23+anger*9)*slam-9*wind-release*9+tremor*1.8,-10,49)
-  const nod=reduce?0:px*(tremor*2.7+sin(32*time)*tick*3)
+  const nod=cx+(reduce?0:px*(tremor*2.7+sin(32*time)*tick*3))
   damage=Math.max(damage,cleared/24,p*.93)
   const stress=Math.min(1,anger*.74+damage*.5)
   frame=win?3:ended?0:reaction?(since<.21?0:since<.45?1:since<achoo?2:since<1?3:since<1.32?1:0):0
   const {nx,ny,upper,lower}=poseRex(frame,px,top,nod,t,win,load,anger*(1-Math.max(release,tick))*(win?0:1))
-  const edge=px*190,unit=px*62
+  const edge=px*207,unit=px*62
   const length=upper-lower
   compression=load
   bend=0
@@ -10223,40 +10288,36 @@ function startJaws(){
   for(const {m,i,a:r,r:s} of shards){
    m.visible=!win&&t>0&&t<1.5
    if(!m.visible)continue
-   m.position.set((i%2?1:-1)*edge+(r-.5)*17*t,mid+(2+s*8)*t-9*t*t,1+t*4)
+   m.position.set(cx+(i%2?1:-1)*edge+(r-.5)*17*t,mid+(2+s*8)*t-9*t*t,1+t*4)
    m.rotation.set(6*t,5*s,t*9);m.scale.set(.065,.16*s+.05,.07)
   }
   const panic=ended&&!win?1:fright()
-  const h=Math.min(span*.218,3.15,W*.18),fx=streak>1?2:1
-  const sock=fx===1?[.408,.30]:[.40,.125],fh=h*.83
   const narrow=W<17
-  const floor=narrow?-3.95:-1.42
-  const startX=Math.min(W*.395,9.18)
-  const ledgeTip=startX-h*(narrow?.69:.8)
+  const h=Math.min(span*.204,3.02,W*.152)
+  const floor=narrow?top-215*px:.81
+  const startX=Math.min(W*(narrow?.42:.413),9.42)
+  const ledgeTip=startX-h*(narrow?.55:.77)
   const ledgeWidth=Math.max(h*2.35,W/2-ledgeTip+.08),ledgeHeight=ledgeWidth*941/1672
-  // The toes land on the lit top surface at row 264 of the rock art.
   place(ledge,ledgeTip+ledgeWidth*.5,floor+ledgeHeight*(264/941-.5),ledgeWidth,ledgeHeight,2.9)
-  const jump=reduce?Number(tick>.32):tick
+  const extend=reduce?Number(tick>.32):tick
   const hop=reduce?0:panic*sin(PI*clamp(dtB/.49,0,1))
-  const startY=floor+.464*h+hop*.58*h
+  const poseID=extend>.17?(narrow||streak>1?2:1):panic>.04||wind>.4||anger>.65?3:0
+  const lean=reduce?0:.075*extend+.065*panic*sin(37*time)
+  const mx=startX-.102*h*extend+t*5
+  const my=floor+.464*h+hop*.32*h+t*(8.4-8.68*t)
   contact.visible=!t
-  place(contact,startX,floor,h*1.04,h*.22,3.1)
-  contact.material.opacity=(1-Math.max(jump,hop)*.86)*.92
-  const mx=mix(startX,nx+h*sock[0]+.72*fh,jump)+t*5
-  const my=mix(startY,ny-h*sock[1]-.29,jump)+h*.63*sin(PI*jump)+t*(8.4-8.68*t)
-  const show=jump>.05&&!t
+  place(contact,mx,floor,h*1.04,h*.16,3.1)
+  contact.material.opacity=(1-hop*.78)*.92
   if(t)tile(man,scare[6],actTexture)
-  else if(show)tile(man,grips[fx],gripMap)
-  else if(panic>.04||wind>.4)tile(man,scare[wind>.4?3:dtB<.41?4:2],actTexture)
-  else tile(man,grips[anger>.65?3:0],gripMap)
+  else tile(man,grips[poseID],gripMap)
   const msize=h*(1+t*.43)
-  place(man,mx,my,-msize,msize,4.1,-t*3.8+(reduce?0:.1*panic*sin(37*time)))
-  feather.visible=(!t&&!panic&&wind<.4)||show
+  place(man,mx,my,-msize,msize,4.1,-t*3.8+lean)
+  feather.visible=wand.visible=!t
+  standing=(mx-startX)/h
   if(feather.visible){
-   const handAt=show?sock:anger>.65?[.365,.11]:[.373,.115]
-   const gx=mx-handAt[0]*h,gy=my+handAt[1]*h
-   const tilt=mix(.42,Math.atan2(ny-gy,gx-nx)-1.05,jump)+(reduce?0:.26*sin(time*39)*tick)
-   place(feather,gx-fh*(.228*cos(tilt)-.387*sin(tilt)),gy+fh*(.387*cos(tilt)+.228*sin(tilt)),-fh*.83,fh,3.83,-tilt)
+   const [x,y]=[[.372,.113],[.408,.30],[.40,.125],[.366,.097]][poseID]
+   const gx=mx-h*(x*cos(lean)+y*sin(lean)),gy=my+h*(y*cos(lean)-x*sin(lean))
+   sweep(gx,gy,nx,ny,h,extend,panic,since,narrow)
   }
   for(const {m,i,side,seed} of jets){
    const u=sneeze-(i%4)*.039
@@ -10273,10 +10334,10 @@ function startJaws(){
   gusts.forEach((o,i)=>{
    const u=sneeze-i*.065
    o.visible=(win||reaction&&i<3&&!reduce)&&u>0&&u<(win?.71:.36)
-   if(o.visible){o.position.set(0,ny-5*u,3);o.scale.setScalar(win?.2+u*13:px*(51+u*294));o.material.opacity=win?.82-u:.74-u*2}
+   if(o.visible){o.position.set(nod,ny-5*u,3);o.scale.setScalar(win?.2+u*13:px*(51+u*294));o.material.opacity=win?.82-u:.74-u*2}
   })
  }
- return {pose,canTap:()=>false,cinch(){},release(){},snapshot:()=>({aspectError:Math.max(Math.abs(face.scale.x/face.scale.y-face.box[2]/face.box[3]),Math.abs(torso.scale.x/torso.scale.y-1672/941)),strain,damage,frame,bites,nextBite,lastBite,compression,bend,panic:fright(),relief,streak,relaxTill,broken:impact&&!!launch,launched:launch?.length})}
+ return {pose,canTap:()=>false,cinch(){},release(){},snapshot:()=>({aspectError:Math.max(Math.abs(face.scale.x/face.scale.y-face.box[2]/face.box[3]),Math.abs(torso.scale.x/torso.scale.y-1672/941)),standing,staffGap,reachError,strain,damage,frame,bites,nextBite,lastBite,compression,bend,panic:fright(),relief,streak,relaxTill,broken:impact&&!!launch,launched:launch?.length})}
 }
 
 const baron=magic?(jawFight?startJaws():startChase()):silk?buildWeaver():candy?buildChef():ocean?null:buildBaron(),poseOctopus=ocean?makeOctopus(group(scene)):null
@@ -11262,24 +11323,25 @@ function enamelTiles(){
 // All landmarks share one world-unit / source-pixel ratio. Only the
 // crossword fits the viewport independently of the illustrated head.
 function mouthBounds(){
- const high=Math.min(H/2-.06,8.27)
- const low=-3.0-beltOffset+(W<17?.97:0)
- const px=Math.min(W/669,(high-low)/508)
+ const high=Math.min(H/2+.13,8.27)
+ const low=-3.94-beltOffset
+ const px=Math.min(W/622,(high-low)/508)
  const top=high
  // Fixed play area is clear of the teeth even at maximum bite pressure.
- return {px,top,mid:top-335*px,span:608*px}
+ const cx=-.34*clamp((16-W)/3,0,1)
+ return {px,top,cx,mid:top-335*px,span:608*px}
 }
 function layoutMouth(){
- const {px,mid}=mouthBounds()
+ const {px,mid,cx}=mouthBounds()
  const col=k=>k%11,row=k=>Math.floor(k/11)
  const cols=1+Math.max(...[...board.cells.keys()].map(col))
  const rows=1+Math.max(...[...board.cells.keys()].map(row))
- const size=Math.min(194*px/rows,334*px/cols,1.29)
- cloudPitch=Math.min(size*1.14,334*px/cols)
- cloudStep=Math.min(size*1.13,194*px/rows)
- birdSize=Math.min(cloudStep,cloudPitch)*.908
+ const size=Math.min(199*px/rows,365*px/cols,1.29)
+ cloudPitch=Math.min(size*1.14,365*px/cols)
+ cloudStep=Math.min(size*1.13,199*px/rows)
+ birdSize=Math.min(cloudStep,cloudPitch)*.973
  for(const c of board.cells.values()){
-  c.x=(col(c.key)-(cols-1)/2)*cloudPitch
+  c.x=cx+(col(c.key)-(cols-1)/2)*cloudPitch
   c.y=mid+((rows-1)/2-row(c.key))*cloudStep
   c.tile.position.set(c.x,c.y,0);c.tile.scale.set(cloudPitch,cloudStep,1)
   if(c.b){c.b.position.set(c.x,c.y,.35);c.b.scale.setScalar(birdSize)}
