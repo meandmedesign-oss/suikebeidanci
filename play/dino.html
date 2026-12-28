@@ -10039,7 +10039,7 @@ function startJaws(){
  const ledge=card(null,2,ledgeMap),contact=card(null,3,umbra)
  const feather=card(plume,11),man=card(null,12,gripMap)
  // Forked hazel wand, modelled from the grip (x=0) to the quill (x=1).
- // Its local X axis can swing towards the viewer while the wrist stays put.
+ // The grip and quill stay at the same depth as the wrist throughout a swing.
  const wand=group(valley)
  const bark=material(0x994d1d),cut=material(0xefad58),vine=material(0xf5cd7a)
  function limb(path,r,mat){
@@ -10067,28 +10067,24 @@ function startJaws(){
   o.material.transparent=true;o.material.depthTest=false;o.material.depthWrite=false
   o.renderOrder=10
  })
- const wrist=v3(0,0,0),endPoint=v3(0,0,0)
+ const tip=v3(0,0,0)
  let staffGap=0,reachError=0,standing=0
- function sweep(gx,gy,nx,ny,h,extend,scared,since,narrow){
-  const f=h*(narrow?.65:.72)
+ function sweep(gx,gy,nx,ny,h,extend,scared,since,narrow,length,f){
   const touch=Math.atan2(ny-gy,gx-nx)
   const brush=reduce?0:sin(since*36)*.19*extend
-  const readyAngle=narrow?.77:.94
-  const a=mix(readyAngle,touch,extend)+(reduce?0:(.032*sin(time*3)-scared*.16)*(1-extend))
-  const reach=Math.hypot(gx-nx,gy-ny)-.76*f
-  // Move the tip in depth at rest, then swing the branch into the plane of the nose.
-  const distance=mix(Math.min(h*(.82-.16*scared),reach*.67),reach,extend)
-  const x=gx-distance*cos(a),y=gy+distance*sin(a)
+  // Duck under the top edge by turning the wrist, never shortening the shaft.
+  const ceiling=Math.asin(clamp((H/2-gy-.19*h)/(length+.93*f),0,1))
+  const rest=(narrow?1.03:.75)+(reduce?0:.023*sin(time*3)-.11*scared)
+  const a=mix(Math.min(ceiling,rest),touch,extend)
   const z=4.45,k=1-z/lens.position.z
-  wrist.set(gx*k,gy*k,z)
-  const dz=Math.sqrt(Math.max(0,reach*reach-distance*distance))*k
-  const q=1-(z+dz)/lens.position.z
-  endPoint.set(x*q,y*q,z+dz).sub(wrist)
-  wand.position.copy(wrist)
-  wand.rotation.set(0,-Math.atan2(endPoint.z,Math.hypot(endPoint.x,endPoint.y)),Math.atan2(endPoint.y,endPoint.x),'ZYX')
-  wand.scale.set(endPoint.length(),h*k,h*k)
+  wand.position.set(gx*k,gy*k,z)
+  wand.rotation.z=PI-a
+  wand.scale.set(length*k,h*k,h*k)
+  wand.updateMatrix()
+  tip.set(1,0,0).applyMatrix4(wand.matrix)
+  const x=tip.x/k,y=tip.y/k
   const tilt=a+brush-1.05
-  place(feather,x-f*(.228*cos(tilt)-.387*sin(tilt)),y+f*(.387*cos(tilt)+.228*sin(tilt)),-f*.83,f,3.83,-tilt)
+  place(feather,x-f*(.228*cos(tilt)-.387*sin(tilt)),y+f*(.387*cos(tilt)+.228*sin(tilt)),-f*.83,f,z,-tilt)
   staffGap=Math.hypot(nx-x,ny-y)
   reachError=Math.hypot(x-.76*f*cos(a+brush)-nx,y+.76*f*sin(a+brush)-ny)/h
  }
@@ -10317,7 +10313,11 @@ function startJaws(){
   if(feather.visible){
    const [x,y]=[[.372,.113],[.408,.30],[.40,.125],[.366,.097]][poseID]
    const gx=mx-h*(x*cos(lean)+y*sin(lean)),gy=my+h*(y*cos(lean)-x*sin(lean))
-   sweep(gx,gy,nx,ny,h,extend,panic,since,narrow)
+   // Size from the layout's neutral landmarks only. Neither hand pose nor
+   // bite, recoil, score or the moving nose can change the branch length.
+   const f=h*(narrow?.65:.72)
+   const length=Math.hypot(startX-.52*h-cx-56*px,floor+.64*h-top+138*px)-.76*f
+   sweep(gx,gy,nx,ny,h,extend,panic,since,narrow,length,f)
   }
   for(const {m,i,side,seed} of jets){
    const u=sneeze-(i%4)*.039
@@ -10337,7 +10337,11 @@ function startJaws(){
    if(o.visible){o.position.set(nod,ny-5*u,3);o.scale.setScalar(win?.2+u*13:px*(51+u*294));o.material.opacity=win?.82-u:.74-u*2}
   })
  }
- return {pose,canTap:()=>false,cinch(){},release(){},snapshot:()=>({aspectError:Math.max(Math.abs(face.scale.x/face.scale.y-face.box[2]/face.box[3]),Math.abs(torso.scale.x/torso.scale.y-1672/941)),standing,staffGap,reachError,strain,damage,frame,bites,nextBite,lastBite,compression,bend,panic:fright(),relief,streak,relaxTill,broken:impact&&!!launch,launched:launch?.length})}
+ function branchPixels(){
+  const a=wand.position.clone().project(lens),b=tip.clone().project(lens)
+  return .5*Math.hypot((a.x-b.x)*innerWidth,(a.y-b.y)*innerHeight)
+ }
+ return {pose,canTap:()=>false,cinch(){},release(){},snapshot:()=>({branchPixels:branchPixels(),branchLength:wand.scale.x,aspectError:Math.max(Math.abs(face.scale.x/face.scale.y-face.box[2]/face.box[3]),Math.abs(torso.scale.x/torso.scale.y-1672/941)),standing,staffGap,reachError,strain,damage,frame,bites,nextBite,lastBite,compression,bend,panic:fright(),relief,streak,relaxTill,broken:impact&&!!launch,launched:launch?.length})}
 }
 
 const baron=magic?(jawFight?startJaws():startChase()):silk?buildWeaver():candy?buildChef():ocean?null:buildBaron(),poseOctopus=ocean?makeOctopus(group(scene)):null
