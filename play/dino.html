@@ -658,6 +658,16 @@ body.workshop.wideFlight #soundCue{top:calc(4% + max(41px,3.4vw));bottom:auto;ri
  body.workshop #modes{top:2%;right:2%;left:auto;transform:none}
 }
 
+body.jawFight.workshop #sky{filter:brightness(.81) saturate(.92)!important}
+body.jawFight.workshop.candy.silk #meter #count{font-size:1.38em}
+body.jawFight.workshop.candy.silk #meter.danger{background:#fff0cf;color:#9c2910}
+body.jawFight.workshop.candy.silk #meter.danger #count{color:#b5220d}
+body.jawFight.workshop.candy.silk #bar i.on{background:#d67c27}
+body.jawFight.workshop.candy.silk #meter.danger #bar i.on{background:#d62c13}
+@media(max-aspect-ratio:4/5){
+ body.jawFight.workshop #modes,body.jawFight.workshop.candy.silk #meter{top:max(1.8%,calc(50% - 10.7 * var(--unit)))}
+}
+
 </style>
 <body>
 <section id="worldLoader" role="status" aria-live="polite">
@@ -715,6 +725,7 @@ function continueAt(record){
  const mask=record[medalFields[i]]
  return i||mask?{i,n:nextLevel(mask),finished:!!(mask&64)}:null
 }
+const jawFight=new URLSearchParams(location.search).get('boss')==='1'
 function currentRoute(){return {trial:true,exam:false,ocean:false,candy:true,silk:true,magic:true,magicPreview:true,island:4,resumeLevel:true}}
 const travel=(()=>{
  const screen=document.getElementById('worldLoader'),art=document.getElementById('travelArt')
@@ -751,7 +762,7 @@ const travel=(()=>{
  }
  function show(reef,sweets=false,forest=false,brew=false){
   screen.dataset.world=brew?'5':forest?'4':sweets?'3':reef?'2':'1'
-  document.getElementById('travelWorld').textContent=brew?'恐龙时代 · 滚木大逃亡':forest?'林间茧房':sweets?'糖果工厂':reef?'深海奇遇':'云端旅行'
+  document.getElementById('travelWorld').textContent=brew?(jawFight?'恐龙时代 · 霸王龙的血盆大口':'恐龙时代 · 滚木大逃亡'):forest?'林间茧房':sweets?'糖果工厂':reef?'深海奇遇':'云端旅行'
   screen.hidden=false
   clearTimeout(slow)
   retry.hidden=true
@@ -953,6 +964,13 @@ const originalTitle=document.title
 const stageElements=()=>Array.from(document.body.children).filter(n=>n.tagName!=='SCRIPT'&&n.id!=='worldLoader')
 const cleanStage=stageElements().map(n=>n.cloneNode(true))
 function mountGame(){
+ function dinoStage(toBoss){
+  const url=new URL(location.href)
+  if(toBoss)url.searchParams.set('boss','1')
+  else url.searchParams.delete('boss')
+  location.assign(url.href)
+ }
+ if(jawFight)document.body.classList.add('jawFight')
  const {exam,ocean,candy,silk,magic,magicPreview,silkPreview,reefPreview,candyPreview,trial,island,resumeLevel}=currentRoute()
  const abort=new AbortController()
  const listen=(target,name,callback,options={})=>target.addEventListener(name,callback,{...(options===true?{capture:true}:options),signal:abort.signal})
@@ -1009,13 +1027,13 @@ const magicRoom='./dino-slope.webp',magicTall=magicRoom
 
 if(magic){
  document.body.classList.add('candy','silk','workshop')
- document.title='恐龙时代 · 滚木大逃亡 · Coco拼写大冒险'
+ document.title='恐龙时代 · '+(jawFight?'霸王龙的血盆大口':'滚木大逃亡')+' · Coco拼写大冒险'
  const backdrop=()=>{const s=$('sky').style;s.setProperty('background','center / cover no-repeat url("./dino-slope.webp")','important')};backdrop();listen(window,'resize',backdrop)
 
- stage.setAttribute('aria-label','上下拨动木牌，拖入恐龙字母。拼对二十个词逃脱霸王龙。')
+ stage.setAttribute('aria-label',jawFight?'拖入恐龙字母，拼对能让霸王龙松口。横木承压达到百分之百会断。':'上下拨动木牌，拖入恐龙字母。拼对二十个词逃脱霸王龙。')
 
- $('choose').querySelector('h2').textContent='恐龙时代 · 滚木大逃亡'+(trial?' · 试玩':'')
- $('choose').querySelector('p').textContent='领先距离到 0 米，霸王龙就追上你了！拼对一词拉开 3.7 米，连续拼对还能甩泥巴让它暂停追赶。点中文重听，拖恐龙字母入格，双击取回。拼满 20 词逃出丛林。'
+ $('choose').querySelector('h2').textContent='恐龙时代'+(trial?' · 试玩':'')
+ $('choose').querySelector('p').textContent=jawFight?'拼对词，小恐龙就用羽毛挠鼻子，霸王龙会松口。连续拼对能多撑一会儿。横木承压到 100% 就会断，拼满 20 词让霸王龙打喷嚏！':'领先距离到 0 米，霸王龙就追上你了！拼对一词拉开 3.7 米，连续拼对还能甩泥巴让它暂停追赶。点中文重听，拖恐龙字母入格，双击取回。拼满 20 词逃出丛林。'
 
 }else if(silk){
  document.body.classList.add('candy','silk')
@@ -2419,10 +2437,11 @@ const cupboard={"A":{"si":0,"rect":[0.03798641136504015,0.9922760041194645,0.164
 const ingredientPaint=['./dino-az1.webp','./dino-az2.webp']
 const timber=new Image(),runnerTexture=new T.Texture()
 const runners=new Image(),reactions=new Image(),actTexture=new T.Texture()
-const sceneReady=Promise.all([timber,runners,reactions].map((el,i)=>new Promise((resolve,reject)=>{
- el.onload=()=>{if(i){const t=i===1?runnerTexture:actTexture;t.image=el;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true}else{surface();endGrain()}resolve()}
+const jawsArt=new Image(),jawMap=new T.Texture()
+const sceneReady=Promise.all([timber,runners,reactions,...(jawFight?[jawsArt]:[])].map((el,i)=>new Promise((resolve,reject)=>{
+ el.onload=()=>{if(i){const t=i===1?runnerTexture:i===2?actTexture:jawMap;t.image=el;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true}else{surface();endGrain()}resolve()}
  el.onerror=reject
- el.src=i===2?'./dino-reactions.webp':i?'./dino-toward.webp':'./dino-wood.webp'
+ el.src=i===3?'./dino-jaws.webp':i===2?'./dino-reactions.webp':i?'./dino-toward.webp':'./dino-wood.webp'
 })))
 
 const preparedPaint=[]
@@ -4099,10 +4118,10 @@ function bird(root,ch){
 }
 
 // Clear targets, pump intervals and delivery timing.
-const STAGES=[['滚木大逃亡',20,12,1,1]]
-const level=1,stagePrefix='#dino-',completedKey='coco.trial.dino-spelling.cleared.v1'
+const STAGES=[['滚木大逃亡',20,12,1,1],['霸王龙的血盆大口',20,12,1,2]]
+const level=jawFight?2:1,stagePrefix='#dino-',completedKey='coco.trial.dino-spelling.cleared.v1'
 let medals=readMedals(completedKey)
-const highest=()=>1
+const highest=()=>2
 const [stageName,objective,INTERVAL,refillDelay,maxBlanks]=STAGES[level-1]
 const boss=!exam&&level===7,baking=candy&&boss,guided=exam||level<=3,LIMIT=boss?10:28,WARNING=2.25
 const course={"STOMP":"跺脚","DINO":"恐龙","LAVA":"熔岩","TRIBE":"部落","GROWL":"低吼","QUAKE":"震动","EXTINCT":"灭绝的","PRIMAL":"原始的","TRAMPLE":"踩踏","PANIC":"惊慌","TUMBLE":"翻滚","STUMBLE":"绊倒","SKID":"打滑","HERD":"兽群","NOSTRIL":"鼻孔","STRIDE":"步幅","COBRA":"眼镜蛇","HIP":"髋部","SCRATCH":"抓挠","BROOD":"一窝幼崽","BASALT":"玄武岩","GEYSER":"间歇泉","TERRAIN":"地形","RAVINE":"山沟","PIT":"深坑","SNARL":"龇牙低吼","PLOD":"沉重行走","BOUND":"跳跃","HURL":"猛扔","SMASH":"砸碎","CLANG":"当啷声","CARVE":"雕刻","SLING":"投石索","EPOCH":"时期","BURLY":"强壮的","RUTHLESS":"无情的","RIFT":"裂谷","GROTTO":"岩洞","LEDGE":"岩架","SUMMIT":"山顶","PLATEAU":"高原","TUNDRA":"冻原","MAGMA":"岩浆","ERUPTION":"喷发","FISSURE":"裂缝","JURASSIC":"侏罗纪的","ANTLER":"鹿角","PELVIS":"骨盆","BACKBONE":"脊梁骨","RIBCAGE":"胸廓","TORSO":"躯干","FLESH":"肉","JAWBONE":"颌骨","IMPRINT":"印痕","PURSUIT":"追逐","SKITTER":"蹿动","PRANCE":"腾跃","SHUFFLE":"拖步走","SCRAMBLE":"攀爬","SLITHER":"滑行","CROUCH":"蹲伏","STRUT":"昂首走","SWAT":"猛拍","GRUNT":"哼声","SQUEAL":"尖叫","PANT":"喘气","CHOMP":"大口咬","GNASH":"咬牙","FLINCH":"退缩","DAZE":"使晕眩","SNORT":"喷鼻息","HOARSE":"嘶哑的","SHRILL":"尖锐的","WAIL":"哀号","THUMP":"砰的一声","CLATTER":"咔嗒声","HERBIVORE":"食草动物","FODDER":"饲料","DEVOUR":"吞食","NESTLING":"雏鸟","OFFSPRING":"后代","REMAINS":"遗骸","LICHEN":"地衣","OASIS":"绿洲","LUSH":"茂盛的","BARREN":"荒凉的","ABRUPT":"突然的","STEEP":"陡峭的","HEFTY":"沉重的","BULKY":"庞大的","STOUT":"粗壮的","NIMBLE":"敏捷的","WARY":"谨慎的","FRANTIC":"慌乱的","WEARY":"疲惫的","SNAPPY":"暴躁的","PRIMITIVE":"原始的"}
@@ -4125,7 +4144,8 @@ function windowOrNull(){
 function readHistory(){
  try{return new Set(JSON.parse(memoryHistory?.get(historyKey)||localStorage.getItem(historyKey)||'[]'))}catch{return new Set()}
 }
-const seenWords=readHistory(),bank=Object.keys(course),unused=bank.filter(w=>!seenWords.has(w))
+const jawWords=["CHOMP","SNORT","GNASH","GRUNT","WAIL","NOSTRIL","JAWBONE","SNARL","THUMP","SHRILL","FLINCH","PANIC","CLATTER","BURLY","TORSO","ANTLER","PELVIS","BACKBONE","RIBCAGE","FLESH","SWAT","SQUEAL","DAZE","HOARSE","HERBIVORE","FODDER","DEVOUR","NESTLING","OFFSPRING","REMAINS","HEFTY","BULKY","STOUT","WARY","FRANTIC","WEARY","SNAPPY","SCRATCH","HIP","CLANG","SMASH","BROOD","CROUCH","PANT","HURL","RUTHLESS","NIMBLE","CARVE"]
+const seenWords=readHistory(),bank=jawFight?jawWords:Object.keys(course).filter(w=>!jawWords.includes(w)),unused=bank.filter(w=>!seenWords.has(w))
 const needsReview=unused.length<objective
 let playingDeck=false
 function saveExposure(words,reset=false){
@@ -4159,7 +4179,7 @@ function maskWord(w,highlightV=false,index=0){
  // Introduce one extra gap at a time without changing the vocabulary.
  let limit=maxBlanks
  if(!exam){
-  if(level===2&&index%3===0)limit=1
+  if(jawFight&&(index<5||index%3!==2||w.length<5))limit=1
   if(level===5&&(index<6||index%4!==3))limit=2
   if(level===6&&(index<4||index%2===0))limit=2
  }
@@ -4438,12 +4458,28 @@ function syncEffects(){
 }
 function soundBuffer(kind){
  if(fxClips.has(kind))return fxClips.get(kind)
- const span={growl:1.04,teeth:.29,split:1.06,hop:.25,tear:.81,water:1.56,stoke:.76,burn:1.2,tick:.122,ding:1.23,sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
+ const span={sneeze:1.45,sniff:.57,growl:1.04,teeth:.29,split:1.06,hop:.25,tear:.81,water:1.56,stoke:.76,burn:1.2,tick:.122,ding:1.23,sugar:.47,roll:1.96,strike:1.48,coins:1.94,ink:.75}[kind]
  const rate=ac.sampleRate,b=ac.createBuffer(2,Math.ceil(rate*span),rate)
  const left=b.getChannelData(0),right=b.getChannelData(1)
  const random=rng(304+kind.length)
  const dot=(i,x,pan)=>{left[i]+=x*(1-pan);right[i]+=x*(1+pan)}
- if(kind==='growl'||kind==='teeth'||kind==='split'||kind==='hop'){
+ if(kind==='sniff'||kind==='sneeze'){
+  let a=0,wind=0,throat=0
+  const big=kind==='sneeze',onset=big?.37:.17
+  for(let i=0;i<b.length;i++){
+   const t=i/rate,u=t-onset,x=random()*2-1
+   wind+=.48*(x-wind);throat+=.047*(x-throat)
+   const pitch=u<0?115+188*t/onset:95+215*Math.exp(-u*5)
+   a+=tau*pitch/rate
+   const voiced=Math.tanh(1.6*sin(a)+.83*sin(a*2.03)+throat*1.4)
+   const env=u<0?sin(t/onset*PI)**1.6:Math.min(1,u*65)*Math.exp(-u*(big?3.8:10))
+   let snd=u<0?.22*voiced+.42*wind:.42*voiced+1.75*wind+.79*throat
+   if(big&&u>0)snd+=.31*sin(2*PI*94*u*Math.exp(-1.51*u))
+   dot(i,Math.tanh(snd*env)*Math.min(1,(span-t)*18),0)
+  }
+ }
+
+ else if(kind==='growl'||kind==='teeth'||kind==='split'||kind==='hop'){
   let phase=0,breath=0,air=0
   for(let i=0;i<b.length;i++){
    const t=i/rate,u=t/span,n=random()*2-1
@@ -4810,19 +4846,19 @@ function reward(word){
  if(arcade)balloonScore();else{coins++;refreshShop()}
  if(!reduce)$('wallet').animate([{transform:'scale(1)'},{transform:'scale(1.28)'},{transform:'scale(1)'}],{duration:360})
  speak(word)
- if(magic)dashAway();else if(!arcade)status(boss?(magic?'夺回一页！+1 金币':silk?'扯破蛛网！+1 金币':candy?'曲奇拼好了！+1 金币':ocean?'拼对了！墨汁退散 · +1 金币':'拼对了！驱散乌云 · +1 金币'):'拼对了，获得 1 枚金币')
+ if(jawFight)tickle();else if(magic)dashAway();else if(!arcade)status(boss?(magic?'夺回一页！+1 金币':silk?'扯破蛛网！+1 金币':candy?'曲奇拼好了！+1 金币':ocean?'拼对了！墨汁退散 · +1 金币':'拼对了！驱散乌云 · +1 金币'):'拼对了，获得 1 枚金币')
 }
 $('meaning').onclick=()=>speak(lastWord)
 $('listen').onclick=()=>speak(lastWord)
 refreshShop()
 
 const controls=$('modes')
-const label=n=>!exam&&n===7?'BOSS':'第 '+n+' 关'
-const guideText='上下拨动木牌 · 拖恐龙入格 · 连击甩泥巴'
+const label=n=>n===2?'BOSS':'第 '+n+' 关'
+const guideText=jawFight?'拖入恐龙字母 · 拼对挠鼻子 · 承压 100% 木头断裂':'上下拨动木牌 · 拖恐龙入格 · 连击甩泥巴'
 
 guide.textContent=guideText
 $('task').textContent=guided?'点中文重听':boss?(candy?'金边格横竖共用':ocean?'金贝壳共用':'金云横竖共用'):'双击补丁看中文'
-$('which').textContent='滚木大逃亡 ▾'
+$('which').textContent=jawFight?'血盆大口 ▾':'滚木大逃亡 ▾'
 
 const winAllExam=()=>exam&&medals===127
 function progressState(){
@@ -4880,11 +4916,11 @@ $('more').onclick=openMenu
 STAGES.forEach(([name,n],i)=>{
  const btn=document.createElement('button')
  btn.classList.toggle('active',level===i+1)
- btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(trial?'逃离霸王龙':magic&&i===6?'夺回书页':silk&&i===6?'蛛网逃生':candy&&i===6?'240°C 烤糊':pumpDelay(3,i+1)+' 秒起')+'</small>'
+ btn.innerHTML='<b>'+label(i+1)+'</b><span>'+name+((medals>>i)&1?' ✓':'')+'</span><small>'+n+' 词 · '+(trial?(i?'羽毛挠鼻子':'逃离霸王龙'):magic&&i===6?'夺回书页':silk&&i===6?'蛛网逃生':candy&&i===6?'240°C 烤糊':pumpDelay(3,i+1)+' 秒起')+'</small>'
  btn.disabled=i+1>highest()
  btn.dataset.info=btn.querySelector('small').textContent
  if(btn.disabled)btn.querySelector('small').textContent='通关第 '+i+' 关解锁'
- btn.onclick=()=>{if(level===i+1&&!ended)closeMenu();else location.reload()}
+ btn.onclick=()=>{if(level===i+1&&!ended)closeMenu();else dinoStage(i===1)}
  $('list').appendChild(btn)
 })
 
@@ -8544,7 +8580,7 @@ function fitRoller(){
  const fit=frameHeight/((candy?radiusAt(0):rad)+.08)
  const space=Math.min(1.26,(W-.22)/12.52)
  const zoom=ocean?1+(space-1)*clamp((3.77-rad)/1.93,0,1):Math.min(frameWidth,fit)
- if(magic){zoomX=Math.min(frameWidth,1.72,(W-.45)/12.10);zoomY=Math.min(1.50,zoomX*1.18);drumRoot.scale.set(zoomX,zoomY,zoomY)}else{zoomX=zoomY=zoom;drumRoot.scale.setScalar(zoom)}
+ if(magic){zoomX=Math.min(frameWidth,1.72,(W-.45)/12.10);zoomY=Math.min(jawFight?1.32:1.50,zoomX*1.18);drumRoot.scale.set(zoomX,zoomY,zoomY)}else{zoomX=zoomY=zoom;drumRoot.scale.setScalar(zoom)}
  drumRoot.position.y=rollerY
  crowRig.position.set(4.04*zoomX,wide?4.72:4.48+clamp((H-16)*.17,0,1.63),3.9)
  hose.scale.x=crowRig.position.x/4.04
@@ -9733,6 +9769,7 @@ function dashAway(){
  status(combo?'连击！泥巴糊住了霸王龙的鼻子！':'冲刺！拉开距离 · +1 金币')
 }
 function renderMeter(){
+ if(jawFight)return jawMeter()
  hudText($('count'),'领先 '+(lead>0?Math.ceil(lead):0)+' 米')
  hudText($('score'),cleared+' / '+objective+' 词')
  bars.forEach((el,i)=>el.classList.toggle('on',i<lead/peak*bars.length))
@@ -9744,13 +9781,257 @@ function tickPressure(dt){
  if(change)animateRows()
  if(attention&&time>=attention.end){attention=null;surface()}
  if(!ended&&time>3&&time>=freezeUntil&&!solved&&!change){
-  lead=Math.max(0,lead-dt*(.46+cleared*.006))
-  if(lead<=0&&!flights.length){releaseBird();result(false)}
+  if(jawFight)strainLog(dt)
+  else lead=Math.max(0,lead-dt*(.46+cleared*.006))
+  if((jawFight?strain>=100:lead<=0)&&!flights.length){releaseBird();result(false)}
  }
  renderMeter()
 }
 
-const baron=magic?startChase():silk?buildWeaver():candy?buildChef():ocean?null:buildBaron(),poseOctopus=ocean?makeOctopus(group(scene)):null
+// One pressure simulation. Reaching full load loses, even if the sneeze is close.
+let strain=12,lastStroke=-10,relaxTill=-1,streak=0,crackleAt=35
+function tickle(){
+ const rapid=time-lastStroke<4.25
+ streak=rapid?streak+1:1
+ lastStroke=time
+ strain=Math.max(0,strain-(rapid?13:9))
+ relaxTill=time+(rapid?2.35:1.53)
+ status(rapid?'连击！霸王龙憋住喷嚏，松口更久':'挠到鼻孔啦！霸王龙松口了')
+ cue('hop',.54)
+}
+function strainLog(dt){
+ if(time<=relaxTill)return
+ strain=Math.min(100,strain+dt*(2.36+.034*cleared))
+ if(strain>=crackleAt){
+  cue('teeth',.63)
+  crackleAt=Math.min(101,crackleAt+23)
+ }
+ if(strain<crackleAt-37)crackleAt=Math.max(35,crackleAt-23)
+}
+function jawMeter(){
+ const win=!!ended?.win
+ hudText($('count'),win?'阿嚏！':'承压 '+Math.floor(strain)+'%')
+ hudText($('score'),cleared+' / '+objective+' 词')
+ bars.forEach((o,i)=>o.classList.toggle('on',!win&&i<strain/100*bars.length))
+ meter.classList.toggle('danger',!win&&strain>=73)
+ hudText(clock,win?'大家都飞出来啦！':ended?'横木被咬断了！':time<relaxTill?(streak>1?'连击！松口更久':'鼻子好痒，松口了！'):strain>=73?'快挠鼻子，木头要断了！':'拼对松口，100% 咬断')
+}
+function startJaws(){
+ const random=rng(6210)
+ const faces=[[29,53,708,413],[797,53,708,413],[29,565,708,413],[797,565,708,413]]
+ const jaws=[66,1024,1404,372],pet=[75,1404,676,634],plume=[884,1376,553,668]
+ function tile(obj,box,map=jawMap){
+  if(obj.box===box)return
+  obj.box=box
+  obj.material.map=map
+  const [x,y,w,h]=box,uv=obj.geometry.attributes.uv
+  for(let i=0;i<4;i++)uv.setXY(i,(x+i%2*w)/(map===jawMap?1536:1280),1-(y+(i<2?0:h))/(map===jawMap?2048:1280))
+  uv.needsUpdate=true
+ }
+ function card(box,order,texture=jawMap){
+  const obj=mesh(valley,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,depthTest:false,alphaTest:.045}))
+  obj.renderOrder=order
+  if(box)tile(obj,box,texture)
+  return obj
+ }
+ // Use screen-space coordinates at each sprite's own plane, in the world lens.
+ function place(obj,x,y,w,h,z,angle=0){
+  const k=1-z/lens.position.z
+  obj.position.set(x*k,y*k,z)
+  obj.scale.set(w*k,h*k,1)
+  obj.rotation.z=angle
+ }
+ const head=card(faces[0],5),chin=card(jaws,4),baby=card(pet,12),feather=card(plume,13)
+ const poses=Array.from({length:8},(_,i)=>[i%4*320+2,(i>>2)*320+2,316,316])
+ const man=card(poses[0],10,actTexture)
+ // The mouth cavity appears between the jaws as the support drops away.
+ // Set the corners of the lower jaw back in depth so the log occludes
+ // them as it sits between the teeth. The center incisors stay in front.
+ const lower=new T.PlaneGeometry(1,1,40,1),edge=lower.attributes.position
+ for(let i=0;i<edge.count;i++)edge.setZ(i,-5.4*soft(clamp((Math.abs(edge.getX(i))-.29)/.17,0,1)))
+ chin.geometry.dispose();chin.geometry=lower;chin.material.depthTest=true
+ const uv=lower.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(jaws[0]+jaws[2]*uv.getX(i))/1536,1-(jaws[1]+jaws[3]*(1-uv.getY(i)))/2048)
+ const [cavity,paint]=makeMap(384,384)
+ const fade=paint.createRadialGradient(192,169,66,192,192,203)
+ for(const [u,c] of [[0,'#170612'],[.68,'#401122'],[.87,'#7e1929'],[1,'#ae4735']])fade.addColorStop(u,c)
+ paint.fillStyle=fade;paint.fillRect(0,0,384,384)
+ const throat=mesh(valley,new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:cavity}))
+ const lips=[-1,1].map(s=>mesh(valley,new T.SphereGeometry(1,28,18),material(0x982d20)))
+ 
+ const tongue=mesh(valley,new T.SphereGeometry(1,48,24),material(0xc74958))
+ const [shade,g]=makeMap(256,48)
+ const grad=g.createRadialGradient(128,24,0,128,24,126)
+ grad.addColorStop(0,'#330e00e8');grad.addColorStop(1,'#23090000')
+ g.save();g.scale(1,.19);g.fillStyle=grad;g.fillRect(0,0,256,252);g.restore()
+ const cast=[0,1,2,3].map(()=>card(null,3,shade))
+ // A gentle bend outside the puzzle area keeps lettering and hit tests registered.
+ const bend={value:0}
+ for(const mat of [timberShell.material,gas.material]){
+  const base=mat.onBeforeCompile
+  mat.onBeforeCompile=function(shader,renderer){
+   base.call(this,shader,renderer)
+   shader.uniforms.endLift=bend
+   shader.vertexShader='uniform float endLift;\n'+shader.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\nmvPosition.y+=endLift*pow(max(0.,(abs(position.x)-3.55)/2.19),2.);gl_Position=projectionMatrix*mvPosition;')
+  }
+ }
+ // Narrow tapered fissures follow the curvature of the timber, outside the text.
+ const splits=[]
+ function fissure(side,a,b,len,tilt,weight,offset){
+  const coords=[],idx=[],lift=[]
+  for(let j=0;j<=16;j++){
+   const u=j/16,y=a+u*len,x=side*(b+tilt*u+(random()-.5)*.24)
+   const width=weight*(1-u*.84)
+   for(const px of [x-width,x+width]){
+    coords.push(px,y,Math.sqrt(Math.max(.01,rad*rad-y*y))+.066)
+    lift.push(Math.pow(Math.max(0,(Math.abs(px)-3.55)/2.19),2))
+   }
+   if(j){const n=j*2;idx.push(n-2,n-1,n,n,n-1,n+1)}
+  }
+  const geo=new T.BufferGeometry(),attr=new T.Float32BufferAttribute(coords,3)
+  geo.setAttribute('position',attr);geo.setIndex(idx)
+  const cut=mesh(drumRoot,geo,new T.MeshBasicMaterial({color:0x2d1009,side:T.DoubleSide}))
+  splits.push({cut,attr,lift,coords,offset})
+ }
+ for(const s of [-1,1]){
+  fissure(s,1.98,4.56,-2.22,-.54,.052,s>0?.27:.16)
+  fissure(s,1.25,4.39,-1.14,.43,.037,.48)
+  fissure(s,-1.96,4.68,2.15,-.15,.068,s>0?.41:.58)
+  fissure(s,1.964,5.26,-3.85,.08,.076,.64)
+ }
+ const chips=Array.from({length:28},(_,i)=>{
+  const m=mesh(valley,new T.ConeGeometry(.05,.29,4),i%2?0xffbf6a:0xa7521d)
+  return {m,side:i%2?1:-1,offset:random(),speed:random(),x:random()}
+ })
+ // Air arcs erupt out of the nostrils at the instant of the sneeze.
+ const air=Array.from({length:7},(_,i)=>{
+  const o=mesh(valley,new T.TorusGeometry(1,.026,5,48,4.6),new T.MeshBasicMaterial({color:0xfffce1,transparent:true,depthTest:false,depthWrite:false}))
+  o.rotation.z=i*2.1;o.renderOrder=11
+  return o
+ })
+ let frame=0,sniffAt=-10,debris=null,launch=null,wind=false,hit=false
+ function sneeze(){
+  const cast=[]
+  for(const [i,c] of [...lastWord].entries()){
+   const b=bird(valley,c)
+   b.scale.setScalar(1.27);b.position.set((i-(lastWord.length-1)/2)*1.2,rollerY,4)
+   cast.push({b,p:b.position.clone(),delay:i*.026,rail:false})
+  }
+  for(const b of q)if(b.ch)cast.push({b,p:b.position.clone(),delay:0,rail:true})
+  return cast
+ }
+ function pose(){
+  const age=ended?time-ended.start:-1,win=!!ended?.win,fail=!!ended&&!win
+  const t=reduce&&ended?(win?1.62:1.09):age
+  const blast=win?Math.max(0,t-1.02):0,crash=fail?Math.max(0,t-.64):0
+  const power=strain/100,phase=time-lastStroke
+  const active=phase<1.53&&phase>=0&&!fail
+  const shake=reduce?0:sin(time*35)*(active?.055:.035*power**3)
+  const release=active?soft(clamp((phase-.26)/.27,0,1))*(1-soft(clamp((phase-1.05)/.48,0,1))):0
+  const tick=reduce?0:release
+  if(active&&phase>.32&&sniffAt!==lastStroke&&!ended){sniffAt=lastStroke;cue('sniff',.55)}
+  if(win&&t>.65&&!wind){cue('sneeze',1);wind=true}
+  if(fail&&t>.22&&!hit){cue('growl',.47);hit=true}
+  const intensity=Math.min(3,Math.floor(cleared/6))
+  frame=win?3:fail?0:release>.1?Math.min(3,Math.max(intensity+1,streak>=2?2:1)):intensity
+  if(!ended&&!active&&intensity===3&&time%1.7<.74)frame=2
+  tile(head,faces[frame])
+  const top=rollerY+rad*zoomY,base=rollerY-rad*zoomY
+  const space=Math.min(5.35,H/2-top-.48)
+  const hh=Math.min(space+.24,zoomX*4.83,W*.382)
+  const hw=Math.min(W*.69,hh*1.79)
+  const retreat=win?soft(clamp(blast/1.31,0,1)):fail?soft(clamp((crash-.26)/.84,0,1)):0
+  const size=1-.29*retreat
+  const snap=fail?soft(clamp((t-.42)/.43,0,1)):0
+  const dip=win?.78*Math.sin(Math.min(1,t/1.02)*PI):0
+  const squeeze=power*.43+(reduce?0:.037*sin(time*3.9)+shake)
+  const up=top-.34-squeeze+.46*tick-3.05*snap-dip+.48*retreat
+  const down=base+.11+squeeze*.44-.30*tick+2.06*snap+1.36*retreat
+  const cy=up+hh*.5*size,dy=down-.08
+  const jawH=hw*.205*size
+  const anchor=reduce?0:shake+.034*sin(time*2.2)
+  place(head,anchor,cy,hw*size,hh*size,4.8,shake*.33)
+  place(chin,-anchor,dy,hw*.992*size,jawH,4.38,-shake*.25)
+  const span=Math.max(.48,up-down+.54)
+  throat.position.set(0,(up+down)*.55+.19,-5.4)
+  throat.scale.set(hw*.427*size,span*.52,1)
+  lips.forEach((m,i)=>{
+   m.position.set((i?1:-1)*hw*.422*size,(up+down)*.55+.09,-5.25)
+   m.scale.set(hw*.044*size,span*.51,.92)
+  })
+  tongue.position.set(0,down*1.06+.15+.67*retreat,-4.15);tongue.scale.set(hw*.395*size,.58+.27*retreat,.58)
+  bend.value=power*power*.49
+  bands.position.y=bend.value*.42/zoomY
+  for(const {cut,attr,coords,lift,offset} of splits){
+   cut.visible=!debris&&!launch&&power>=offset
+   if(!cut.visible)continue
+   cut.geometry.setDrawRange(0,6*Math.floor(16*clamp((power-offset)/.33,0,1)))
+   for(let j=0;j<attr.count;j++)attr.setY(j,coords[3*j+1]+bend.value*lift[j]/zoomY)
+   attr.needsUpdate=true
+  }
+  for(const {m,side,offset,speed,x} of chips){
+   const a=(time*(.71+.4*speed)+offset)%1
+   m.visible=!reduce&&!ended&&power>.28+.63*x&&a<.88&&time>relaxTill
+   if(!m.visible)continue
+   m.position.set(side*((4.45+.81*x)*zoomX+a*speed*2),top-.08-8*a*a,3.35+a)
+   m.rotation.z=side*(time*5+speed*17);m.scale.setScalar(.4+speed)
+  }
+  const left=-4.18*zoomX,right=4.16*zoomX
+  const ledge=top+.05+bend.value*.13
+  const h=Math.min(2.68,zoomX*1.68,space*.65)
+  const j=reduce?0:soft(clamp(phase/.45,0,1))*(1-soft(clamp((phase-1)/.46,0,1)))
+  const bx=mix(left,anchor-hw*.145-h*.91,j)
+  const by=mix(ledge+.43*h,Math.max(ledge+.55*h,up+hh*.42-h*.34),j)+.42*sin(j*PI)
+  const bounce=reduce?0:.055*sin(time*5.1)
+  const flying=crash||blast
+  const flyY=flying*(4.22-6.19*flying),spin=flying*3.33
+  const hero=fail||win?flying?6:4:active?5:power>.75?2:power>.45?1:time%4<.59?3:0
+  tile(man,poses[hero],actTexture)
+  const cheer=hero===5&&!reduce?.44*sin(phase/1.53*PI):0
+  const manH=h*1.06*(1+flying*.61)
+  place(man,right+flying*4.49,ledge+manH*.48+cheer+flyY+bounce,manH,manH,5.6,-spin)
+  const bw=h*.94*(1+flying*.55)
+  const petX=bx-4.69*flying,petY=by+flyY+bounce
+  place(baby,petX,petY,bw,bw*.94,5.9,spin+.13*j)
+  // Pivot at the quill base held by the hatchling's outstretched paw.
+  const gripX=petX+.43*bw*cos(spin)-.12*bw*sin(spin),gripY=petY+.43*bw*sin(spin)+.12*bw*cos(spin)
+  const tilt=spin+(reduce?0:mix(.16*sin(time*4),.22*sin(phase*40)-.76,j))
+  const fh=bw*.82
+  place(feather,gripX+fh*(.26*cos(tilt)-.46*sin(tilt)),gripY+fh*(.46*cos(tilt)+.26*sin(tilt)),fh*.828,fh,6.25,tilt)
+  for(const [i,c] of cast.entries()){
+   c.visible=!flying
+   const x=[0,0,bx,right][i],y=[up+.08,down+.04,ledge,ledge][i]
+   place(c,x,y,i<2?hw:2.22,i<2?.58:.22,4.12)
+   c.material.opacity=i===2?1-j:i===3?1-cheer*2:.73
+  }
+  if(flying)$('dock').style.visibility='hidden'
+  if(crash){
+   if(!debris){debris=breakLog();splits.forEach(s=>s.cut.visible=false)}
+   debris.update(crash)
+  }
+  if(blast){
+   if(!launch){launch=sneeze();splits.forEach(s=>s.cut.visible=false)}
+   drumRoot.position.y=rollerY-blast*blast*12
+   drumRoot.rotation.z=-.28*blast
+   for(const {b,p,delay,rail} of launch){
+    const v=Math.max(0,blast-delay)
+    b.position.set(p.x*(1+v*.94),p.y+(rail?14:7.2)*v-9.23*v*v,p.z+(rail?0:11*v))
+    b.rotation.z=v*(p.x>0?-1:1)*3.83
+   }
+  }
+  air.forEach((o,i)=>{
+   const a=blast-i*.069
+   o.visible=a>0&&a<.72
+   if(!o.visible)return
+   o.position.set(0,up+hh*.26-a*4,5.5)
+   o.scale.setScalar(.36+a*13);o.material.opacity=.79*(1-a/.72)
+  })
+ }
+ return {pose,canTap:()=>false,cinch(){},release(){},snapshot:()=>({strain,frame,streak,relaxTill,broken:!!debris,launched:debris?.launched.length||launch?.length})}
+}
+
+const baron=magic?(jawFight?startJaws():startChase()):silk?buildWeaver():candy?buildChef():ocean?null:buildBaron(),poseOctopus=ocean?makeOctopus(group(scene)):null
 if(candy){cloud.visible=hose.visible=false;pulses.forEach(p=>p.visible=false)}
 if(ocean){crowRig.visible=hose.visible=false;pulses.forEach(p=>p.visible=false)}
 function buildBaron(){
@@ -10717,11 +10998,11 @@ function showPanel(title,description,label){
 function pausePlay(){
  if(ended)return
  releaseBird();paused=!paused;playMetrics.sync();syncMusic();vel=0;then=0;goal=Math.round(scroll)
- if(paused)showPanel('暂停',magic?(boss?'暂停施法 · 已夺回 '+cleared+' 页':'霸王龙暂停追赶'):silk?(boss?'蜘蛛暂停结网，已缠 '+Math.floor(temperature)+'%':'蜘蛛暂停缠丝'):baking?'烤盘已暂停加热，当前 '+Math.floor(temperature)+'°C':candy?'糖果机器暂停了':ocean?'海底的时间暂停了':boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
+ if(paused)showPanel('暂停',magic?(boss?'暂停施法 · 已夺回 '+cleared+' 页':(jawFight?'霸王龙暂停咬合':'霸王龙暂停追赶')):silk?(boss?'蜘蛛暂停结网，已缠 '+Math.floor(temperature)+'%':'蜘蛛暂停缠丝'):baking?'烤盘已暂停加热，当前 '+Math.floor(temperature)+'°C':candy?'糖果机器暂停了':ocean?'海底的时间暂停了':boss?'风暴暂停了':'气球和乌鸦都在等你','继续拼词')
  else {panel.hidden=true;$('pause').hidden=false;resume.blur()}
 }
 $('pause').onclick=pausePlay
-resume.onclick=()=>{if(!ended)pausePlay();else location.reload()}
+resume.onclick=()=>{if(!ended)pausePlay();else if(ended.win&&!jawFight)dinoStage(true);else location.reload()}
 
 listen(document,'visibilitychange',()=>{then=0;if(document.hidden){releaseBird();vel=0;goal=Math.round(scroll)}})
 // Snapshot only prompts on the board at the end. On a quota win, the
@@ -10821,7 +11102,7 @@ function burstFrame(){
  if(baking)bakeTray.update()
  animateCrow()
  falling.forEach(({b,v,speed,twist})=>{b.position.copy(v).addScaledVector(speed,t);b.position.y-=8*t*t;b.rotation.z=t*twist})
- if(!ended.shown&&t>(reduce?.72:ended.win?1.55:2.52)){
+ if(!ended.shown&&t>(reduce?.72:jawFight?(ended.win?3.22:2.62):ended.win?1.55:2.52)){
   ended.shown=true
   startRecap()
  }
@@ -11209,9 +11490,9 @@ function celebrate(){
  cue('coins')
  const bonus=ended.bonus
  panel.classList.add('won')
- showPanel(magic&&boss?'夺回了 20 页！':silk&&boss?'小虫们都脱险啦！':baking?'两盘曲奇出炉啦！':trial&&boss?'击退了章鱼！':winAllExam()?'245 词全部复习完成！':boss?'七关全通！':'逃出丛林啦！',
+ showPanel(magic&&boss?'夺回了 20 页！':silk&&boss?'小虫们都脱险啦！':baking?'两盘曲奇出炉啦！':trial&&boss?'击退了章鱼！':winAllExam()?'245 词全部复习完成！':boss?'七关全通！':jawFight?'阿嚏！大家得救啦！':'逃出丛林啦！',
  (arcade?rush.points+' 分 · ':'')+'拼对 '+cleared+' 个词　·　拼词 +'+(arcade?rush.gold:cleared)+' 金币\n通关奖励 +'+bonus+' 金币　·　余额 '+coins+(ended.newSlot&&!ended.temporary?'\n首次通关 · 本模式永久槽位 +1（共 '+(freeSlots+1)+' 格）':''),
- '再跑一次')
+ jawFight?'再挑战一次':'挑战霸王龙 ›')
 
  if(ended.temporary)panel.querySelector('p').textContent+='\n浏览器无法保存，进度仅在本页有效。'
  if(reduce)return
