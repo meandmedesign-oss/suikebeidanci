@@ -1033,7 +1033,7 @@ if(magic){
  stage.setAttribute('aria-label',jawFight?'拖入恐龙字母，拼对能让霸王龙松口。横木承压达到百分之百会断。':'上下拨动木牌，拖入恐龙字母。拼对二十个词逃脱霸王龙。')
 
  $('choose').querySelector('h2').textContent='恐龙时代'+(trial?' · 试玩':'')
- $('choose').querySelector('p').textContent=jawFight?'拼对词，小恐龙就用羽毛挠鼻子，霸王龙会松口。连续拼对能多撑一会儿。横木承压到 100% 就会断，拼满 20 词让霸王龙打喷嚏！':'领先距离到 0 米，霸王龙就追上你了！拼对一词拉开 3.7 米，连续拼对还能甩泥巴让它暂停追赶。点中文重听，拖恐龙字母入格，双击取回。拼满 20 词逃出丛林。'
+ $('choose').querySelector('p').textContent=jawFight?'拼对词，原始人就用羽毛挠鼻子，霸王龙会松口。连续拼对能多撑一会儿。横木承压到 100% 就会断，拼满 20 词让霸王龙打喷嚏！':'领先距离到 0 米，霸王龙就追上你了！拼对一词拉开 3.7 米，连续拼对还能甩泥巴让它暂停追赶。点中文重听，拖恐龙字母入格，双击取回。拼满 20 词逃出丛林。'
 
 }else if(silk){
  document.body.classList.add('candy','silk')
@@ -2437,11 +2437,11 @@ const cupboard={"A":{"si":0,"rect":[0.03798641136504015,0.9922760041194645,0.164
 const ingredientPaint=['./dino-az1.webp','./dino-az2.webp']
 const timber=new Image(),runnerTexture=new T.Texture()
 const runners=new Image(),reactions=new Image(),actTexture=new T.Texture()
-const jawsArt=new Image(),jawMap=new T.Texture()
-const sceneReady=Promise.all([timber,runners,reactions,...(jawFight?[jawsArt]:[])].map((el,i)=>new Promise((resolve,reject)=>{
- el.onload=()=>{if(i){const t=i===1?runnerTexture:i===2?actTexture:jawMap;t.image=el;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true}else{surface();endGrain()}resolve()}
+const jawsArt=new Image(),jawMap=new T.Texture(),gripArt=new Image(),gripMap=new T.Texture()
+const sceneReady=Promise.all([timber,runners,reactions,...(jawFight?[jawsArt,gripArt]:[])].map((el,i)=>new Promise((resolve,reject)=>{
+ el.onload=()=>{if(i){const t=i===1?runnerTexture:i===2?actTexture:i===3?jawMap:gripMap;t.image=el;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true}else{surface();endGrain()}resolve()}
  el.onerror=reject
- el.src=i===3?'./dino-jaws.webp':i===2?'./dino-reactions.webp':i?'./dino-toward.webp':'./dino-wood.webp'
+ el.src=i===4?'./dino-grip.webp':i===3?'./dino-jaws.webp':i===2?'./dino-reactions.webp':i?'./dino-toward.webp':'./dino-wood.webp'
 })))
 
 const preparedPaint=[]
@@ -4854,7 +4854,7 @@ refreshShop()
 
 const controls=$('modes')
 const label=n=>n===2?'BOSS':'第 '+n+' 关'
-const guideText=jawFight?'拖入恐龙字母 · 拼对挠鼻子 · 承压 100% 木头断裂':'上下拨动木牌 · 拖恐龙入格 · 连击甩泥巴'
+const guideText=jawFight?'拖入恐龙字母 · 拼对帮原始人挠鼻子 · 承压 100% 木头断裂':'上下拨动木牌 · 拖恐龙入格 · 连击甩泥巴'
 
 guide.textContent=guideText
 $('task').textContent=guided?'点中文重听':boss?(candy?'金边格横竖共用':ocean?'金贝壳共用':'金云横竖共用'):'双击补丁看中文'
@@ -9819,13 +9819,13 @@ function jawMeter(){
 function startJaws(){
  const random=rng(6210)
  const faces=[[29,53,708,413],[797,53,708,413],[29,565,708,413],[797,565,708,413]]
- const jaws=[66,1024,1404,372],pet=[75,1404,676,634],plume=[884,1376,553,668]
+ const jaws=[66,1024,1404,372],pet=[751,1404,-676,634],plume=[884,1376,553,668]
  function tile(obj,box,map=jawMap){
   if(obj.box===box)return
   obj.box=box
   obj.material.map=map
   const [x,y,w,h]=box,uv=obj.geometry.attributes.uv
-  for(let i=0;i<4;i++)uv.setXY(i,(x+i%2*w)/(map===jawMap?1536:1280),1-(y+(i<2?0:h))/(map===jawMap?2048:1280))
+  for(let i=0;i<4;i++)uv.setXY(i,(x+i%2*w)/(map===jawMap?1536:map===gripMap?1024:1280),1-(y+(i<2?0:h))/(map===jawMap?2048:map===gripMap?1024:1280))
   uv.needsUpdate=true
  }
  function card(box,order,texture=jawMap){
@@ -9843,7 +9843,10 @@ function startJaws(){
  }
  const head=card(faces[0],5),chin=card(jaws,4),baby=card(pet,12),feather=card(plume,13)
  const poses=Array.from({length:8},(_,i)=>[i%4*320+2,(i>>2)*320+2,316,316])
- const man=card(poses[0],10,actTexture)
+ const handFrames=Array.from({length:4},(_,i)=>[i%2*512+2,(i>>1)*512+2,508,508])
+ const man=card(handFrames[0],13,gripMap)
+ // Keep the base of the quill behind the fingers.
+ feather.renderOrder=12
  // The mouth cavity appears between the jaws as the support drops away.
  // Set the corners of the lower jaw back in depth so the log occludes
  // them as it sits between the teeth. The center incisors stay in front.
@@ -9981,29 +9984,36 @@ function startJaws(){
   const ledge=top+.05+bend.value*.13
   const h=Math.min(2.68,zoomX*1.68,space*.65)
   const j=reduce?0:soft(clamp(phase/.45,0,1))*(1-soft(clamp((phase-1)/.46,0,1)))
-  const bx=mix(left,anchor-hw*.145-h*.91,j)
-  const by=mix(ledge+.43*h,Math.max(ledge+.55*h,up+hh*.42-h*.34),j)+.42*sin(j*PI)
-  const bounce=reduce?0:.055*sin(time*5.1)
+  const bounce=reduce?0:.039*sin(time*5.1)
   const flying=crash||blast
   const flyY=flying*(4.22-6.19*flying),spin=flying*3.33
-  const hero=fail||win?flying?6:4:active?5:power>.75?2:power>.45?1:time%4<.59?3:0
-  tile(man,poses[hero],actTexture)
-  const cheer=hero===5&&!reduce?.44*sin(phase/1.53*PI):0
-  const manH=h*1.06*(1+flying*.61)
-  place(man,right+flying*4.49,ledge+manH*.48+cheer+flyY+bounce,manH,manH,5.6,-spin)
-  const bw=h*.94*(1+flying*.55)
-  const petX=bx-4.69*flying,petY=by+flyY+bounce
-  place(baby,petX,petY,bw,bw*.94,5.9,spin+.13*j)
-  // Pivot at the quill base held by the hatchling's outstretched paw.
-  const gripX=petX+.43*bw*cos(spin)-.12*bw*sin(spin),gripY=petY+.43*bw*sin(spin)+.12*bw*cos(spin)
-  const tilt=spin+(reduce?0:mix(.16*sin(time*4),.22*sin(phase*40)-.76,j))
-  const fh=bw*.82
-  place(feather,gripX+fh*(.26*cos(tilt)-.46*sin(tilt)),gripY+fh*(.46*cos(tilt)+.26*sin(tilt)),fh*.828,fh,6.25,tilt)
+  const poseId=ended?3:active&&phase>.22&&phase<1.24?(streak>1?2:1):power>.72?3:0
+  if(flying)tile(man,poses[6],actTexture)
+  else tile(man,handFrames[poseId],gripMap)
+  // Each pose has a separately authored fist socket. The feather rotates
+  // around that socket and points at the moving left nostril at contact.
+  const [px,py]=[[.372,.12],[.408,.30],[.40,.125],[.377,.08]][poseId]
+  const mh=1.12*h,fh=.84*mh
+  const nx=anchor-.146*hw,ny=up+.431*hh
+  const reachY=ledge+(.47+py)*mh
+  const reachX=nx-Math.sqrt(Math.max(.17,Math.pow(.768*fh,2)-Math.pow(ny-reachY,2)))
+  const mx=mix(left,reachX-px*mh,j)
+  const my=ledge+.47*mh+bounce+.45*sin(PI*j)
+  const wide=mh*(1+flying*.63)
+  place(man,mx-flying*4.49,my+flyY,wide,wide,5.6,spin)
+  const cheer=reduce?0:.71*j
+  const bw=h*.90*(1+flying*.58)
+  place(baby,right+4.57*flying,ledge+.42*h+flyY+bounce+cheer,bw,bw*.94,5.9,-spin-.22*j)
+  const gx=mx+px*mh,gy=my+py*mh
+  const aim=Math.atan2(ny-gy,nx-gx)-1.05
+  const tilt=-spin*1.77+(reduce?0:mix(.15+.085*sin(time*4),aim+.21*sin(phase*40),j))
+  const fx=gx+flying*2.7,fy=gy+flyY+flying*1.47
+  place(feather,fx+fh*(.228*cos(tilt)-.387*sin(tilt)),fy+fh*(.387*cos(tilt)+.228*sin(tilt)),fh*.828,fh,6.25,tilt)
   for(const [i,c] of cast.entries()){
    c.visible=!flying
-   const x=[0,0,bx,right][i],y=[up+.08,down+.04,ledge,ledge][i]
+   const x=[0,0,mx,right][i],y=[up+.08,down+.04,ledge,ledge][i]
    place(c,x,y,i<2?hw:2.22,i<2?.58:.22,4.12)
-   c.material.opacity=i===2?1-j:i===3?1-cheer*2:.73
+   c.material.opacity=i===2?1-.7*sin(PI*j):i===3?1-cheer:.73
   }
   if(flying)$('dock').style.visibility='hidden'
   if(crash){
