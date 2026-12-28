@@ -669,11 +669,11 @@ body.jawFight.workshop.candy.silk #meter.danger #bar i.on{background:#d62c13}
 }
 /* Leave a clear landing area for the feather carrier. */
 body.jawFight.wideFlight #dock{top:calc(50% + 5.48 * var(--unit))}
-body.jawFight:not(.wideFlight) #dock{left:62.5%;width:69%;max-width:calc(13 * var(--unit))}
+body.jawFight:not(.wideFlight) #dock{left:37.5%;width:69%;max-width:calc(13 * var(--unit))}
 @media(max-width:600px) {
- body.jawFight:not(.wideFlight) #dock{justify-content:flex-end}
+ body.jawFight:not(.wideFlight) #dock{justify-content:flex-start}
  body.jawFight:not(.wideFlight) #task{display:none}
- body.jawFight:not(.wideFlight) #dock #meaning{position:absolute;right:0;bottom:calc(100% + .38em);max-width:100%}
+ body.jawFight:not(.wideFlight) #dock #meaning{position:absolute;left:0;bottom:calc(100% + .38em);max-width:100%}
  body.jawFight:not(.wideFlight) #dock #meaning>span{flex-direction:row;gap:.48em}
 }
 
@@ -2446,11 +2446,11 @@ const cupboard={"A":{"si":0,"rect":[0.03798641136504015,0.9922760041194645,0.164
 const ingredientPaint=['./dino-az1.webp','./dino-az2.webp']
 const timber=new Image(),runnerTexture=new T.Texture()
 const runners=new Image(),reactions=new Image(),actTexture=new T.Texture()
-const mouthArt=new Image(),mouthMap=new T.Texture(),bodyArt=new Image(),bodyMap=new T.Texture(),jawsArt=new Image(),jawMap=new T.Texture(),gripArt=new Image(),gripMap=new T.Texture()
-const sceneReady=Promise.all([timber,runners,reactions,...(jawFight?[jawsArt,gripArt,mouthArt,bodyArt]:[])].map((el,i)=>new Promise((resolve,reject)=>{
- el.onload=()=>{if(i){const t=i===1?runnerTexture:i===2?actTexture:i===3?jawMap:i===4?gripMap:i===5?mouthMap:bodyMap;t.image=el;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true}else{surface();endGrain()}resolve()}
+const mouthArt=new Image(),mouthMap=new T.Texture(),bodyArt=new Image(),bodyMap=new T.Texture(),ledgeArt=new Image(),ledgeMap=new T.Texture(),jawsArt=new Image(),jawMap=new T.Texture(),gripArt=new Image(),gripMap=new T.Texture()
+const sceneReady=Promise.all([timber,runners,reactions,...(jawFight?[jawsArt,gripArt,mouthArt,bodyArt,ledgeArt]:[])].map((el,i)=>new Promise((resolve,reject)=>{
+ el.onload=()=>{if(i){const t=i===1?runnerTexture:i===2?actTexture:i===3?jawMap:i===4?gripMap:i===5?mouthMap:i===6?bodyMap:ledgeMap;t.image=el;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true}else{surface();endGrain()}resolve()}
  el.onerror=reject
- el.src=i===6?'./dino-body.webp':i===5?'./dino-skull.webp':i===4?'./dino-grip.webp':i===3?'./dino-jaws.webp':i===2?'./dino-reactions.webp':i?'./dino-toward.webp':'./dino-wood.webp'
+ el.src=i===7?'./dino-ledge.webp':i===6?'./dino-body.webp':i===5?'./dino-skull.webp':i===4?'./dino-grip.webp':i===3?'./dino-jaws.webp':i===2?'./dino-reactions.webp':i?'./dino-toward.webp':'./dino-wood.webp'
 })))
 
 const preparedPaint=[]
@@ -10025,7 +10025,7 @@ function startJaws(){
  const ground=[0,1,2].map(()=>card(null,-12,umbra))
  const underJaw=card(null,-8,umbra)
  underJaw.material.depthTest=true
- const contact=card(null,3,umbra)
+ const ledge=card(null,2,ledgeMap),contact=card(null,3,umbra)
  const feather=card(plume,11),man=card(null,12,gripMap)
  const grips=Array.from({length:4},(_,i)=>[i%2*512+2,(i>>1)*512+2,508,508])
  const scare=Array.from({length:8},(_,i)=>[i%4*320+2,(i>>2)*320+2,316,316])
@@ -10077,7 +10077,7 @@ function startJaws(){
   for(const sign of [-1,1])place(ground[sign>0?1:2],sign*bodyW*.342,sole+.08,bodyW*.404,bodyH*.095,-7.65)
   place(underJaw,nod,y-(close?96:146)*k,735*k,434*k,-6)
   underJaw.material.opacity=.86
-  return {nx:nod-56*k,ny:upperY-134*k,upper:upperY-157*k,lower:lowerY-460*k}
+  return {nx:nod+56*k,ny:upperY-134*k,upper:upperY-157*k,lower:lowerY-460*k}
  }
  // Two independent femurs. The shaft halves have matching jagged end
  // rings, a rounded flare to each joint and branching surface fractures.
@@ -10227,17 +10227,22 @@ function startJaws(){
    m.rotation.set(6*t,5*s,t*9);m.scale.set(.065,.16*s+.05,.07)
   }
   const panic=ended&&!win?1:fright()
-  const h=Math.min(span*.218,3.15),fx=streak>1?2:1
+  const h=Math.min(span*.218,3.15,W*.18),fx=streak>1?2:1
   const sock=fx===1?[.408,.30]:[.40,.125],fh=h*.83
-  const floor=W<17?-4.22:-4.58
-  const startX=-Math.min(W*.375,8.4)
+  const narrow=W<17
+  const floor=narrow?-3.95:-1.42
+  const startX=Math.min(W*.395,9.18)
+  const ledgeTip=startX-h*(narrow?.69:.8)
+  const ledgeWidth=Math.max(h*2.35,W/2-ledgeTip+.08),ledgeHeight=ledgeWidth*941/1672
+  // The toes land on the lit top surface at row 264 of the rock art.
+  place(ledge,ledgeTip+ledgeWidth*.5,floor+ledgeHeight*(264/941-.5),ledgeWidth,ledgeHeight,2.9)
   const jump=reduce?Number(tick>.32):tick
   const hop=reduce?0:panic*sin(PI*clamp(dtB/.49,0,1))
   const startY=floor+.464*h+hop*.58*h
   contact.visible=!t
   place(contact,startX,floor,h*1.04,h*.22,3.1)
   contact.material.opacity=(1-Math.max(jump,hop)*.86)*.92
-  const mx=mix(startX,nx-h*sock[0]-.72*fh,jump)-t*5
+  const mx=mix(startX,nx+h*sock[0]+.72*fh,jump)+t*5
   const my=mix(startY,ny-h*sock[1]-.29,jump)+h*.63*sin(PI*jump)+t*(8.4-8.68*t)
   const show=jump>.05&&!t
   if(t)tile(man,scare[6],actTexture)
@@ -10245,13 +10250,13 @@ function startJaws(){
   else if(panic>.04||wind>.4)tile(man,scare[wind>.4?3:dtB<.41?4:2],actTexture)
   else tile(man,grips[anger>.65?3:0],gripMap)
   const msize=h*(1+t*.43)
-  place(man,mx,my,msize,msize,4.1,t*3.8+(reduce?0:.1*panic*sin(37*time)))
+  place(man,mx,my,-msize,msize,4.1,-t*3.8+(reduce?0:.1*panic*sin(37*time)))
   feather.visible=(!t&&!panic&&wind<.4)||show
   if(feather.visible){
    const handAt=show?sock:anger>.65?[.365,.11]:[.373,.115]
-   const gx=mx+handAt[0]*h,gy=my+handAt[1]*h
-   const tilt=mix(.42,Math.atan2(ny-gy,nx-gx)-1.05,jump)+(reduce?0:.26*sin(time*39)*tick)
-   place(feather,gx+fh*(.228*cos(tilt)-.387*sin(tilt)),gy+fh*(.387*cos(tilt)+.228*sin(tilt)),fh*.83,fh,3.83,tilt)
+   const gx=mx-handAt[0]*h,gy=my+handAt[1]*h
+   const tilt=mix(.42,Math.atan2(ny-gy,gx-nx)-1.05,jump)+(reduce?0:.26*sin(time*39)*tick)
+   place(feather,gx-fh*(.228*cos(tilt)-.387*sin(tilt)),gy+fh*(.387*cos(tilt)+.228*sin(tilt)),-fh*.83,fh,3.83,-tilt)
   }
   for(const {m,i,side,seed} of jets){
    const u=sneeze-(i%4)*.039
