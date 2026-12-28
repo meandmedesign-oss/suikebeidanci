@@ -732,7 +732,7 @@ const travel=(()=>{
  const backdrop=document.getElementById('travelBackdrop').getContext('2d')
  const portrait=matchMedia('(max-aspect-ratio:999/1000)')
  const illustrations={
-  5:["./dino-slope.webp","./dino-slope.webp"],
+  5:jawFight?["./dino-crater.webp","./dino-crater.webp"]:["./dino-slope.webp","./dino-slope.webp"],
 
   4:["./load-silk.webp","./load-silk.webp"],
   1:['./load-sky.webp','./load-sky-tall.webp'],
@@ -1028,7 +1028,7 @@ const magicRoom='./dino-slope.webp',magicTall=magicRoom
 if(magic){
  document.body.classList.add('candy','silk','workshop')
  document.title='恐龙时代 · '+(jawFight?'霸王龙的血盆大口':'滚木大逃亡')+' · Coco拼写大冒险'
- const backdrop=()=>{const s=$('sky').style;s.setProperty('background','center / cover no-repeat url("./dino-slope.webp")','important')};backdrop();listen(window,'resize',backdrop)
+ const backdrop=()=>{const s=$('sky').style;s.setProperty('background',''+(jawFight&&innerWidth/innerHeight<.61?'center bottom / auto 112%':'center / cover')+' no-repeat url("'+(jawFight?'./dino-crater.webp':'./dino-slope.webp')+'")','important')};backdrop();listen(window,'resize',backdrop)
 
  stage.setAttribute('aria-label',jawFight?'拖入恐龙字母，拼对能让霸王龙松口。横竖交叉拼词，骨头承压达到百分之百会断。':'上下拨动木牌，拖入恐龙字母。拼对二十个词逃脱霸王龙。')
 
@@ -2437,11 +2437,11 @@ const cupboard={"A":{"si":0,"rect":[0.03798641136504015,0.9922760041194645,0.164
 const ingredientPaint=['./dino-az1.webp','./dino-az2.webp']
 const timber=new Image(),runnerTexture=new T.Texture()
 const runners=new Image(),reactions=new Image(),actTexture=new T.Texture()
-const mouthArt=new Image(),mouthMap=new T.Texture(),jawsArt=new Image(),jawMap=new T.Texture(),gripArt=new Image(),gripMap=new T.Texture()
-const sceneReady=Promise.all([timber,runners,reactions,...(jawFight?[jawsArt,gripArt,mouthArt]:[])].map((el,i)=>new Promise((resolve,reject)=>{
- el.onload=()=>{if(i){const t=i===1?runnerTexture:i===2?actTexture:i===3?jawMap:i===4?gripMap:mouthMap;t.image=el;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true}else{surface();endGrain()}resolve()}
+const mouthArt=new Image(),mouthMap=new T.Texture(),bodyArt=new Image(),bodyMap=new T.Texture(),jawsArt=new Image(),jawMap=new T.Texture(),gripArt=new Image(),gripMap=new T.Texture()
+const sceneReady=Promise.all([timber,runners,reactions,...(jawFight?[jawsArt,gripArt,mouthArt,bodyArt]:[])].map((el,i)=>new Promise((resolve,reject)=>{
+ el.onload=()=>{if(i){const t=i===1?runnerTexture:i===2?actTexture:i===3?jawMap:i===4?gripMap:i===5?mouthMap:bodyMap;t.image=el;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true}else{surface();endGrain()}resolve()}
  el.onerror=reject
- el.src=i===5?'./dino-mouth.webp':i===4?'./dino-grip.webp':i===3?'./dino-jaws.webp':i===2?'./dino-reactions.webp':i?'./dino-toward.webp':'./dino-wood.webp'
+ el.src=i===6?'./dino-body.webp':i===5?'./dino-skull.webp':i===4?'./dino-grip.webp':i===3?'./dino-jaws.webp':i===2?'./dino-reactions.webp':i?'./dino-toward.webp':'./dino-wood.webp'
 })))
 
 const preparedPaint=[]
@@ -9905,7 +9905,7 @@ function startJaws(){
   obj.box=box
   obj.material.map=map
   const [x,y,w,h]=box,uv=obj.geometry.attributes.uv
-  for(let i=0;i<4;i++)uv.setXY(i,(x+i%2*w)/(map===mouthMap?1254:map===jawMap?1536:map===gripMap?1024:1280),1-(y+(i<2?0:h))/(map===mouthMap?2046:map===jawMap?2048:map===gripMap?1024:1280))
+  for(let i=0;i<4;i++)uv.setXY(i,(x+i%2*w)/(map===mouthMap?1536:map===jawMap?1536:map===gripMap?1024:1280),1-(y+(i<2?0:h))/(map===mouthMap?2840:map===jawMap?2048:map===gripMap?1024:1280))
   uv.needsUpdate=true
  }
  function card(box,order,texture=jawMap){
@@ -9921,27 +9921,46 @@ function startJaws(){
   obj.scale.set(w*k,h*k,1)
   obj.rotation.z=angle
  }
- // The skull, cheek walls and lower mandible share one seam at each jaw.
- // Moving these joints changes the opening without moving the crossword.
- const faceGeo=new T.PlaneGeometry(1,1,1,6)
- const face=mesh(valley,faceGeo,new T.MeshBasicMaterial({map:mouthMap,transparent:true,depthWrite:false,alphaTest:.08}))
- face.position.z=-4;face.renderOrder=-5;face.frustumCulled=false
+ // Each expression is a whole frame, with a single pixel scale for both
+ // axes. The bite frames change the anatomically closed jaw silhouette.
+ const face=card(null,-5,mouthMap)
+ face.material.depthTest=true
+ const faces=Array.from({length:4},(_,i)=>[(i%2?1120:414)-314,1+(i>>1)*511,628,510])
+ const clenched=Array.from({length:4},(_,i)=>[(i%2?1122:411)-314,1816+(i>>1)*512,628,510])
+ const torso=card(null,-10,bodyMap)
+ torso.material.depthTest=true
+ const [umbra,brush]=makeMap(256,256)
+ const falloff=brush.createRadialGradient(128,128,1,128,128,128)
+ for(const [u,c] of [[0,'#250a04fc'],[.54,'#2b0b04c8'],[.85,'#2c0c0442'],[1,'#240c0200']])falloff.addColorStop(u,c)
+ brush.fillStyle=falloff;brush.fillRect(0,0,256,256)
+ const ground=[0,1,2].map(()=>card(null,-12,umbra))
+ const underJaw=card(null,-8,umbra)
+ underJaw.material.depthTest=true
+ const contact=[0,1].map(()=>card(null,3,umbra))
  const baby=card(pet,10),feather=card(plume,11),man=card(null,12,gripMap)
  const grips=Array.from({length:4},(_,i)=>[i%2*512+2,(i>>1)*512+2,508,508])
- const braces=Array.from({length:4},(_,i)=>[(i%2)*396+3,1254+(i>>1)*396+2,390,392])
+ const braces=Array.from({length:4},(_,i)=>[(i%2)*396+3,1024+(i>>1)*396+2,390,392])
  const fly=[642,322,316,316]
- function skull(f,width,ys,offset){
-  const {position,uv}=faceGeo.attributes
-  const x=[318,931,318,931][f],y=(f>>1)*626
-  const lift=ys[0]-ys[1]
-  const levels=[ys[0],ys[0]-lift*.24,ys[0]-lift*.54,ys[0]-lift*.79,...ys.slice(1)]
-  const narrow=clamp((width/(ys[0]-ys[3])-1.12)/.68,0,1)
-  for(let j=0;j<7;j++)for(let k=0;k<2;k++){
-   const side=k-.5
-   position.setXYZ(2*j+k,(side*width*(1-narrow*[.31,.273,.141,.04,0,0,0][j])+offset)*(1+4/63),levels[j]*(1+4/63),0)
-   uv.setXY(j*2+k,(x+side*600)/1254,1-(y+[3,72,149,218,284,457,625][j])/2046)
-  }
-  position.needsUpdate=uv.needsUpdate=true
+ function poseRex(f,px,top,nod,t,win,pressure,lift){
+  const close=t>0&&!win
+  const biteStep=t<.095?0:t<.195?1:t<.56?2:3
+  const sheet=close?clenched[biteStep]:faces[f]
+  tile(face,sheet,mouthMap)
+  const recoil=win?.09*soft(clamp(t/.89,0,1)):0
+  const k=px*(1-recoil-.016*pressure+.017*lift)*(close?1.058:1)
+  const y=top-254*px+(close?-.51+.34*sin(9*t)*Math.exp(-t*3):0)+recoil*6
+  place(face,nod,y,sheet[2]*k,sheet[3]*k,-4)
+  // Anchor both feet to the sandstone. The body is behind the jaw and
+  // has its own contact shadows, independent of the projected board.
+  const bodyW=Math.min(W*.984,22.4),bodyH=bodyW*941/1672
+  const sole=-4.64-(W<17?.22:0),cy=sole+bodyH*.474
+  place(torso,0,cy,bodyW,bodyH,-7)
+  torso.material.color.setRGB(.72,.68,.67)
+  place(ground[0],0,sole+.23,bodyW*1.09,bodyH*.30,-7.8)
+  for(const sign of [-1,1])place(ground[sign>0?1:2],sign*bodyW*.342,sole+.08,bodyW*.404,bodyH*.095,-7.65)
+  place(underJaw,nod,y-(close?96:146)*k,735*k,434*k,-6)
+  underJaw.material.opacity=.86
+  return {nx:nod-56*k,ny:y+121*k}
  }
  // Two independent femurs. The shaft halves have matching jagged end
  // rings, a rounded flare to each joint and branching surface fractures.
@@ -10009,7 +10028,7 @@ function startJaws(){
   return all.map(b=>({b,p:b.position.clone(),dx:Math.sign(b.position.x||random()-.5)*(random()*6+1.9),dy:5+random()*8,spin:random()*8-4}))
  }
  function pose(){
-  const {span,top,upper,lower,floor,mid}=mouthBounds()
+  const {span,px,top,upper,lower,mid}=mouthBounds()
   const age=ended?(reduce?1.20:time-ended.start):-1,win=!!ended?.win
   const t=Math.max(0,age-(win?.95:.62)),since=time-lastStroke
   const p=strain/100
@@ -10021,23 +10040,17 @@ function startJaws(){
   if(win&&age>.58&&!air){air=true;cue('sneeze',1)}
   if(ended&&!win&&!impact&&age>.12){impact=true;cue('growl',.49)}
   if(t>0&&!launch){launch=scatter();cue(win?'hop':'split',.89)}
-  const snap=ended&&!win?soft(clamp((age-.53)/.36,0,1)):0
-  const shut=(upper-lower-.14)*snap
-  const open=(reduce?0:lift*.24)+(win?Math.min(1,t*4)*.28:0)
-  const press=p*.14+(reduce?0:sin(time*3)*.034)
-  const a=upper+open-press-shut*.59,b=lower-open*.66+press+shut*.41
-  const nod=reduce?0:sin(time*31)*lift*.044
-  const extent=win?1-soft(clamp(t/1.3,0,1))*.12:1
-  const faceW=span*extent
+  const nod=reduce?0:sin(time*31)*lift*.036
   frame=win?3:ended?0:lift>.12?streak>1||cleared>=12?3:1:cleared>=14?2:cleared>=7?1:0
-  skull(frame,faceW,[a+top-upper,a,b,b+floor-lower],nod)
-  const gap=upper-lower,edge=span*.265,unit=Math.min(span/20,1)*1.32
+  const {nx,ny}=poseRex(frame,px,top,nod,t,win,p,lift)
+  const bite=(!reduce?2.4+sin(time*3)*1.32:2)+p*8.5
+  const gap=upper-lower,edge=px*193,unit=px*57
   let palm=0
   for(const {root,side,joint,marks,halves} of bones){
    const wobble=reduce?0:(.006+.067*stress**2)*sin(time*(6.7+6*stress)+side*1.72)*(.91-lift*.72)
    const angle=side*(.029+.058*stress)+wobble
-   const length=gap+.85+open*1.28-press*2
-   const center=lower-.42-open*.58+length*joint
+   const length=gap+(26-bite*(1-lift))*px
+   const center=lower+px*(-4+bite*(1-lift)*.45)+length*joint
    root.position.set(side*(edge+(win?t*6.7:0)),center+(win?t*(6.4-8*t):0),0)
    root.rotation.z=angle+(win?t*side*3.75:0);root.scale.set(unit,length,unit)
    if(side<0)palm=-edge+angle*(center-lower-gap*.36)
@@ -10065,13 +10078,18 @@ function startJaws(){
    m.rotation.set(6*t,5*s,t*9);m.scale.set(.065,.16*s+.05,.07)
   }
   const hero=ended?3:stress>.81?3:stress>.54?2:stress>.33?1:0
-  const h=Math.min(span*.17,3.19),fx=streak>1?2:1
-  const nx=nod-faceW*.118,ny=a+(top-upper)*.386
+  const h=Math.min(span*.213,3.06),fx=streak>1?2:1
+
   const jump=reduce?Number(lift>.15):lift
   const sock=fx===1?[.408,.30]:[.40,.125],fh=h*.83
   const palmOffset=[.378,.447,.36,.393][hero]*h
   const startX=palm-palmOffset-.065
-  const startY=lower+.36*h
+  const startY=lower+.405*h
+  for(const [i,shadow] of contact.entries()){
+   shadow.visible=!t
+   place(shadow,i?edge+h*.52:startX,lower-.03,h*.98,h*.20,3.1)
+   shadow.material.opacity=(1-jump*.8)*.86
+  }
   const mx=mix(startX,nx-h*sock[0]-.77*fh,jump)-t*5
   const my=mix(startY,ny-h*sock[1]-.36,jump)+t*(8.4-8.68*t)
   const turn=t*3.8,show=jump>.06&&!t
@@ -10085,7 +10103,7 @@ function startJaws(){
    const tilt=mix(.22,Math.atan2(ny-gy,nx-gx)-1.05,jump)+(reduce?0:.22*sin(time*36))
    place(feather,gx+fh*(.228*cos(tilt)-.387*sin(tilt)),gy+fh*(.387*cos(tilt)+.228*sin(tilt)),fh*.83,fh,3.83,tilt)
   }
-  place(baby,edge+h*.52+5*t,lower+.32*h+jump*.89+t*(8.1-8.4*t),h*.81,h*.77,4,-turn-.15*jump)
+  place(baby,edge+h*.52+5*t,lower+.37*h+jump*.89+t*(8.1-8.4*t),h*.81,h*.77,4,-turn-.15*jump)
   if(launch)for(const {b,p,dx,dy,spin} of launch){
    b.position.set(p.x+t*dx,p.y+dy*t-10.43*t*t,5.1)
    b.rotation.z=spin*t;b.rotation.y=.46*sin(t*spin)
@@ -10096,7 +10114,7 @@ function startJaws(){
    if(o.visible){o.position.set(0,ny-5*u,3);o.scale.setScalar(.2+u*13);o.material.opacity=.82-u}
   })
  }
- return {pose,canTap:()=>false,cinch(){},release(){},snapshot:()=>({strain,damage,frame,streak,relaxTill,broken:impact&&!!launch,launched:launch?.length})}
+ return {pose,canTap:()=>false,cinch(){},release(){},snapshot:()=>({aspectError:Math.max(Math.abs(face.scale.x/face.scale.y-face.box[2]/face.box[3]),Math.abs(torso.scale.x/torso.scale.y-1672/941)),strain,damage,frame,streak,relaxTill,broken:impact&&!!launch,launched:launch?.length})}
 }
 
 const baron=magic?(jawFight?startJaws():startChase()):silk?buildWeaver():candy?buildChef():ocean?null:buildBaron(),poseOctopus=ocean?makeOctopus(group(scene)):null
@@ -11079,23 +11097,24 @@ function enamelTiles(){
   return new T.MeshBasicMaterial({map,alphaTest:.35})
  })
 }
+// All landmarks share one world-unit / source-pixel ratio. Only the
+// crossword fits the viewport independently of the illustrated head.
 function mouthBounds(){
- const phone=W<17
- const top=Math.min(H/2-.06,phone?8.27:7.44)
- const floor=-3.51-beltOffset+(phone?.97:0)
- const full=top-floor
- const upper=top-full*(phone?.33:.365),lower=floor+full*.141
- const span=Math.min(20.1,W*1.141)
- return {span,top,floor,upper,lower,mid:(upper+lower)/2}
+ const high=Math.min(H/2-.06,8.27)
+ const low=-3.0-beltOffset+(W<17?.97:0)
+ const px=Math.min(W/669,(high-low)/508)
+ const top=high
+ const upper=top-211*px,lower=top-451*px
+ return {px,top,upper,lower,mid:(upper+lower)/2,span:608*px}
 }
 function layoutMouth(){
- const {span,upper,lower,mid}=mouthBounds()
- const flip=H/W>1.14, col=k=>flip?Math.floor(k/11):k%11,row=k=>flip?k%11:Math.floor(k/11)
+ const {px,mid}=mouthBounds()
+ const col=k=>k%11,row=k=>Math.floor(k/11)
  const cols=1+Math.max(...[...board.cells.keys()].map(col))
  const rows=1+Math.max(...[...board.cells.keys()].map(row))
- const size=Math.min((upper-lower-.48)/rows,span*.434/cols,1.29)
- cloudPitch=Math.min(size*1.19,span*.434/cols)
- cloudStep=Math.min(size*1.15,(upper-lower-.48)/rows)
+ const size=Math.min(223*px/rows,334*px/cols,1.29)
+ cloudPitch=Math.min(size*1.14,334*px/cols)
+ cloudStep=Math.min(size*1.13,223*px/rows)
  birdSize=Math.min(cloudStep,cloudPitch)*.908
  for(const c of board.cells.values()){
   c.x=(col(c.key)-(cols-1)/2)*cloudPitch
