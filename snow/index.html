@@ -93,11 +93,18 @@ dialog .actions button{font-size:14px}dialog .actions{margin-top:20px}
 @media(max-width:420px){#meter{min-width:184px}#touch .actions{gap:7px}#touch #boost{font-size:14px}}
 @media(max-width:360px){#touch button{width:47px;height:47px}#touch .actions{gap:6px}#meter{font-size:11px;min-width:168px;max-width:calc(94vw - 92px)}#pace{gap:6px}#pauseBtn{font-size:13px}}
 @media(pointer:coarse) and (max-height:560px){#hint{bottom:calc(max(4%,env(safe-area-inset-bottom)) + 58px);max-width:83%;padding:6px 11px}}
+
+#menu .filmLink{display:inline-flex;pointer-events:auto;align-items:center;gap:7px;color:white;background:#10273ee8;border:1px solid #bfd9ed55;border-radius:30px;font:700 13px/1.2 system-ui,sans-serif;text-decoration:none;padding:10px 14px;letter-spacing:.04em;white-space:nowrap}
+#menu .filmLink::before{content:'';border:5px solid transparent;border-left:8px solid #ffcf62;border-right:0}
+#menu .filmLink:focus-visible,#menu .filmLink:hover{outline:2px solid #ffcf62;outline-offset:2px;background:#122840}
+#menu.teaching .filmLink,#menu.inLocker .filmLink{display:none}
+@media(max-width:720px){#menu .brand{font-size:0;gap:0;letter-spacing:0}#menu .brand svg{display:none}#menu .filmLink{font-size:12px;padding:10px 9px;gap:5px;letter-spacing:0}}
+@media(max-width:370px){#menu .filmLink span{display:none}#menu header .actions{gap:4px}#menu header button{padding:10px 7px}}
 </style></head>
 <body>
 <div id="frost"></div><div id="cover"></div>
 <section id="menu">
- <header><div class="brand"><svg viewBox="0 0 74 42" fill="none" stroke="#ffd366" stroke-width="5"><path d="M3 38 30 5 45 25 55 12 71 36M20 36 32 22 45 37H63"/></svg>与雪飞舞</div>
+ <header><div class="brand"><svg viewBox="0 0 74 42" fill="none" stroke="#ffd366" stroke-width="5"><path d="M3 38 30 5 45 25 55 12 71 36M20 36 32 22 45 37H63"/></svg>与雪飞舞<a class="filmLink" href="./media/" aria-label="实机视频和截图">实机<span>视频</span></a></div>
  <div class="actions"><button id="audio" aria-label="开关声音">声音 开</button><button id="rank">滑行榜 ↗</button></div></header>
  <div id="hero">
    <div class="eyebrow">01　/　雪山生存　·　4.56 KM</div>
