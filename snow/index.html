@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>与雪飞舞 · 全球雪票</title><meta name="snow-direct" content="1"><link rel="icon" href="data:,">
+<html lang="zh-CN"><head><meta charset="utf-8"><title>与雪飞舞 · 全球雪票</title><link rel="preload" as="image" media="(orientation:landscape)" href="./fly.f1f74a261023.webp" fetchpriority="high"><link rel="preload" as="image" media="(orientation:portrait)" href="./fly.b9afc0d4681f.webp" fetchpriority="high"><meta name="snow-direct" content="1"><link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -93,13 +93,73 @@ dialog .actions button{font-size:14px}dialog .actions{margin-top:20px}
 @media(max-width:420px){#meter{min-width:184px}#touch .actions{gap:7px}#touch #boost{font-size:14px}}
 @media(max-width:360px){#touch button{width:47px;height:47px}#touch .actions{gap:6px}#meter{font-size:11px;min-width:168px;max-width:calc(94vw - 92px)}#pace{gap:6px}#pauseBtn{font-size:13px}}
 @media(pointer:coarse) and (max-height:560px){#hint{bottom:calc(max(4%,env(safe-area-inset-bottom)) + 58px);max-width:83%;padding:6px 11px}}
-
+/* Critical styles live with the controls so the first action never waits for JS bundles. */
+body #loading{display:block;z-index:15;pointer-events:auto;overflow:hidden;text-align:left;letter-spacing:normal;
+ --gutter:max(7vw,env(safe-area-inset-left),24px);--edge:max(5vw,env(safe-area-inset-right),18px);
+ background:linear-gradient(155deg,#214c70,#7499bb 52%,#aecae2)}
+#loading video,.skyShade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:65% center;pointer-events:none}
+.skyShade{background:linear-gradient(90deg,rgba(6,24,46,.83),rgba(9,30,55,.43) 35%,transparent 75%),linear-gradient(0deg,#061d35a1,transparent 29%,transparent 78%,#102e4933)}
+.lift,#flyPause{position:absolute;top:max(5.5%,env(safe-area-inset-top),16px)}
+.lift{left:var(--gutter);display:flex;align-items:center;gap:12px;font:850 14px/1 Arial,sans-serif;letter-spacing:.19em;color:white;text-shadow:0 2px 10px #0a223c;min-height:42px}
+.lift svg{width:48px;color:#ffce57;filter:drop-shadow(0 2px 8px #06274c77)}
+#flyPause{right:var(--edge);width:44px;height:44px;border-radius:50%;padding:0}
+.launch{position:absolute;top:53%;left:var(--gutter);transform:translateY(-50%);max-width:calc(100vw - var(--gutter) - var(--edge));color:#fff}
+#loading .waypoint{display:flex;align-items:center;gap:13px;letter-spacing:.12em;text-shadow:0 2px 8px #001b34;font-size:15px}
+#loading .waypoint b{font-size:inherit;letter-spacing:.18em;color:#ffd365}
+#flightStop{display:flex;align-items:center;gap:13px}
+#flightStop:not(:empty):before{content:"";width:30px;height:2px;background:#ffcf64;transform:skew(-22deg)}
+.launch h1{font-size:clamp(64px,7.4vw,126px);margin:.14em 0 .15em;line-height:1.12;text-shadow:0 5px 27px #12283d4f}
+#flightHint{font-size:clamp(15px,1.28vw,20px);letter-spacing:.035em;font-weight:620;text-shadow:0 1px 6px #061f3f;line-height:1.6}
+#quickStart{margin-top:clamp(23px,4vh,42px);border-radius:14px;justify-content:space-between;gap:18px;font-size:20px;
+ width:min(262px,100%);min-height:58px;padding:14px 23px;box-shadow:0 6px 23px #1a273850;background:#ffcf53;color:#10283c;touch-action:manipulation}
+#quickStart[aria-pressed=true]{background:#e6f9f5;color:#10283c}
+#quickStart[aria-pressed=true] svg{display:none}
+#quickStart[aria-pressed=true]:after{content:"取消";font-size:14px;color:#294866;font-weight:650}
+.readyLine{display:flex;gap:10px;align-items:center;margin:23px 0 10px;font-size:14px;text-shadow:0 2px 6px #071c33;min-height:20px}
+#reloadSnow{font-size:14px;padding:10px 15px;background:#ffcf53;color:#10283c}
+.liftLine{height:4px;background:#d3e9fe4f;width:min(100%,410px);overflow:hidden;border-radius:10px}
+.liftLine div{height:100%;width:5%;background:#ffce57;border-radius:inherit;transition:width .23s ease-out}
+#loading.failed .liftLine,#loading.failed #quickStart{display:none}
+#loading.failed .readyLine{align-items:flex-start;flex-direction:column;line-height:1.6}
 #menu .filmLink{display:inline-flex;pointer-events:auto;align-items:center;gap:7px;color:white;background:#10273ee8;border:1px solid #bfd9ed55;border-radius:30px;font:700 13px/1.2 system-ui,sans-serif;text-decoration:none;padding:10px 14px;letter-spacing:.04em;white-space:nowrap}
-#menu .filmLink::before{content:'';border:5px solid transparent;border-left:8px solid #ffcf62;border-right:0}
-#menu .filmLink:focus-visible,#menu .filmLink:hover{outline:2px solid #ffcf62;outline-offset:2px;background:#122840}
+#menu .filmLink:before{content:'';border:5px solid transparent;border-left:8px solid #ffcf62;border-right:0}
+#menu .filmLink:focus-visible,#menu .filmLink:hover{outline:2px solid #ffcf62;outline-offset:2px}
 #menu.teaching .filmLink,#menu.inLocker .filmLink{display:none}
-@media(max-width:720px){#menu .brand{font-size:0;gap:0;letter-spacing:0}#menu .brand svg{display:none}#menu .filmLink{font-size:12px;padding:10px 9px;gap:5px;letter-spacing:0}}
-@media(max-width:370px){#menu .filmLink span{display:none}#menu header .actions{gap:4px}#menu header button{padding:10px 7px}}
+#menu #hero #begin{min-height:48px;gap:.7em;touch-action:manipulation}
+#menu #hero #begin span{font-size:1.13em}
+#menu:not(.teaching):not(.inLocker) #intro{font-weight:540;line-height:1.55;text-shadow:0 2px 5px #061e35}
+@media(max-width:720px){
+ #menu .brand{font-size:0;gap:0;letter-spacing:0}#menu .brand svg{display:none}
+ #menu .filmLink{font-size:12px;padding:10px 9px;gap:5px;letter-spacing:0}
+}
+@media(max-width:370px){
+ #menu .filmLink span{display:none}#menu header .actions{gap:4px}#menu header button{padding:10px 7px}
+}
+@media(orientation:portrait){
+ .launch{top:auto;bottom:max(8%,calc(env(safe-area-inset-bottom) + 28px));transform:none;width:min(490px,87%)}
+ .skyShade{background:linear-gradient(0deg,#071d34f5 2%,#0b2744bd 29%,transparent 68%,#173b606e)}
+ .launch h1{font-size:clamp(52px,14.2vw,90px);margin:.19em 0}
+ #loading .waypoint{font-size:14px}
+ #quickStart{width:100%;min-height:55px;font-size:19px}
+ .liftLine{width:100%}.readyLine{margin-top:18px}
+ .lift{font-size:12px}.lift svg{width:39px}
+}
+@media(max-height:535px) and (orientation:landscape){
+ .lift,#flyPause{top:max(9px,env(safe-area-inset-top))}.lift{min-height:32px;font-size:11px}.lift svg{width:32px}
+ .launch{top:56%}.launch h1{font-size:clamp(40px,13vh,64px)}#flightHint,#loading .waypoint{font-size:13px}
+ #quickStart{min-height:44px;margin-top:14px;font-size:16px;padding:10px 16px;width:213px}
+ .readyLine{margin:12px 0 6px;font-size:12px}
+ #menu #hero #begin{min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){.liftLine div{transition:none}}
+@media(orientation:portrait) and (max-height:735px){
+ #menu:not(.teaching):not(.inLocker) #hero h1{font-size:clamp(30px,8.6vw,39px);margin:0 0 7px}
+ #menu:not(.teaching):not(.inLocker) #hero .eyebrow,#menu:not(.inLocker) #eventTag{display:none}
+ #menu:not(.teaching):not(.inLocker) #intro{font-size:12px;line-height:1.4}
+ #menu:not(.inLocker) #riders,#menu:not(.inLocker) #passKey{margin:8px 0 0}
+ #menu:not(.inLocker) #riders{margin-bottom:8px}
+ #menu #hero #begin{min-height:42px}
+}
 </style></head>
 <body>
 <div id="frost"></div><div id="cover"></div>
@@ -135,5 +195,203 @@ dialog .actions button{font-size:14px}dialog .actions{margin-top:20px}
 <p id="note">本机完赛记录按得分排名。点任意一趟看高光，也可以导入朋友发来的 .ridge 路线文件。</p>
 <label class="btn" for="file">导入朋友的路线</label><input hidden type="file" accept=".ridge,application/json" id="file"></div>
 <div class="actions"><button class="sun" id="close">返回</button></div></dialog>
-<div id="loading"><b>风铃雪脊</b><span id="loadText">正在铺雪…</span></div>
-<script src="./relay.083576023390.js"></script><script src="./three.d4a144db0506.js"></script><script src="./physics.1ab2126c5a52.js"></script><script src="./downhill.2ecce43c0821.js"></script></body></html>
+<section id="loading" aria-label="准备雪道">
+ <video id="flyover" aria-hidden="true" muted playsinline loop preload="none" disablepictureinpicture></video>
+ <div class="skyShade"></div>
+ <div class="lift">
+   <svg viewBox="0 0 74 42" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><path d="M3 38 30 5 45 25 55 12 71 36M20 36 32 22 45 37H63"/></svg>
+   <span>SNOW CIRCUIT</span>
+ </div>
+ <button id="flyPause" hidden aria-label="暂停漫游"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg></button>
+ <div class="launch">
+   <div class="waypoint"><b>全球雪票</b><span id="flightStop"></span></div>
+   <h1>与雪飞舞</h1>
+   <p id="flightHint">按左右键转弯，空格起跳</p>
+   <button class="sun" id="quickStart" aria-pressed="false"><span>开始滑行</span><svg width="25" height="21" viewBox="0 0 25 21" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M1 10.5h21m-8-8 8 8-8 8"/></svg></button>
+   <div class="readyLine"><span id="loadText" role="status">准备雪道…</span><button id="reloadSnow" hidden>重新加载</button></div>
+   <div class="liftLine" aria-hidden="true"><div></div></div>
+   <noscript>请在启用 JavaScript 的浏览器中打开游戏。</noscript>
+ </div>
+</section>
+
+<script>// Inline bootstrap for both hosted builds. No third-party network request here.
+function openMountain(files) {
+ const el = id => document.getElementById(id)
+ const shell=el('loading'), quick=el('quickStart'), retry=el('reloadSnow'), hint=el('loadText')
+ const line=shell.querySelector('.liftLine div'), video=el('flyover'), pause=el('flyPause')
+ const url=new URL(location.href), route=Number(url.searchParams.get('trail')||0)
+ const invite=url.searchParams.has('cup')||url.hash.includes('room=')||url.hash.includes('snow=')||url.searchParams.has('cast')
+ const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
+ const quiet=url.searchParams.get('silent')==='1'
+ const network=navigator.connection
+ const portrait=matchMedia('(orientation:portrait)').matches
+ video.poster='./'+(portrait?files.mobilePoster:files.poster)
+ const filmAllowed=!matchMedia('(prefers-reduced-motion:reduce)').matches && !network?.saveData &&
+   !/^(?:slow-2g|2g|3g)$/.test(network?.effectiveType||'')
+ const pictures=new Map(), decoded=new Map(), swaps=[], pending=[]
+ let queued=false,done=false,failed=false,stopped=false,late=false,percent=0,loaded=0,relay
+ el('menu').setAttribute('inert','')
+ el('flightStop').textContent=files.stops[route]||files.stops[0]
+ if(touch)el('flightHint').textContent='按住左右键转弯，轻点「跳」起跳'
+ quick.hidden=invite
+ if(invite)el('flightHint').textContent=url.searchParams.has('cast')?'准备试穿雪服':'正在打开好友邀请'
+ function select(value){
+   queued=value
+   quick.setAttribute('aria-pressed',String(queued))
+   quick.querySelector('span').textContent=queued?'就绪后出发':'开始滑行'
+   if(value&&!quiet)try{
+     const ac=boot.audio||(boot.audio=new (window.AudioContext||window.webkitAudioContext)())
+     ac.resume().catch(()=>{})
+   }catch{}
+ }
+ quick.onclick=()=>select(!queued)
+ function shortcut(e){
+   if(invite||failed||done||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='BUTTON')return
+   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();select(true)}
+   if(e.code==='Escape')select(false)
+ }
+ window.addEventListener('keydown',shortcut)
+ function update(n,label){
+   if(failed||done||n<percent)return
+   percent=n
+   line.style.width=n+'%'
+   if(!late)hint.textContent=label
+ }
+ const slow=setTimeout(()=>{
+    late=true;hint.textContent='加载较慢，可以继续等待或重试'
+    retry.hidden=false
+ },12000)
+ // A background tab can be suspended for minutes. Only count foreground time.
+ let foreground=0
+ const timeout=setInterval(()=>{if(!document.hidden&&++foreground>=45)fail('timeout')},1000)
+ retry.onclick=()=>location.reload()
+ function stopMovie(){
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+    pause.hidden=true
+ }
+ function clear(){
+    clearInterval(timeout);clearTimeout(slow)
+    window.removeEventListener('keydown',shortcut)
+    window.removeEventListener('error',scriptFault)
+    document.removeEventListener('visibilitychange',visibility)
+    stopMovie()
+ }
+ function fail(code){
+    if(done||failed)return
+    failed=true;clear()
+    shell.classList.add('failed');retry.hidden=false
+    hint.textContent=({webgl:'浏览器无法开启 3D。请开启硬件加速或换个浏览器。',script:'雪场文件下载中断，请检查网络。',texture:'雪道贴图没有载入，请重试。',timeout:'连接超时，请检查网络。'})[code]||'雪场启动失败，请重新加载。'
+    document.dispatchEvent(new CustomEvent('ridge:failure',{detail:code}))
+ }
+ function scriptFault(e){
+    if(e.filename&&[...files.scripts,files.roster].some(file=>e.filename.endsWith('/'+file)))fail(/WebGL/i.test(e.message)?'webgl':'engine')
+ }
+ window.addEventListener('error',scriptFault)
+ document.addEventListener('webglcontextcreationerror',()=>fail('webgl'),{capture:true,once:true})
+ function play(){
+    if(stopped||failed||done||document.hidden)return
+    video.play().catch(()=>{})
+ }
+ function visibility(){
+    if(document.hidden)video.pause()
+    else if(video.hasAttribute('src'))play()
+ }
+ function movie(){
+    video.muted=true
+    video.onplaying=()=>{if(!failed&&!done)pause.hidden=false}
+    video.onerror=()=>{pause.hidden=true}
+    pause.onclick=()=>{
+      stopped=!stopped
+      if(stopped)video.pause();else play()
+      pause.setAttribute('aria-label',stopped?'继续漫游':'暂停漫游')
+      pause.querySelector('path').setAttribute('d',stopped?'M4 1l11 7L4 15z':'M3 2h3v12H3zM10 2h3v12h-3z')
+    }
+    document.addEventListener('visibilitychange',visibility)
+    video.src='./'+(portrait?files.mobileFilm:files.film);play()
+ }
+ function bitmap(file,priority){
+    if(!pictures.has(file)){
+      const img=new Image()
+      img.fetchPriority=priority
+      pictures.set(file,new Promise(resolve=>{
+        img.onload=()=>{decoded.set(file,img);resolve(img)}
+        img.onerror=()=>resolve(null)
+        img.src='./'+file
+      }))
+    }
+    return pictures.get(file)
+ }
+ // Use the same texture object when the large mip arrives so all shaders,
+ // skin variants and the dressing room keep the same colour space/wrapping.
+ function texture(file){
+   const tex=new THREE.Texture()
+   const small=files.preview[file]
+   const ready=bitmap(small,'high').then(async image=>{
+     const first=decoded.get(file)||image||await bitmap(file,'high')
+     if(!first){fail('texture');return}
+     tex.image=first
+     tex.needsUpdate=true
+     if(!image||first===decoded.get(file))return
+     const enhance=()=>bitmap(file,'low').then(full=>{
+        if(!full)return
+        requestAnimationFrame(()=>{tex.dispose();tex.image=full;tex.needsUpdate=true})
+     })
+     if(done)enhance();else swaps.push(enhance)
+   })
+   if(!done)pending.push(ready)
+   return tex
+ }
+ function script(file,ordered=true){
+   return new Promise((resolve,reject)=>{
+     const node=document.createElement('script')
+     node.async=!ordered
+     node.src='./'+file
+     node.onload=resolve;node.onerror=()=>reject(new Error('script'))
+     document.head.appendChild(node)
+   })
+ }
+ const boot=window.SnowBoot={
+   texture,fail,update,riders:[],
+   waitForMaps:()=>Promise.all(pending),
+   frame:()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0))),
+   relay:()=>relay||(relay=script(files.relay,false).catch(e=>{relay=null;throw e})),
+   enter(start){
+     if(failed||done)return
+     done=true;clear()
+     el('menu').removeAttribute('inert')
+     shell.hidden=true
+     document.dispatchEvent(new Event('ridge:ready'))
+     if(queued&&!invite&&!document.hidden)start()
+     requestAnimationFrame(()=>{for(const fn of swaps)fn();swaps.length=0})
+   }
+ }
+ if(route===7)files.scripts.splice(1,0,files.north)
+ if(filmAllowed)movie()
+ for(const file of files.preload)bitmap(file,'high')
+ // Prime the equipped rider and scenery while the scene is being constructed.
+ // A slow HD request never blocks the low-resolution path.
+ let style=url.searchParams.get('board')==='ski'?7:0
+ try{
+    const saved=JSON.parse(localStorage.getItem('snow.outfit.1'))
+    if(Number.isInteger(saved?.style)&&saved.style>=0&&saved.style<36)style=saved.style
+ }catch{}
+ const active=files.skins[Math.floor(style/6)===5?1:Math.floor(style/6)]
+ for(const file of files.skins)bitmap(files.preview[file],'high')
+ if(!network?.saveData){
+    bitmap(files.panorama,'auto')
+    bitmap(active,'auto')
+ }
+ update(7,'正在打开雪场…')
+ boot.roster=script(files.roster,false).then(()=>{
+    if(boot.riders.length===5)return true
+    fail('script');return false
+ },()=>{fail('script');return false})
+ for(const file of files.scripts)script(file).then(()=>{
+    ++loaded
+    update(10+Math.round(49*loaded/files.scripts.length),loaded===1?'正在准备雪道…':'正在准备滑手…')
+ },()=>fail('script'))
+}
+
+openMountain({"scripts":["three.d4a144db0506.js","physics.045788087916.js","downhill.1633548a1676.js"],"preview":{"snow.4c2abd4a849e.webp":"mip.f103982cb455.webp","snow.32e796a4f8f7.webp":"mip.058a522e8d62.webp","snow.501fade48a47.webp":"mip.043eae22e343.webp","snow.a461c7a21d3f.webp":"mip.5b0b6f2559c4.webp","snow.58553aa0f7e9.webp":"mip.227c96f6ee23.webp","snow.434bc58930b1.webp":"mip.8ba4b2e28e98.webp","snow.8650a692b6c1.webp":"mip.b6ced1c33cdf.webp","snow.7909e9f4b345.webp":"mip.6e3b09eab422.webp","snow.33b2c673f281.webp":"mip.cf6ca780a358.webp","snow.d77b1937f208.webp":"mip.db00df1a1315.webp","snow.fedeaaac4764.webp":"mip.e8ec4ec49607.webp"},"preload":["mip.f103982cb455.webp","mip.058a522e8d62.webp","mip.043eae22e343.webp","mip.5b0b6f2559c4.webp","mip.227c96f6ee23.webp","mip.8ba4b2e28e98.webp"],"relay":"relay.083576023390.js","north":"relief.e9fa795456fe.js","film":"fly.2fa0654745d2.mp4","poster":"fly.f1f74a261023.webp","mobileFilm":"fly.0e110e10d3df.mp4","mobilePoster":"fly.b9afc0d4681f.webp","stops":["采尔马特","野泽温泉","纳尔维克","惠斯勒","科尔蒂纳","杰克逊霍尔","霞慕尼","韦尔比耶"],"roster":"riders.6e719a726aa4.js","skins":["snow.8650a692b6c1.webp","snow.7909e9f4b345.webp","snow.33b2c673f281.webp","snow.d77b1937f208.webp","snow.fedeaaac4764.webp"],"panorama":"snow.4c2abd4a849e.webp"})</script></body></html>
