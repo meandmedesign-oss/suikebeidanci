@@ -214,7 +214,168 @@ body #loading{display:block;z-index:15;pointer-events:auto;overflow:hidden;text-
  </div>
 </section>
 
-<script>// Inline bootstrap for both hosted builds. No third-party network request here.
+<script>// Inlined before the game bootstraps. No raw referrer, query string or game state leaves this page.
+;(() => {
+  'use strict'
+  if (location.origin !== 'https://meandmedesign-oss.github.io' ||
+      !['/suikebeidanci/snow/', '/suikebeidanci/snow/index.html'].includes(location.pathname)) return
+
+  const endpoint = 'https://snow-dance-cocoa-cup.metriccliff8.chatgpt.site/api/github-play/event'
+  const params = new URLSearchParams(location.search)
+  const offKey = 'snow.github.stats.off', testKey = 'snow.github.stats.test', visitorKey = 'snow.github.stats.visitor'
+  const privateMode = navigator.globalPrivacyControl === true ||
+    [navigator.doNotTrack, window.doNotTrack, navigator.msDoNotTrack].some(v => v === '1' || v === 'yes')
+  function get(key) {
+    try { return localStorage.getItem(key) } catch { return null }
+  }
+  function set(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+      return true
+    } catch { return false }
+  }
+  function uuid() {
+    if (crypto.randomUUID) return crypto.randomUUID()
+    const bytes = crypto.getRandomValues(new Uint8Array(16))
+    bytes[6] = (bytes[6] & 15) | 64
+    bytes[8] = (bytes[8] & 63) | 128
+    const s = Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('')
+    return [s.slice(0,8), s.slice(8,12), s.slice(12,16), s.slice(16,20), s.slice(20)].join('-')
+  }
+  function visitor() {
+    const previous = get(visitorKey)
+    if (/^[\da-f]{8}-(?:[\da-f]{4}-)4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/.test(previous)) return previous
+    const id = uuid()
+    return set(visitorKey, id) && get(visitorKey) === id ? id : null
+  }
+  function source() {
+    const campaign = params.get('utm_source')?.trim().toLowerCase()
+    if (campaign) {
+      if (['bilibili','douyin','wechat','taptap','youtube','reddit','github','direct'].includes(campaign)) return campaign
+      if (['b23','b23.tv','b站','bili'].includes(campaign)) return 'bilibili'
+      if (['wx','weixin','weixin_channels','视频号','微信'].includes(campaign)) return 'wechat'
+      if (['dy','抖音'].includes(campaign)) return 'douyin'
+      if (campaign === 'yt') return 'youtube'
+      return 'other'
+    }
+    if (!document.referrer) return 'direct'
+    let host
+    try { host = new URL(document.referrer).hostname } catch { return 'other' }
+    if (host === location.hostname) return 'direct'
+    const domains = {
+      bilibili:['bilibili.com','b23.tv'], douyin:['douyin.com','iesdouyin.com'],
+      wechat:['weixin.qq.com','wechat.com'], taptap:['taptap.cn','taptap.com','tap.cn'],
+      youtube:['youtube.com','youtu.be'], reddit:['reddit.com','redd.it'], github:['github.com','github.io']
+    }
+    for (const [channel, hosts] of Object.entries(domains)) {
+      if (hosts.some(name => host === name || host.endsWith('.' + name))) return channel
+    }
+    return 'other'
+  }
+
+  let disabled = privateMode || get(offKey) === '1'
+  if (params.get('snow_stats') === '0') {
+    disabled = true
+    set(offKey, '1')
+    set(visitorKey, null)
+  }
+  const flag = params.get('snow_test')
+  const test = flag === '1' || (flag !== '0' && get(testKey) === '1')
+  if (!privateMode && (flag === '0' || flag === '1')) set(testKey, test ? '1' : null)
+
+  // Show controls in the existing rules panel. Never cover the snow or delay a run.
+  let stopped = disabled
+  document.addEventListener('ridge:ready', () => {
+    const guide = document.getElementById('guide')
+    if (!guide) return
+    const details = document.createElement('details')
+    details.id = 'snowStats'
+    const heading = document.createElement('summary')
+    heading.textContent = '访问统计与隐私'
+    heading.style.cssText = 'cursor:pointer;color:#ffd166;padding:8px 0'
+    const note = document.createElement('p')
+    note.textContent = '仅统计来源类别、页面打开、加载、开滑、完赛和启动故障。用本机随机编号估算独立访客，不上传具体网址或滑行记录。'
+    const status = document.createElement('p')
+    status.setAttribute('role', 'status')
+    const toggle = document.createElement('button')
+    toggle.type = 'button'
+    const refresh = () => {
+      toggle.textContent = disabled ? '启用统计' : '关闭统计'
+      toggle.hidden = privateMode
+      status.textContent = privateMode ? '已按浏览器隐私设置停用统计。' :
+        disabled ? '已关闭访问统计。' : stopped ? '下次打开游戏时生效。' :
+        test ? '当前为测试访问，不计入正式统计。' : '访问统计已开启。'
+    }
+    toggle.onclick = () => {
+      disabled = !disabled
+      stopped = true
+      const saved = set(offKey, disabled ? '1' : null)
+      if (disabled) set(visitorKey, null)
+      else if (params.has('snow_stats')) {
+        const address = new URL(location.href)
+        address.searchParams.delete('snow_stats')
+        try { history.replaceState(history.state, '', address) } catch {}
+      }
+      refresh()
+      if (!saved) status.textContent += '浏览器无法保存偏好。可使用 ?snow_stats=0 关闭统计。'
+    }
+    refresh()
+    details.append(heading, note, status, toggle)
+    guide.append(details)
+  }, {once:true})
+
+  if (stopped || !window.crypto?.getRandomValues || !window.fetch) return
+  // Stop in-flight retries if the user opts out or switches testing modes in another tab.
+  window.addEventListener('storage', e => {
+    if (!e.key || e.key === testKey || e.key === offKey && e.newValue === '1') stopped = true
+  })
+  async function report(body) {
+    for (let attempt = 0; attempt < 3 && !stopped; attempt++) {
+      try {
+        const response = await fetch(endpoint, {
+          method:'POST', body, mode:'cors', credentials:'omit', redirect:'error',
+          headers:{'Content-Type':'text/plain;charset=UTF-8'}, referrerPolicy:'no-referrer',
+          keepalive:true, priority:'low', signal:window.AbortSignal?.timeout?.(7000)
+        })
+        if (response.ok || (response.status < 500 && ![408,429].includes(response.status))) return
+      } catch {}
+      if (attempt < 2 && !stopped) await new Promise(resolve => setTimeout(resolve, attempt ? 3500 : 900))
+    }
+  }
+
+  // A prefetched or hidden page is not a visit until first visible. BFCache restores
+  // and game restarts keep the same visit. Refreshing the page creates another.
+  const queue = [], seen = new Set()
+  let visit
+  function flush() {
+    if (stopped) return
+    if (!visit) {
+      if (document.prerendering || document.hidden) return
+      try { visit = {id:uuid(), visitor:test ? null : visitor(), source:source(), test} }
+      catch { stopped = true; return }
+    }
+    while (queue.length) report(JSON.stringify({...visit, ...queue.shift()})).catch(() => {})
+  }
+  function record(event, code) {
+    if (stopped || seen.has(event) || seen.has('boot_failed')) return
+    if (event === 'finished' && !seen.has('started')) return
+    if (event === 'boot_failed' && seen.has('ready')) return
+    seen.add(event)
+    queue.push({event, code})
+    flush()
+  }
+  document.addEventListener('visibilitychange', flush)
+  document.addEventListener('prerenderingchange', flush)
+  for (const event of ['ready', 'started', 'finished']) {
+    document.addEventListener('ridge:' + event, () => record(event))
+  }
+  document.addEventListener('ridge:failure', e => {
+    record('boot_failed', ['webgl','script','texture','timeout','engine'].includes(e.detail) ? e.detail : 'engine')
+  })
+  record('opened')
+})()
+</script><script>// Inline bootstrap for both hosted builds. No third-party network request here.
 function openMountain(files) {
  const el = id => document.getElementById(id)
  const shell=el('loading'), quick=el('quickStart'), retry=el('reloadSnow'), hint=el('loadText')
@@ -401,4 +562,4 @@ function openMountain(files) {
  },()=>fail('script'))
 }
 
-openMountain({"scripts":["three.d4a144db0506.js","physics.045788087916.js","downhill.e3c63f6e27e5.js"],"preview":{"snow.4c2abd4a849e.webp":"mip.f103982cb455.webp","snow.32e796a4f8f7.webp":"mip.058a522e8d62.webp","snow.501fade48a47.webp":"mip.043eae22e343.webp","snow.a461c7a21d3f.webp":"mip.5b0b6f2559c4.webp","snow.58553aa0f7e9.webp":"mip.227c96f6ee23.webp","snow.434bc58930b1.webp":"mip.8ba4b2e28e98.webp","snow.8650a692b6c1.webp":"mip.b6ced1c33cdf.webp","snow.7909e9f4b345.webp":"mip.6e3b09eab422.webp","snow.33b2c673f281.webp":"mip.cf6ca780a358.webp","snow.d77b1937f208.webp":"mip.db00df1a1315.webp","snow.fedeaaac4764.webp":"mip.e8ec4ec49607.webp"},"preload":["mip.f103982cb455.webp","mip.058a522e8d62.webp","mip.043eae22e343.webp","mip.5b0b6f2559c4.webp","mip.227c96f6ee23.webp","mip.8ba4b2e28e98.webp"],"relay":"relay.083576023390.js","north":"relief.e9fa795456fe.js","film":"fly.2fa0654745d2.mp4","poster":"fly.f1f74a261023.webp","mobileFilm":"fly.0e110e10d3df.mp4","mobilePoster":"fly.b9afc0d4681f.webp","stops":["采尔马特","野泽温泉","纳尔维克","惠斯勒","科尔蒂纳","杰克逊霍尔","霞慕尼","韦尔比耶"],"roster":"riders.6e719a726aa4.js","skins":["snow.8650a692b6c1.webp","snow.7909e9f4b345.webp","snow.33b2c673f281.webp","snow.d77b1937f208.webp","snow.fedeaaac4764.webp"],"panorama":"snow.4c2abd4a849e.webp"})</script></body></html>
+openMountain({"scripts":["three.d4a144db0506.js","physics.045788087916.js","downhill.f231b1db41f3.js"],"preview":{"snow.4c2abd4a849e.webp":"mip.f103982cb455.webp","snow.32e796a4f8f7.webp":"mip.058a522e8d62.webp","snow.501fade48a47.webp":"mip.043eae22e343.webp","snow.a461c7a21d3f.webp":"mip.5b0b6f2559c4.webp","snow.58553aa0f7e9.webp":"mip.227c96f6ee23.webp","snow.434bc58930b1.webp":"mip.8ba4b2e28e98.webp","snow.8650a692b6c1.webp":"mip.b6ced1c33cdf.webp","snow.7909e9f4b345.webp":"mip.6e3b09eab422.webp","snow.33b2c673f281.webp":"mip.cf6ca780a358.webp","snow.d77b1937f208.webp":"mip.db00df1a1315.webp","snow.fedeaaac4764.webp":"mip.e8ec4ec49607.webp"},"preload":["mip.f103982cb455.webp","mip.058a522e8d62.webp","mip.043eae22e343.webp","mip.5b0b6f2559c4.webp","mip.227c96f6ee23.webp","mip.8ba4b2e28e98.webp"],"relay":"relay.083576023390.js","north":"relief.e9fa795456fe.js","film":"fly.2fa0654745d2.mp4","poster":"fly.f1f74a261023.webp","mobileFilm":"fly.0e110e10d3df.mp4","mobilePoster":"fly.b9afc0d4681f.webp","stops":["采尔马特","野泽温泉","纳尔维克","惠斯勒","科尔蒂纳","杰克逊霍尔","霞慕尼","韦尔比耶"],"roster":"riders.6e719a726aa4.js","skins":["snow.8650a692b6c1.webp","snow.7909e9f4b345.webp","snow.33b2c673f281.webp","snow.d77b1937f208.webp","snow.fedeaaac4764.webp"],"panorama":"snow.4c2abd4a849e.webp"})</script></body></html>
