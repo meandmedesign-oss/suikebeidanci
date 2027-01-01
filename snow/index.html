@@ -220,7 +220,14 @@ function openMountain(files) {
  const shell=el('loading'), quick=el('quickStart'), retry=el('reloadSnow'), hint=el('loadText')
  const line=shell.querySelector('.liftLine div'), video=el('flyover'), pause=el('flyPause')
  const url=new URL(location.href), route=Number(url.searchParams.get('trail')||0)
- const invite=url.searchParams.has('cup')||url.hash.includes('room=')||url.hash.includes('snow=')||url.searchParams.has('cast')
+ function tapInvite(){
+   if(!files.tap)return false
+   try{
+     const scene=globalThis.tap?.getLaunchOptionsSync?.()?.sceneParam
+     return typeof scene==='string' && new URLSearchParams(scene).has('trail')
+   }catch{return false}
+ }
+ const invite=tapInvite()||url.searchParams.has('cup')||url.hash.includes('room=')||url.hash.includes('snow=')||url.searchParams.has('cast')
  const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
  const quiet=url.searchParams.get('silent')==='1'
  const network=navigator.connection
@@ -292,7 +299,7 @@ function openMountain(files) {
  document.addEventListener('webglcontextcreationerror',()=>fail('webgl'),{capture:true,once:true})
  function play(){
     if(stopped||failed||done||document.hidden)return
-    video.play().catch(()=>{})
+    try{video.play()?.catch(()=>{})}catch{}
  }
  function visibility(){
     if(document.hidden)video.pause()
@@ -363,7 +370,7 @@ function openMountain(files) {
      el('menu').removeAttribute('inert')
      shell.hidden=true
      document.dispatchEvent(new Event('ridge:ready'))
-     if(queued&&!invite&&!document.hidden)start()
+     if(queued&&!invite&&!tapInvite()&&!document.hidden)start()
      requestAnimationFrame(()=>{for(const fn of swaps)fn();swaps.length=0})
    }
  }
@@ -394,4 +401,4 @@ function openMountain(files) {
  },()=>fail('script'))
 }
 
-openMountain({"scripts":["three.d4a144db0506.js","physics.045788087916.js","downhill.1633548a1676.js"],"preview":{"snow.4c2abd4a849e.webp":"mip.f103982cb455.webp","snow.32e796a4f8f7.webp":"mip.058a522e8d62.webp","snow.501fade48a47.webp":"mip.043eae22e343.webp","snow.a461c7a21d3f.webp":"mip.5b0b6f2559c4.webp","snow.58553aa0f7e9.webp":"mip.227c96f6ee23.webp","snow.434bc58930b1.webp":"mip.8ba4b2e28e98.webp","snow.8650a692b6c1.webp":"mip.b6ced1c33cdf.webp","snow.7909e9f4b345.webp":"mip.6e3b09eab422.webp","snow.33b2c673f281.webp":"mip.cf6ca780a358.webp","snow.d77b1937f208.webp":"mip.db00df1a1315.webp","snow.fedeaaac4764.webp":"mip.e8ec4ec49607.webp"},"preload":["mip.f103982cb455.webp","mip.058a522e8d62.webp","mip.043eae22e343.webp","mip.5b0b6f2559c4.webp","mip.227c96f6ee23.webp","mip.8ba4b2e28e98.webp"],"relay":"relay.083576023390.js","north":"relief.e9fa795456fe.js","film":"fly.2fa0654745d2.mp4","poster":"fly.f1f74a261023.webp","mobileFilm":"fly.0e110e10d3df.mp4","mobilePoster":"fly.b9afc0d4681f.webp","stops":["采尔马特","野泽温泉","纳尔维克","惠斯勒","科尔蒂纳","杰克逊霍尔","霞慕尼","韦尔比耶"],"roster":"riders.6e719a726aa4.js","skins":["snow.8650a692b6c1.webp","snow.7909e9f4b345.webp","snow.33b2c673f281.webp","snow.d77b1937f208.webp","snow.fedeaaac4764.webp"],"panorama":"snow.4c2abd4a849e.webp"})</script></body></html>
+openMountain({"scripts":["three.d4a144db0506.js","physics.045788087916.js","downhill.e3c63f6e27e5.js"],"preview":{"snow.4c2abd4a849e.webp":"mip.f103982cb455.webp","snow.32e796a4f8f7.webp":"mip.058a522e8d62.webp","snow.501fade48a47.webp":"mip.043eae22e343.webp","snow.a461c7a21d3f.webp":"mip.5b0b6f2559c4.webp","snow.58553aa0f7e9.webp":"mip.227c96f6ee23.webp","snow.434bc58930b1.webp":"mip.8ba4b2e28e98.webp","snow.8650a692b6c1.webp":"mip.b6ced1c33cdf.webp","snow.7909e9f4b345.webp":"mip.6e3b09eab422.webp","snow.33b2c673f281.webp":"mip.cf6ca780a358.webp","snow.d77b1937f208.webp":"mip.db00df1a1315.webp","snow.fedeaaac4764.webp":"mip.e8ec4ec49607.webp"},"preload":["mip.f103982cb455.webp","mip.058a522e8d62.webp","mip.043eae22e343.webp","mip.5b0b6f2559c4.webp","mip.227c96f6ee23.webp","mip.8ba4b2e28e98.webp"],"relay":"relay.083576023390.js","north":"relief.e9fa795456fe.js","film":"fly.2fa0654745d2.mp4","poster":"fly.f1f74a261023.webp","mobileFilm":"fly.0e110e10d3df.mp4","mobilePoster":"fly.b9afc0d4681f.webp","stops":["采尔马特","野泽温泉","纳尔维克","惠斯勒","科尔蒂纳","杰克逊霍尔","霞慕尼","韦尔比耶"],"roster":"riders.6e719a726aa4.js","skins":["snow.8650a692b6c1.webp","snow.7909e9f4b345.webp","snow.33b2c673f281.webp","snow.d77b1937f208.webp","snow.fedeaaac4764.webp"],"panorama":"snow.4c2abd4a849e.webp"})</script></body></html>
